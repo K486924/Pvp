@@ -3619,41 +3619,13 @@ function setName(ch,txt,col){
 // ---------- Asset download / loading pipeline ----------
 // Add relative GLB paths here as the models folder is populated.
 // Example: {url:'models/characters/player/warrior.glb', label:'Warrior'}
-const GAME_ASSET_MANIFEST = [];
-// Parsed GLB scenes are kept here for the character/world integration layer.
-const GAME_MODELS = Object.create(null);
-let downloadedGameAssets = [];
 async function prepareAndStart(isMulti){
   show('menuLoading');
-  const bar=$('loadProgress'), pct=$('loadPercent'), status=$('loadStatus');
-  bar.style.width='0%'; pct.textContent='0%';
-  const assets=GAME_ASSET_MANIFEST;
-  try{
-    if(!assets.length){
-      status.textContent='Using built-in game assets · custom model pack not installed yet';
-      for(let i=1;i<=12;i++){ await new Promise(r=>setTimeout(r,24)); bar.style.width=(i/12*100)+'%'; pct.textContent=Math.round(i/12*100)+'%'; }
-    }else{
-      let done=0; downloadedGameAssets=[];
-      for(const asset of assets){
-        status.textContent='Downloading '+(asset.label||asset.url.split('/').pop());
-        const response=await fetch(asset.url,{cache:'force-cache'});
-        if(!response.ok) throw new Error('Could not load '+asset.url+' ('+response.status+')');
-        const data=await response.arrayBuffer();
-        const loader=new THREE.GLTFLoader();
-        const gltf=await new Promise((resolve,reject)=>loader.parse(data,'',resolve,reject));
-        const key=asset.key||asset.url; GAME_MODELS[key]=gltf;
-        downloadedGameAssets.push({url:asset.url,label:asset.label||asset.url,key});
-        done++; bar.style.width=(done/assets.length*100)+'%'; pct.textContent=Math.round(done/assets.length*100)+'%';
-      }
-    }
-    status.textContent='World ready';
-    await new Promise(r=>setTimeout(r,180));
-    startGame(isMulti);
-  }catch(err){
-    status.textContent='Asset download failed: '+(err.message||'unknown error');
-    pct.textContent='ERROR';
-    setTimeout(()=>show(isMulti?'menuWaiting':'menuMpSetup'),1800);
-  }
+  const bar=$('loadProgress'),pct=$('loadPercent'),status=$('loadStatus');
+  bar.style.width='0%';pct.textContent='0%';status.textContent='Preparing built-in world…';
+  for(let i=1;i<=8;i++){await new Promise(r=>setTimeout(r,18));bar.style.width=(i/8*100)+'%';pct.textContent=Math.round(i/8*100)+'%';}
+  status.textContent='World ready';
+  startGame(isMulti);
 }
 
 // ---------- Start Game Flow ----------
@@ -3663,7 +3635,7 @@ function startGame(isMulti){
   goFullscreen();
   show(null);
   hp=maxHp; mana=maxMana; boneDust=50; manaSlowT=0; incomingWarningT=0; $('incomingAlert').classList.remove('show'); score=0; kills=0; wave=1; combo=0; dead=false; dashCd=0; dashState=null;
-  player.group.position.set(mp?rand(-10,10):0,0,mp?rand(-10,10):0);
+  player.group.position.set(0,0,0);
   anim={n:null,t:0,dur:1}; actCd=0; pend=null; counterT=barrierT=slowT=stagger=0; bow=null; look=null; camYaw=0; camPitch=.3; blockHeld=false; camInit=false;
   player.group.visible=true; playerYaw=0;
   
@@ -4067,7 +4039,23 @@ function update(dt){
   $('bCounter').style.borderColor=counterT>0?'#ffd75e':'';
   const p=player.group.position;
   if(dead&&onHorse){ if(rideOf){ send({k:'rl',to:rideOf,from:net&&net.id}); rideOf=null; } dropPax(); onHorse=false; onWyv=false; if(wy) wy.speed=0; clearRide(); updateMountBtn(); $('staminaWrap').style.display='none'; }
-  if(dead){ respawn-=dt; if(respawn<=0){ dead=false; hp=maxHp; p.set(rand(-10,10),0,rand(-10,10)); player.group.visible=true; updateHud(); } return; }
+  if(dead){
+    respawn-=dt;
+    if(respawn<=0 && !window.__pbRespawnPickerOpen) window.__pbShowRespawnPicker();
+    // Keep streaming terrain and remote players alive during the respawn choice.
+    updateChunks(p.x,p.z);
+    if(mp){
+      for(const id in remotes){
+        const r=remotes[id],g=r.obj.group,k=Math.min(1,dt*12);
+        g.position.x+=(r.x-g.position.x)*k;g.position.z+=(r.z-g.position.z)*k;
+        r.ya+=angDiff(r.yaw,r.ya)*k;
+        animate(r.obj,{walk:r.walk,mv:false,bl:false,an:r.an,t:r.at,dur:r.dur,bar:r.bar,dr:r.dr});
+        g.rotation.y=r.ya+r.obj.spin;
+      }
+      stepRemoteSk(dt);sendSkeletons(dt);
+    }
+    return;
+  }
 
   // Lock-on & Skeleton updates
   updateLockOn(dt);
@@ -5760,7 +5748,7 @@ body.slCaster #mpBtns .mpb{translate:calc(-1 * (var(--padw) + 10px)) 0}
     const p=readProfiles()[profileKey()];
     if(!p || p.version!==1) return null;
     if(p.hero){
-      save.clazz=Number.isInteger(p.hero.clazz)?p.hero.clazz:save.clazz;
+      // Keep the class selected in hero creation; profiles restore cosmetics/progress only.
       save.color=p.hero.color||save.color;
       save.secondaryColor=p.hero.secondaryColor||save.secondaryColor;
       save.skin=Number.isInteger(p.hero.skin)?p.hero.skin:save.skin;
@@ -5799,6 +5787,8 @@ body.slCaster #mpBtns .mpb{translate:calc(-1 * (var(--padw) + 10px)) 0}
   startGame=function(isMulti){
     const p=isMulti?null:loadProfile();
     originalStartGame(isMulti);
+    // Rebuild from the currently selected class after profile data is applied.
+    applyPlayerCustomization();
     if(!isMulti && p) restoreProfile(p);
     saveClock=0;
     if(!isMulti) storeProfile();
@@ -6140,5 +6130,89 @@ body.slCaster #mpBtns .mpb{translate:calc(-1 * (var(--padw) + 10px)) 0}
 })();
 </script>
 
+
+<style>
+#pbRespawnPicker{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:18px;background:radial-gradient(ellipse at 50% 25%,#263b60f2,#080d18f7 75%);color:#fff;font-family:inherit}
+#pbRespawnPicker.show{display:flex}
+#pbRespawnPanel{width:min(620px,96vw);max-height:92vh;overflow:auto;padding:22px;background:#0b1322f5;border:1px solid #e9c77888;border-radius:20px;box-shadow:0 24px 80px #000c;text-align:center}
+#pbRespawnPanel h2{color:#f2d58e;letter-spacing:3px;font-size:clamp(22px,5vw,32px)}
+#pbRespawnPanel p{color:#aebfd5;font-size:12px;margin:8px 0 18px}
+#pbRespawnClasses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pbRespawnClass{padding:14px 8px;border:1px solid #52658f;border-radius:12px;background:#142039;color:#fff;font-weight:800;cursor:pointer;min-height:76px}
+.pbRespawnClass:active{transform:scale(.97);border-color:#f2d58e}
+.pbRespawnClass small{display:block;color:#aebfd5;font-weight:400;font-size:10px;margin-top:5px}
+</style>
+<div id="pbRespawnPicker" aria-modal="true" role="dialog">
+ <div id="pbRespawnPanel"><h2>CHOOSE YOUR NEXT CLASS</h2><p>Your previous class does not carry over. Choose who you return as.</p><div id="pbRespawnClasses"></div></div>
+</div>
+<script>
+(function(){
+ const points=[{x:0,z:0},{x:455,z:-500},{x:-610,z:430},{x:110,z:575},{x:-735,z:-340},{x:700,z:235},{x:0,z:-1050},{x:1100,z:0},{x:0,z:1050},{x:-1100,z:0}];
+ window.__pbRespawnPickerOpen=false;
+ function randomSpawn(){const p=points[Math.floor(Math.random()*points.length)];return {x:Math.max(-WORLD+12,Math.min(WORLD-12,p.x)),z:Math.max(-WORLD+12,Math.min(WORLD-12,p.z))};}
+ const root=document.getElementById('pbRespawnPicker'),grid=document.getElementById('pbRespawnClasses');
+ window.__pbShowRespawnPicker=function(){
+   if(!mp||!dead||window.__pbRespawnPickerOpen)return;
+   window.__pbRespawnPickerOpen=true;grid.innerHTML='';
+   const icons=['⚔️','🔮','🏹','☠️'];
+   CLASSES.forEach((cl,i)=>{const b=document.createElement('button');b.className='pbRespawnClass';b.innerHTML=icons[i]+' '+cl.name+'<small>'+cl.desc+'</small>';b.onclick=()=>respawnAs(i);grid.appendChild(b);});
+   root.classList.add('show');
+ };
+ function respawnAs(clazz){
+   save.clazz=clazz;persist();
+   const old=player.group.position.clone();
+   applyPlayerCustomization();
+   const spawn=randomSpawn();
+   player.group.position.set(spawn.x,0,spawn.z);
+   player.group.visible=true;playerYaw=0;
+   dead=false;respawn=0;hp=maxHp;mana=maxMana;boneDust=50;
+   blocking=false;blockHeld=false;pend=null;bow=null;dashState=null;stagger=0;barrierT=0;counterT=0;parryT=0;slowT=0;
+   $('hint').textContent=HINTS[save.clazz]||'';
+   $('mageDrawUI').style.display=(save.clazz===1||save.clazz===3)?'block':'none';
+   $('mageDrawUI').classList.toggle('necro',save.clazz===3);
+   $('mageLabel').textContent=save.clazz===3?'NECRO PAD':'SPELL PAD';
+   root.classList.remove('show');window.__pbRespawnPickerOpen=false;
+   setMinimapVisible(true);updateChunks(spawn.x,spawn.z,true);updateHud();
+   if(net){
+     const packet={k:'class',id:net.id||'h',clazz,color:save.color};
+     if(net.host){for(const id in net.conns)net.conns[id].send(packet);}
+     else if(net.conn&&net.conn.open)net.conn.send(packet);
+   }
+   pop('RETURNED AS '+CLASSES[clazz].name);
+ }
+ // Initial multiplayer spawn points are spread across the map too.
+ const _startGame=startGame;
+ startGame=function(isMulti){_startGame(isMulti);if(isMulti){const p=randomSpawn();player.group.position.set(p.x,0,p.z);updateChunks(p.x,p.z,true);}};
+ // Synchronize class changes across the room.
+ const _onNet=onNet;
+ onNet=function(m,c){
+   if(net&&net.host&&m&&m.k==='class'){
+     const r=remotes[m.id];
+     if(r){
+       const pos=r.obj.group.position.clone();scene.remove(r.obj.group);
+       r.clazz=m.clazz|0;r.color=m.color||r.color;r.obj=buildCharacter(r.clazz,r.color);
+       setName(r.obj,r.name,'#ffffff');scene.add(r.obj.group);r.obj.group.position.copy(pos);r.obj.group.visible=r.hp>0;
+     }
+     for(const id in net.conns)if(net.conns[id]!==c)net.conns[id].send(m);
+     return;
+   }
+   _onNet(m,c);
+ };
+ // Guests receive class changes for the host or another guest.
+ const _oldOnNet=onNet;
+ onNet=function(m,c){
+   if(m&&m.k==='class'&&net&&!net.host){
+     const r=remotes[m.id];
+     if(r){
+       const pos=r.obj.group.position.clone();scene.remove(r.obj.group);
+       r.clazz=m.clazz|0;r.color=m.color||r.color;r.obj=buildCharacter(r.clazz,r.color);
+       setName(r.obj,r.name,'#ffffff');scene.add(r.obj.group);r.obj.group.position.copy(pos);r.obj.group.visible=r.hp>0;
+     }
+     return;
+   }
+   _oldOnNet(m,c);
+ };
+})();
+</script>
 </body>
 </html>
