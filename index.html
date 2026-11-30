@@ -332,6 +332,7 @@
 
 <div class="mpb" id="bWyv" style="display:none;z-index:5;left:18px;bottom:196px;width:64px;height:64px;font-size:22px;border-color:#b28aff;background:#2a1a40dd;">🐉</div>
 <div class="mpb" id="bMount" style="display:none;z-index:5;left:18px;bottom:122px;width:64px;height:64px;font-size:22px;border-color:#ffd75e;background:#3a2f10dd;">🐎</div>
+<div class="mpb" id="bJump" aria-label="Jump" style="display:none;z-index:12;right:18px;bottom:210px;width:68px;height:68px;font-size:15px;font-weight:900;border-color:#7ae0ff;background:#12304ddd;">⬆<small style="display:block;font-size:9px;letter-spacing:1px">JUMP</small></div>
 <div id="mpBtns" class="hidden">
   <div class="mpb" id="bAtk" style="right:18px;bottom:28px;width:78px;height:78px;font-size:13px">ATTACK</div>
   <div class="mpb" id="bHeavy" style="right:18px;bottom:122px">HEAVY</div>
@@ -2994,7 +2995,7 @@ function exitToMenu(){
   resetQuestRun(); $('soloAttack').style.display='none';
   clearSkeletons(); clearRemoteSk(); lightOn=false; hasteT=0; lockedTarget=null; lockOnHeld=false;
   leaveNet(); gameState='menu';
-  setMinimapVisible(false); $('bMount').style.display='none'; $('bWyv').style.display='none'; resetHorse();
+  setMinimapVisible(false); $('bMount').style.display='none'; $('bWyv').style.display='none'; $('bJump').style.display='none'; resetHorse();
   $('hud').style.display='none'; $('mpBtns').classList.add('hidden'); $('incomingAlert').classList.remove('show');
   $('joyBase').style.display=$('joyKnob').style.display='none';
   $('mageDrawUI').style.display='none'; $('chatUI').classList.add('hidden'); $('leaveBtn').classList.add('hidden'); setChat(false);
@@ -3657,7 +3658,7 @@ function startGame(isMulti){
   // Start with the nearest chunks and stream the rest without blocking input.
   updateChunks(player.group.position.x,player.group.position.z,false);
   setMinimapVisible(true); $('bMount').style.display='flex'; $('bWyv').style.display='flex';
-  $('hud').style.display='block';
+  $('hud').style.display='block'; $('bJump').style.display='flex'; footJumpT=0;
   gameState='play'; updateHud();
   banner(mp?'MULTIPLAYER ROOM':'SOLDIER SURVIVAL');
 }
@@ -3746,9 +3747,18 @@ function buildHorse(colorHex){
   return {group:g,legFL,legFR,legBL,legBR,tailGroup,headGrp};
 }
 // Diagonal trot/gallop pose (legs swing about the body's sideways axis = Z)
-function poseHorse(o,phase,amp){
+function poseHorse(o,phase,amp,jump=0){
   const s=Math.sin(phase)*amp;
-  o.legFL.rotation.z=s; o.legBR.rotation.z=s; o.legFR.rotation.z=-s; o.legBL.rotation.z=-s;
+  if(jump>0){
+    const tuck=Math.sin(jump*Math.PI);
+    // Hind legs push off first; forelegs tuck, then extend for landing.
+    o.legFL.rotation.z=-.95*tuck+.22*(1-jump);
+    o.legFR.rotation.z=-.95*tuck-.22*(1-jump);
+    o.legBL.rotation.z=.62*tuck+s*.15;
+    o.legBR.rotation.z=.62*tuck-s*.15;
+  }else{
+    o.legFL.rotation.z=s; o.legBR.rotation.z=s; o.legFR.rotation.z=-s; o.legBL.rotation.z=-s;
+  }
 }
 
 const RIDE_Y=1.02;   // rider hip height so the rider sits on the saddle
@@ -3811,7 +3821,7 @@ function spawnHorse(){
   scene.add(obj.group);
   burst(obj.group.position.x,.3,obj.group.position.z,0x8a6a3a,20,4,3,.35,.6);
   ring(obj.group.position.x,obj.group.position.z,0xffd75e,2.5,.5,.15);
-  horse={obj,hp:60,maxHp:60,yaw:playerYaw,speed:0,stamina:HORSE_CFG.staminaMax,walkPhase:0,tailSway:0,headBob:0,dustTimer:0,hoofTimer:0};
+  horse={obj,hp:60,maxHp:60,yaw:playerYaw,speed:0,stamina:HORSE_CFG.staminaMax,walkPhase:0,tailSway:0,headBob:0,dustTimer:0,hoofTimer:0,jumpT:0,jumpH:0};
   playSfx('kill'); pop('🐎 HORSE SUMMONED!'); updateMountBtn();
 }
 function mountHorse(){
@@ -3833,6 +3843,7 @@ function dismount(){
   $('staminaWrap').style.display='none';
 }
 function resetHorse(){
+  footJumpT=0;
   if(horse){ scene.remove(horse.obj.group); horse=null; }
   if(onHorse){ onHorse=false; player.group.visible=true; }
   if(wy){ scene.remove(wy.obj.group); wy=null; } onWyv=false; wySummonCd=0; pax=null; rideOf=null;
@@ -3869,7 +3880,10 @@ function updateHorse(dt){
     horse.speed+=clamp(targetSpeed-horse.speed,-accel*dt,accel*dt);
     movePointWithCollision(p,Math.sin(horse.yaw)*horse.speed*dt,Math.cos(horse.yaw)*horse.speed*dt);
     const bob=horse.speed>.5?Math.abs(Math.sin(horse.walkPhase))*(galloping?.09:.04):0;
-    pl.set(p.x+Math.sin(horse.yaw)*HSEAT.d,RIDE_Y+bob,p.z+Math.cos(horse.yaw)*HSEAT.d); playerYaw=horse.yaw;
+    let jumpH=0,jumpPhase=0;
+    if(horse.jumpT>0){horse.jumpT=Math.max(0,horse.jumpT-dt);jumpPhase=1-horse.jumpT/.52;jumpH=Math.sin(jumpPhase*Math.PI)*1.45;}
+    horse.jumpH=jumpH;p.y=jumpH;
+    pl.set(p.x+Math.sin(horse.yaw)*HSEAT.d,RIDE_Y+bob+jumpH,p.z+Math.cos(horse.yaw)*HSEAT.d); playerYaw=horse.yaw;
     poseRider(galloping);
     horse.walkPhase+=dt*(galloping?14:(horse.speed>.5?8:0));
     horse.headBob=Math.sin(horse.walkPhase*2)*.08; horse.tailSway=Math.sin(horse.walkPhase*1.4)*.4;
@@ -3900,7 +3914,7 @@ function updateHorse(dt){
     horse.headBob=Math.sin(horse.walkPhase*2)*.04; horse.tailSway=Math.sin(horse.walkPhase*1.4)*.3;
   }
   horse.obj.group.rotation.y=horse.yaw;
-  poseHorse(horse.obj,horse.walkPhase,galloping?.9:.55);
+  poseHorse(horse.obj,horse.walkPhase,galloping?.9:.55,horse.jumpT>0?1-horse.jumpT/.52:0);
   horse.obj.headGrp.position.y=2.05+horse.headBob;
   horse.obj.tailGroup.rotation.x=horse.tailSway*.3; horse.obj.tailGroup.rotation.y=horse.tailSway*.3;
 }
@@ -3936,7 +3950,7 @@ function spawnWyvern(){
   if(wy) return;
   const o=buildWyvern(), p=player.group.position;
   o.group.position.set(p.x+Math.sin(playerYaw)*7,0,p.z+Math.cos(playerYaw)*7); scene.add(o.group);
-  wy={obj:o,hp:120,maxHp:120,yaw:playerYaw+Math.PI,speed:0,alt:0,phase:0}; o.group.rotation.y=wy.yaw;
+  wy={obj:o,hp:120,maxHp:120,yaw:playerYaw+Math.PI,speed:0,alt:0,phase:0,jumpT:0}; o.group.rotation.y=wy.yaw;
   playSfx('kill'); pop('🐉 WYVERN SUMMONED!');
 }
 function mountWyvern(){
@@ -3964,6 +3978,7 @@ function updateWyvern(dt){
   if(!wy) return;
   const o=wy.obj, p=o.group.position, pl=player.group.position;
   if(onWyv){
+    if(wy.jumpT>0) wy.jumpT=Math.max(0,wy.jumpT-dt);
     let mx=(keys.KeyD?1:0)-(keys.KeyA?1:0), mz=(keys.KeyS?1:0)-(keys.KeyW?1:0);
     if(joy&&Math.hypot(joy.dx,joy.dy)>8){ mx=joy.dx/50; mz=joy.dy/50; }
     const mag=Math.hypot(mx,mz);
@@ -3975,8 +3990,11 @@ function updateWyvern(dt){
     wy.alt+=clamp((wy.speed>3?WY.alt:0)-wy.alt,-6*dt,6*dt);
   } else wy.speed=0;
   const air=wy.alt>.3;
-  wy.phase+=dt*(air?8+wy.speed*.12:2); const f=Math.sin(wy.phase)*(air?.75:.12);
-  p.y=wy.alt+(air?Math.sin(wy.phase*.5)*.2:0);
+  const jumpPhase=wy.jumpT>0?1-wy.jumpT/.72:0;
+  const jumpBoost=wy.jumpT>0?Math.sin(jumpPhase*Math.PI)*3.8:0;
+  wy.phase+=dt*(air?8+wy.speed*.12:2); const f=Math.sin(wy.phase)*(air?1.0:.12)+(wy.jumpT>0?Math.sin(jumpPhase*Math.PI)*.35:0);
+  // Temporary jump lift is layered over wy.alt; the flight altitude itself is never changed.
+  p.y=wy.alt+jumpBoost+(air?Math.sin(wy.phase*.5)*.2:0);
   o.wingR.rotation.z=f; o.wingL.rotation.z=-f; o.tail.rotation.y=Math.sin(wy.phase*.5)*.25;
   o.group.rotation.y=wy.yaw; o.group.rotation.x=air?-.08:0;
   if(onWyv){
@@ -3987,7 +4005,22 @@ function updateWyvern(dt){
 
 // ---------- Update Loop ----------
 const keys={};
-addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT') return; if(e.code==='Enter'&&mp&&gameState==='play'){ setChat(true); e.preventDefault(); return; } if(e.code==='ShiftLeft'||e.code==='ShiftRight'){ if(!e.repeat&&gameState==='play') doDash(); e.preventDefault(); } keys[e.code]=true; });
+let footJumpT=0;
+function doJump(){
+  if(gameState!=='play'||dead)return;
+  if(rideOf){pop('JUMP AS DRIVER');return;}
+  if(onWyv){
+    if(wy&&(!wy.jumpT||wy.jumpT<=0)){wy.jumpT=.72;playSfx('kill');}
+    return;
+  }
+  if(onHorse){
+    if(horse&&(!horse.jumpT||horse.jumpT<=0)){horse.jumpT=.52;playSfx('heavy');}
+    return;
+  }
+  if(footJumpT<=0){footJumpT=.62;playSfx('heavy');}
+}
+$('bJump').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();doJump();});
+addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT') return; if(e.code==='Space'){if(!e.repeat)doJump();e.preventDefault();} if(e.code==='Enter'&&mp&&gameState==='play'){ setChat(true); e.preventDefault(); return; } if(e.code==='ShiftLeft'||e.code==='ShiftRight'){ if(!e.repeat&&gameState==='play') doDash(); e.preventDefault(); } keys[e.code]=true; });
 addEventListener('keyup',e=>{ keys[e.code]=false; });
 
 let joy=null, look=null, drawing=false;
@@ -4038,6 +4071,12 @@ function update(dt){
   actCd-=dt; bowCd-=dt; parryT-=dt; counterT-=dt; barrierT-=dt; slowT-=dt; stagger-=dt; shake=Math.max(0,shake-dt); anim.t+=dt;
   $('bCounter').style.borderColor=counterT>0?'#ffd75e':'';
   const p=player.group.position;
+  if(footJumpT>0&&!onHorse&&!onWyv){
+    footJumpT=Math.max(0,footJumpT-dt);
+    const jt=1-footJumpT/.62;
+    p.y=Math.sin(jt*Math.PI)*1.55;
+    player.group.rotation.x=-.12*Math.sin(jt*Math.PI);
+  }else if(!onHorse&&!onWyv){p.y=0;player.group.rotation.x=0;}
   if(dead&&onHorse){ if(rideOf){ send({k:'rl',to:rideOf,from:net&&net.id}); rideOf=null; } dropPax(); onHorse=false; onWyv=false; if(wy) wy.speed=0; clearRide(); updateMountBtn(); $('staminaWrap').style.display='none'; }
   if(dead){
     respawn-=dt;
