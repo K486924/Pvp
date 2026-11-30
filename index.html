@@ -4127,7 +4127,8 @@ function update(dt){
   aimLine.visible=drawing;
   if(drawing){ const a=playerYaw; aimLine.position.set(p.x+Math.sin(a)*8,.15,p.z+Math.cos(a)*8); aimLine.scale.z=16; aimLine.rotation.y=a; }
   if(!onHorse){ animate(player,{walk:walkPhase,mv:moving,bl:blocking,an:anim.n,t:anim.t,dur:anim.dur,bar:barrierT>0,sg:stagger>0,dr:drawing});
-  player.group.rotation.y=playerYaw+player.spin; }
+    if(footJumpT>0){const jt=1-footJumpT/.62, tuck=Math.sin(jt*Math.PI);player.legL.rotation.x=-.9*tuck;player.legR.rotation.x=-.9*tuck;player.armL.rotation.x=-.25-.35*tuck;player.armR.rotation.x=-.25-.35*tuck;}
+    player.group.rotation.y=playerYaw+player.spin; }
 
   for(let i=projectiles.length-1;i>=0;i--){
     const pr=projectiles[i], mp3=pr.m.position;
