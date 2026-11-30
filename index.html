@@ -6172,7 +6172,7 @@ body.slCaster #mpBtns .mpb{translate:calc(-1 * (var(--padw) + 10px)) 0}
    $('mageDrawUI').classList.toggle('necro',save.clazz===3);
    $('mageLabel').textContent=save.clazz===3?'NECRO PAD':'SPELL PAD';
    root.classList.remove('show');window.__pbRespawnPickerOpen=false;
-   setMinimapVisible(true);updateChunks(spawn.x,spawn.z,true);updateHud();
+   setMinimapVisible(true);updateChunks(spawn.x,spawn.z,false);updateHud();
    if(net){
      const packet={k:'class',id:net.id||'h',clazz,color:save.color};
      if(net.host){for(const id in net.conns)net.conns[id].send(packet);}
@@ -6182,7 +6182,7 @@ body.slCaster #mpBtns .mpb{translate:calc(-1 * (var(--padw) + 10px)) 0}
  }
  // Initial multiplayer spawn points are spread across the map too.
  const _startGame=startGame;
- startGame=function(isMulti){_startGame(isMulti);if(isMulti){const p=randomSpawn();player.group.position.set(p.x,0,p.z);updateChunks(p.x,p.z,true);}};
+ startGame=function(isMulti){_startGame(isMulti);if(isMulti){const p=randomSpawn();player.group.position.set(p.x,0,p.z);updateChunks(p.x,p.z,false);}};
  // Synchronize class changes across the room.
  const _onNet=onNet;
  onNet=function(m,c){
