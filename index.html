@@ -177,6 +177,22 @@
   @media (max-width:380px){.classGrid{grid-template-columns:1fr 1fr}.classGrid .optCard{min-height:86px;padding:9px}.colorControls{grid-template-columns:1fr;}}
 
 </style>
+
+<script>
+/* Pixel Blade offline support — register relative to the GitHub Pages project path. */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js', { scope: './' })
+      .then(function (registration) {
+        registration.update().catch(function () {});
+      })
+      .catch(function (error) {
+        console.warn('Pixel Blade offline support could not be registered:', error);
+      });
+  }, { once: true });
+}
+</script>
+
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
