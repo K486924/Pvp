@@ -1740,8 +1740,8 @@ function buildCharacter(clazzIdx, customColorHex){
     // Long upright staff: local +Y is the staff axis; the character faces +Z.
     // Grip pivot is at the hand: the walking staff extends below the palm,
     // with its crown above the hand. Character up is +Y.
-    const wandStick=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.045,1.9,10),mat(0x5a3a1a)); wandStick.position.y=-0.28; weaponGroup.add(wandStick);
-    const crystal=new THREE.Mesh(new THREE.IcosahedronGeometry(0.13,1),new THREE.MeshStandardMaterial({color:0x7ae0ff,emissive:0x2288bb,emissiveIntensity:1.5})); crystal.position.y=0.68; weaponGroup.add(crystal);
+    const wandStick=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.045,1.9,10),mat(0x5a3a1a)); wandStick.position.y=0.11; weaponGroup.add(wandStick);
+    const crystal=new THREE.Mesh(new THREE.IcosahedronGeometry(0.13,1),new THREE.MeshStandardMaterial({color:0x7ae0ff,emissive:0x2288bb,emissiveIntensity:1.5})); crystal.position.y=1.10; weaponGroup.add(crystal);
   } else if(clazzName === 'ARCHER'){
     const bw = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.88, metalness: 0.02 });
     const bowCurve = new THREE.CatmullRomCurve3([
@@ -1773,16 +1773,16 @@ function buildCharacter(clazzIdx, customColorHex){
   } else if(clazzName === 'NECROMANCER'){
     const staffMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9, metalness: 0.1 });
     const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 1.9, 10), staffMat);
-    staff.position.y = -0.28; weaponGroup.add(staff);
+    staff.position.y = 0.11; weaponGroup.add(staff);
     const staffSkull = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), new THREE.MeshStandardMaterial({color:0xdfe0d4, roughness:0.8}));
-    staffSkull.position.y = 0.68; weaponGroup.add(staffSkull);
+    staffSkull.position.y = 1.10; weaponGroup.add(staffSkull);
     [-0.05, 0.05].forEach(x=>{
       const eye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 10), new THREE.MeshBasicMaterial({color:0x66ffaa}));
-      eye.position.set(x, 0.68, 0.12); weaponGroup.add(eye);
+      eye.position.set(x, 1.10, 0.12); weaponGroup.add(eye);
     });
     [-1, 1].forEach(side=>{
       const horn = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.2, 6), staffMat);
-      horn.position.set(side*0.12, 0.76, 0); horn.rotation.z = side * 0.4; weaponGroup.add(horn);
+      horn.position.set(side*0.12, 1.18, 0); horn.rotation.z = side * 0.4; weaponGroup.add(horn);
     });
   } else {
     // Warrior Beveled Sword
@@ -3272,7 +3272,7 @@ function animate(ch,s){
     ch.weaponGroup.rotation.x=-aL;
     if(ch.nock){
       ch.nock.visible=!!s.dr;
-      ch.nock.position.z=s.dr?-.66:0;
+      ch.nock.position.z=s.dr?-.96:0;
     }
     if(ch.bowString){
       const pull=s.dr ? 0.24 : (n==='shoot' ? 0.12*(1-k) : 0), p=ch.bowString.userData.stringPositions;
