@@ -1846,7 +1846,9 @@ function installKnightVisual(ch){
   const bounds=new THREE.Box3().setFromObject(model);
   const size=bounds.getSize(new THREE.Vector3()), center=bounds.getCenter(new THREE.Vector3());
   const scale=size.y>0?1.92/size.y:1;
-  model.scale.setScalar(scale);
+  // Preserve the GLB's authored 0.01 root scale; multiply it by the
+  // normalization factor instead of overwriting it (which made the model ~100x too large).
+  model.scale.multiplyScalar(scale);
   model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
   model.traverse(o=>{
     if(o.isMesh){o.castShadow=true;o.receiveShadow=false;o.frustumCulled=true;}
