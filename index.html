@@ -1519,7 +1519,105 @@ function shieldTex(){
       x.fillStyle=col; x.fillRect(i,y,1,1); } }
   const t=new THREE.CanvasTexture(c); t.magFilter=t.minFilter=THREE.NearestFilter; return SHIELD_TEX=t;
 }
+
+/* ---------- Warrior Rig Lab integration ---------- */
+/* Adapted from the supplied Warrior Rig Lab skeleton, skin and sword rig.
+   This rig is isolated per character and uses PVP's existing movement/combat state. */
+function buildWarriorRig(){
+  const group=new THREE.Group(), root=new THREE.Group(); group.add(root);
+  const B={}, bones=[];
+  function bone(n,p,x,y,z){const b=new THREE.Bone();b.name=n;b.position.set(x,y,z);(p?B[p]:root).add(b);B[n]=b;bones.push(b);}
+  bone('hips',null,0,1,0);bone('spine','hips',0,.08,0);bone('chest','spine',0,.2,0);
+  bone('neck','chest',0,.27,0);bone('head','neck',0,.07,0);
+  for(const [side,x] of [['L',1],['R',-1]]){
+    bone('clav'+side,'chest',x*.18,.2,0);bone('ua'+side,'clav'+side,x*.1,0,0);
+    bone('fa'+side,'ua'+side,0,-.28,0);bone('ha'+side,'fa'+side,0,-.26,0);
+    bone('th'+side,'hips',x*.1,-.05,0);bone('shn'+side,'th'+side,0,-.45,0);bone('ft'+side,'shn'+side,0,-.45,0);
+  }
+  root.updateMatrixWorld(true);
+  const W={};for(const b of bones)W[b.name]=b.getWorldPosition(new THREE.Vector3());
+  const pos=[],nor=[],col=[],idx=[],si=[],sw=[];let vo=0;
+  const mats={steel:0x8d98a6,cloth:0x3b4a6b,leather:0x5a3a22,skin:0xd9a37c,red:0xa31d1d,gold:0xc9a227};
+  function part(n,g,c){
+    const w=W[n];g.translate(w.x,w.y,w.z);const p=g.attributes.position,q=g.attributes.normal,bi=bones.indexOf(B[n]),cc=new THREE.Color(c);
+    for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(q.getX(i),q.getY(i),q.getZ(i));col.push(cc.r,cc.g,cc.b);si.push(bi,0,0,0);sw.push(1,0,0,0);}
+    g.index.array.forEach(k=>idx.push(k+vo));vo+=p.count;
+  }
+  const bx=(a,b,c)=>new THREE.BoxGeometry(a,b,c),cy=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,10),sp=r=>new THREE.SphereGeometry(r,12,10);
+  part('hips',bx(.34,.16,.2),mats.cloth);part('hips',bx(.37,.05,.22),mats.leather);
+  part('spine',bx(.3,.18,.19),mats.cloth);part('chest',bx(.4,.3,.24),mats.steel);
+  part('neck',cy(.05,.055,.1),mats.skin);part('head',sp(.105),mats.skin);
+  part('head',sp(.125),mats.steel);part('head',bx(.03,.1,.2),mats.red);
+  part('head',bx(.04,.05,.03),mats.skin);
+  for(const side of ['L','R']){const x=side==='L'?1:-1;
+    part('clav'+side,sp(.1),mats.steel);part('ua'+side,cy(.05,.045,.28),mats.cloth);
+    part('fa'+side,cy(.047,.04,.26),mats.steel);part('ha'+side,bx(.07,.09,.06),mats.leather);
+    part('th'+side,cy(.075,.06,.45),mats.cloth);part('shn'+side,cy(.06,.05,.45),mats.steel);
+    part('ft'+side,bx(.09,.06,.2),mats.leather);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(si,4));
+  geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(sw,4));geo.setIndex(idx);
+  const mesh=new THREE.SkinnedMesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.75,metalness:.1,skinning:true}));
+  mesh.frustumCulled=false;mesh.add(B.hips);root.add(mesh);root.updateMatrixWorld(true);mesh.bind(new THREE.Skeleton(bones));
+  mesh.castShadow=true;mesh.receiveShadow=true;
+  const sword=new THREE.Group(), steel=new THREE.MeshStandardMaterial({color:0xd5dce6,metalness:.25,roughness:.35}),gold=new THREE.MeshStandardMaterial({color:mats.gold,metalness:.8,roughness:.35}),leather=new THREE.MeshStandardMaterial({color:mats.leather});
+  const add=(g,m,y)=>{const o=new THREE.Mesh(g,m);o.position.y=y;o.castShadow=true;sword.add(o);return o;};
+  add(bx(.05,.9,.012),steel,.57);add(cy(0,.025,.1),steel,1.07).scale.z=.25;
+  add(bx(.26,.03,.05),gold,.12);add(cy(.02,.02,.37),leather,-.065);add(sp(.035),gold,-.27);
+  sword.position.set(0,-.25,0);B.haR.add(sword);
+  const keys=['hips','spine','chest','neck','head','uaR','faR','haR','uaL','faL','thL','thR','shnL','shnR'];
+  const base={hips:[.05,0,0],spine:[.05,0,0],chest:[.05,0,0],neck:[0,0,0],head:[0,0,0],uaR:[-.5,0,-.15],faR:[-.7,0,0],haR:[0,0,0],uaL:[-.5,0,.15],faL:[-.7,0,0],thL:[-.25,0,.05],thR:[.25,0,-.05],shnL:[.3,0,0],shnR:[.3,0,0]};
+  const pose=o=>Object.assign({},base,o);
+  const frames={
+    atk1:[[.18,pose({chest:[.1,-.9,0],spine:[.05,-.3,0],hips:[.05,-.3,0],uaR:[-1.1,0,-.9],faR:[-.6,0,0],haR:[1,0,0],thL:[-.5,0,.05],thR:[.4,0,-.05]})],[.34,pose({chest:[.2,.95,0],spine:[.05,.3,0],hips:[.1,.5,0],uaR:[-1.2,0,.5],faR:[-.5,0,0],haR:[1,0,0],thL:[-.7,0,.05],thR:[.3,0,-.05],shnL:[.4,0,0]})],[.48,base]],
+    atk2:[[.1,pose({chest:[.15,1,0],spine:[.05,.35,0],hips:[.1,.5,0],uaR:[-1.15,0,.6],faR:[-.55,0,0],haR:[1,0,0],thL:[-.6,0,.05],thR:[.35,0,-.05]})],[.28,pose({chest:[.2,-.8,0],spine:[.05,-.3,0],hips:[.1,-.45,0],uaR:[-1.2,0,-.8],faR:[-.5,0,0],haR:[1,0,0],thR:[-.6,0,-.05],thL:[.3,0,.05]})],[.42,base]],
+    atk3:[[.26,pose({uaR:[-2.7,0,-.15],faR:[-.5,0,0],haR:[.2,0,0],chest:[-.2,0,0],spine:[-.15,0,0],hips:[-.1,0,0],thR:[.4,0,-.05],thL:[-.2,0,.05]})],[.42,pose({chest:[.55,0,0],spine:[.3,0,0],uaR:[-1,0,-.1],faR:[-.2,0,0],haR:[1.2,0,0],thL:[-.8,0,.05],shnL:[.6,0,0],thR:[.5,0,-.05]})],[.58,base]],
+    sweep:[[.2,pose({hips:[.2,0,0],chest:[.3,-.3,0],thL:[-1.2,0,.05],shnL:[1.5,0,0],thR:[.5,0,-.3],shnR:[.8,0,0],uaR:[-.4,0,-.9]})],[.38,pose({hips:[.2,0,0],chest:[.35,.5,0],thR:[-1.35,0,-.45],shnR:[.05,0,0],thL:[-1.2,0,.05],shnL:[1.5,0,0],uaR:[-.5,0,-.5]})],[.52,pose({chest:[.3,.9,0],thR:[-1.1,0,-.8],shnR:[.2,0,0],thL:[-1.2,0,.05],shnL:[1.5,0,0]})],[.8,base]],
+    finisher:[[.35,pose({uaR:[-2.9,0,-.1],faR:[-.3,0,0],chest:[-.3,0,0],spine:[-.1,0,0],hips:[-.1,0,0],thR:[.5,0,-.05],shnR:[.7,0,0]})],[.55,pose({uaR:[-2.9,0,-.1],faR:[-.3,0,0],hips:[-.1,0,0],thL:[-1.2,0,.05],shnL:[1.1,0,0],thR:[.9,0,-.05],shnR:[.15,0,0]})],[.66,pose({chest:[.8,0,0],spine:[.4,0,0],hips:[.35,0,0],uaR:[-.9,0,-.1],faR:[-.1,0,0],thL:[-1.2,0,.05],shnL:[1.1,0,0],thR:[.9,0,-.05]})],[1,base]],
+    parry:[[.12,pose({uaR:[-1.1,0,-.2],faR:[-1,0,0],uaL:[-.8,0,.15],chest:[.05,-.4,0]})],[.28,pose({uaR:[-1.1,0,.2],faR:[-1,0,0],haR:[.7,0,0],uaL:[-.8,0,.15],chest:[.05,.3,0]})],[.6,base]],
+    hit:[[.1,pose({chest:[-.5,.2,0],head:[-.5,0,0],uaR:[-.2,0,-.5]})],[.55,base]],
+    stagger:[[.15,pose({chest:[-.4,.2,0],head:[-.4,0,0],uaR:[-1.5,0,-1.4],thL:[.5,0,.15],thR:[-.3,0,-.05]})],[.4,pose({chest:[-.5,-.3,0],uaR:[-1.8,0,-1.8],thL:[.9,0,.2],thR:[-.5,0,-.05]})],[.7,pose({chest:[-.2,.3,0],uaR:[-1.2,0,-1.1],thL:[-.4,0,.05],thR:[.6,0,-.05]})],[1.3,base]],
+    death:[[.25,pose({chest:[-.3,0,0],head:[-.4,0,0],thL:[-.5,0,0],shnL:[.9,0,0],thR:[.1,0,0],shnR:[.9,0,0],uaR:[-.3,0,-.8]})],[.7,pose({chest:[-.2,0,0],thL:[-.6,0,.1],shnL:[1,0,0],thR:[.3,0,-.1],shnR:[.8,0,0],uaR:[-.2,0,-1.2]})],[1.6,pose({thL:[-.1,0,.1],shnL:[.3,0,0],thR:[.1,0,-.1],shnR:[.2,0,0],uaR:[-.1,0,-1]})]]
+  };
+  const durations={atk1:.48,atk2:.42,atk3:.58,sweep:.8,finisher:1.6,parry:.6,hit:.55,stagger:1.3,death:1.6};
+  return {group,root,B,bones,mesh,sword,weaponGroup:sword,legL:B.thL,legR:B.thR,armL:B.uaL,armR:B.uaR,spin:0,isWarriorRig:true,rig:{keys,base,frames,durations,poseNow:Object.assign({},base),lastAnim:null,bub:null}};
+}
+function updateWarriorRig(ch,s){
+  const r=ch.rig, B=ch.B, n=s.an, k=s.an?clamp(s.t/(s.dur||1),0,1):1;
+  let target=Object.assign({},r.base), moving=!!s.mv, phase=s.walk||0;
+  if(moving){const ph=phase*1.0, st=Math.sin(ph),cs=Math.cos(ph);target=Object.assign(target,{
+    hips:[.15,st*.15,0],spine:[.1,-st*.1,0],chest:[.15,-st*.2,0],
+    thR:[st*.9,0,-.05],thL:[-st*.9,0,.05],
+    shnR:[.3+Math.max(0,-cs)*1.2,0,0],shnL:[.3+Math.max(0,cs)*1.2,0,0],
+    uaR:[-.6,0,-.2],faR:[-.9,0,0],haR:[.3,0,0]
+  });}
+  if(s.bl){target.uaR=[-1.1,0,-.2];target.faR=[-1,0,0];target.uaL=[-.8,0,.15];target.faL=[-.8,0,0];}
+  if(n==='swing'||n==='dswing') n='atk1';
+  if(n==='swing2') n='atk2'; if(n==='swing3') n='atk3';
+  const fr=r.frames[n], dur=r.durations[n];
+  if(fr&&dur){
+    const t=k*dur, all=[[0,r.base],...fr];let j=0;while(j<all.length-2&&t>all[j+1][0])j++;
+    const [t0,p0]=all[j],[t1,p1]=all[j+1],u=clamp((t-t0)/(t1-t0||1),0,1),e=u*u*(3-2*u);
+    target=Object.assign({},target);for(const key of r.keys){const a=p0[key]||r.base[key],b=p1[key]||r.base[key];target[key]=a.map((v,i)=>lerp(v,b[i],e));}
+  }
+  const smooth=1-Math.exp(-18*(1/60));
+  for(const key of r.keys){const a=r.poseNow[key],b=target[key];for(let j=0;j<3;j++)a[j]+=(b[j]-a[j])*smooth;if(B[key])B[key].rotation.set(a[0],a[1],a[2]);}
+  B.ftL.rotation.x=-(r.poseNow.thL[0]+r.poseNow.shnL[0]+r.poseNow.hips[0]);
+  B.ftR.rotation.x=-(r.poseNow.thR[0]+r.poseNow.shnR[0]+r.poseNow.hips[0]);
+  ch.root.rotation.order='YXZ';ch.root.rotation.x=0;ch.root.rotation.z=0;
+  if(n==='finisher'){ch.root.rotation.x=-.12*Math.sin(k*Math.PI);ch.root.position.z=-.12*Math.sin(k*Math.PI);}
+  if(n==='death'){ch.root.rotation.x=-.75*k;ch.group.rotation.z=.12*Math.sin(k*5);}
+  else ch.group.rotation.z=moving?Math.sin(phase)*.012:0;
+  if(s.bar){
+    if(!r.bub){r.bub=new THREE.Mesh(new THREE.IcosahedronGeometry(1.6,1),new THREE.MeshBasicMaterial({color:0x7ae0ff,wireframe:true,transparent:true,opacity:.7}));r.bub.position.y=1.2;ch.group.add(r.bub);}
+    r.bub.visible=true;r.bub.rotation.y+=.05;r.bub.scale.setScalar(1+Math.sin(performance.now()/90)*.05);
+  }else if(r.bub)r.bub.visible=false;
+}
+
 function buildCharacter(clazzIdx, customColorHex){
+  if(clazzIdx===0){ const rig=buildWarriorRig(); rig.group.name='Warrior_RigLab'; return rig; }
   const g=new THREE.Group();
   
   // ---------- UPGRADED MATERIALS ----------
@@ -3243,6 +3341,7 @@ function takeHit(d,t,from,bn,sl,kx,kz){
   if(kx||kz){ kv.x=kx||0; kv.z=kz||0; }
 }
 function animate(ch,s){
+  if(ch.isWarriorRig){ updateWarriorRig(ch,s); return; }
   const k=s.an?clamp(s.t/s.dur,0,1):1, n=k<1?s.an:null;
   const phase=s.walk||0, moving=!!s.mv;
   const side=clamp(s.moveX||0,-1,1), forward=clamp(s.moveZ===undefined?1:s.moveZ,-1,1);
