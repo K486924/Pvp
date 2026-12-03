@@ -3344,7 +3344,7 @@ function takeHit(d,t,from,bn,sl,kx,kz){
   if(blocking&&t!=='magic'){
     if(t==='heavy'||t==='leg'||t==='bash'){ stagger=.6; pend=null; d*=.5; } else d*=.15;
     burst(p.x,1.4,p.z,0xffffff,10,6,4,.15,.3); playSfx('block');
-  } else if(t==='leg'||t==='heavy'||t==='bash'){ stagger=t==='leg'?1.05:.5; pend=null; anim={n:'stagger',t:0,dur:ACT.stagger.dur}; }
+  } else if(t==='leg'){ stagger=1.05; pend=null; anim={n:'stagger',t:0,dur:ACT.stagger.dur}; }
   else if(!blocking){ anim={n:'hit',t:0,dur:ACT.hit.dur}; }
   shake=.25; burst(p.x,1.4,p.z,0xff4d4d,10,5,4,.2,.4); playSfx('hurt');
   applyDmg(d,from);
