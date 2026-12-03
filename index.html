@@ -1564,9 +1564,13 @@ function buildWarriorRig(){
   mesh.castShadow=true;mesh.receiveShadow=true;
   const sword=new THREE.Group(), steel=new THREE.MeshStandardMaterial({color:0xd5dce6,metalness:.25,roughness:.35}),gold=new THREE.MeshStandardMaterial({color:mats.gold,metalness:.8,roughness:.35}),leather=new THREE.MeshStandardMaterial({color:mats.leather});
   const add=(g,m,y)=>{const o=new THREE.Mesh(g,m);o.position.y=y;o.castShadow=true;sword.add(o);return o;};
-  add(bx(.05,.9,.012),steel,.57);add(cy(0,.025,.1),steel,1.07).scale.z=.25;
-  add(bx(.26,.03,.05),gold,.12);add(cy(.02,.02,.37),leather,-.065);add(sp(.035),gold,-.27);
-  sword.position.set(0,-.25,0);B.haR.add(sword);
+  add(bx(.045,.78,.018),steel,.57);add(cy(0,.025,.1),steel,1.0).scale.z=.25;
+  add(bx(.25,.035,.055),gold,.16);add(cy(.025,.025,.32),leather,0);add(sp(.035),gold,-.18);
+  sword.position.set(0,-.015,.015);sword.rotation.set(0,0,0);B.haR.add(sword);
+  const shieldGroup=new THREE.Group();shieldGroup.position.set(0,-.015,.055);shieldGroup.rotation.set(0,0,0);
+  const shieldMesh=new THREE.Mesh(new THREE.PlaneGeometry(.52,.66),new THREE.MeshStandardMaterial({map:shieldTex(),transparent:true,alphaTest:.45,side:THREE.DoubleSide,roughness:.8}));
+  shieldMesh.castShadow=true;shieldMesh.position.set(0,-.02,.045);shieldGroup.add(shieldMesh);
+  const shieldBoss=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.035,12),gold);shieldBoss.rotation.x=Math.PI/2;shieldBoss.position.z=.07;shieldGroup.add(shieldBoss);B.haL.add(shieldGroup);
   const keys=['hips','spine','chest','neck','head','uaR','faR','haR','uaL','faL','thL','thR','shnL','shnR'];
   const base={hips:[.05,0,0],spine:[.05,0,0],chest:[.05,0,0],neck:[0,0,0],head:[0,0,0],uaR:[-.5,0,-.15],faR:[-.7,0,0],haR:[0,0,0],uaL:[-.5,0,.15],faL:[-.7,0,0],thL:[-.25,0,.05],thR:[.25,0,-.05],shnL:[.3,0,0],shnR:[.3,0,0]};
   const pose=o=>Object.assign({},base,o);
@@ -1574,15 +1578,17 @@ function buildWarriorRig(){
     atk1:[[.18,pose({chest:[.1,-.9,0],spine:[.05,-.3,0],hips:[.05,-.3,0],uaR:[-1.1,0,-.9],faR:[-.6,0,0],haR:[1,0,0],thL:[-.5,0,.05],thR:[.4,0,-.05]})],[.34,pose({chest:[.2,.95,0],spine:[.05,.3,0],hips:[.1,.5,0],uaR:[-1.2,0,.5],faR:[-.5,0,0],haR:[1,0,0],thL:[-.7,0,.05],thR:[.3,0,-.05],shnL:[.4,0,0]})],[.48,base]],
     atk2:[[.1,pose({chest:[.15,1,0],spine:[.05,.35,0],hips:[.1,.5,0],uaR:[-1.15,0,.6],faR:[-.55,0,0],haR:[1,0,0],thL:[-.6,0,.05],thR:[.35,0,-.05]})],[.28,pose({chest:[.2,-.8,0],spine:[.05,-.3,0],hips:[.1,-.45,0],uaR:[-1.2,0,-.8],faR:[-.5,0,0],haR:[1,0,0],thR:[-.6,0,-.05],thL:[.3,0,.05]})],[.42,base]],
     atk3:[[.26,pose({uaR:[-2.7,0,-.15],faR:[-.5,0,0],haR:[.2,0,0],chest:[-.2,0,0],spine:[-.15,0,0],hips:[-.1,0,0],thR:[.4,0,-.05],thL:[-.2,0,.05]})],[.42,pose({chest:[.55,0,0],spine:[.3,0,0],uaR:[-1,0,-.1],faR:[-.2,0,0],haR:[1.2,0,0],thL:[-.8,0,.05],shnL:[.6,0,0],thR:[.5,0,-.05]})],[.58,base]],
-    sweep:[[.2,pose({hips:[.2,0,0],chest:[.3,-.3,0],thL:[-1.2,0,.05],shnL:[1.5,0,0],thR:[.5,0,-.3],shnR:[.8,0,0],uaR:[-.4,0,-.9]})],[.38,pose({hips:[.2,0,0],chest:[.35,.5,0],thR:[-1.35,0,-.45],shnR:[.05,0,0],thL:[-1.2,0,.05],shnL:[1.5,0,0],uaR:[-.5,0,-.5]})],[.52,pose({chest:[.3,.9,0],thR:[-1.1,0,-.8],shnR:[.2,0,0],thL:[-1.2,0,.05],shnL:[1.5,0,0]})],[.8,base]],
+    sweep:[[.18,pose({hips:[.18,0,0],chest:[.25,-.35,0],thL:[-1.05,0,.05],shnL:[1.45,0,0],thR:[.45,0,-.3],shnR:[.8,0,0],uaR:[-.35,0,-.95],faR:[-.55,0,0]})],[.4,pose({hips:[.25,0,0],chest:[.35,.55,0],thR:[-1.35,0,-.45],shnR:[.05,0,0],thL:[-1.05,0,.05],shnL:[1.45,0,0],uaR:[-.45,0,-.6],faR:[-.4,0,0]})],[.58,pose({chest:[.2,.8,0],thR:[-1.1,0,-.8],shnR:[.2,0,0],thL:[-.8,0,.05],shnL:[1.1,0,0],uaR:[-.55,0,-.25]})],[.76,base]],
+    bash:[[.12,pose({chest:[-.12,0,0],uaL:[-1.35,0,.25],faL:[-.35,0,0],uaR:[-.65,0,-.2],thL:[-.25,0,.05]})],[.3,pose({chest:[.18,0,0],spine:[.12,0,0],uaL:[-2.15,0,.12],faL:[-.2,0,0],uaR:[-.8,0,-.15],thR:[-.25,0,-.05],thL:[.25,0,.05]})],[.46,pose({chest:[.1,0,0],uaL:[-1.5,0,.2],faL:[-.2,0,0]})],[.62,base]],
+    throw:[[.22,pose({chest:[-.2,0,0],uaR:[-2.5,0,-.25],faR:[-.8,0,0],haR:[0,0,0],uaL:[-.4,0,.15],thR:[-.35,0,0]})],[.4,pose({chest:[.25,0,0],spine:[.15,0,0],uaR:[-.15,0,.1],faR:[-.1,0,0],uaL:[-.5,0,.1],thL:[-.4,0,.05]})],[.82,base]],
     finisher:[[.35,pose({uaR:[-2.9,0,-.1],faR:[-.3,0,0],chest:[-.3,0,0],spine:[-.1,0,0],hips:[-.1,0,0],thR:[.5,0,-.05],shnR:[.7,0,0]})],[.55,pose({uaR:[-2.9,0,-.1],faR:[-.3,0,0],hips:[-.1,0,0],thL:[-1.2,0,.05],shnL:[1.1,0,0],thR:[.9,0,-.05],shnR:[.15,0,0]})],[.66,pose({chest:[.8,0,0],spine:[.4,0,0],hips:[.35,0,0],uaR:[-.9,0,-.1],faR:[-.1,0,0],thL:[-1.2,0,.05],shnL:[1.1,0,0],thR:[.9,0,-.05]})],[1,base]],
     parry:[[.12,pose({uaR:[-1.1,0,-.2],faR:[-1,0,0],uaL:[-.8,0,.15],chest:[.05,-.4,0]})],[.28,pose({uaR:[-1.1,0,.2],faR:[-1,0,0],haR:[.7,0,0],uaL:[-.8,0,.15],chest:[.05,.3,0]})],[.6,base]],
     hit:[[.1,pose({chest:[-.5,.2,0],head:[-.5,0,0],uaR:[-.2,0,-.5]})],[.55,base]],
     stagger:[[.15,pose({chest:[-.4,.2,0],head:[-.4,0,0],uaR:[-1.5,0,-1.4],thL:[.5,0,.15],thR:[-.3,0,-.05]})],[.4,pose({chest:[-.5,-.3,0],uaR:[-1.8,0,-1.8],thL:[.9,0,.2],thR:[-.5,0,-.05]})],[.7,pose({chest:[-.2,.3,0],uaR:[-1.2,0,-1.1],thL:[-.4,0,.05],thR:[.6,0,-.05]})],[1.3,base]],
     death:[[.25,pose({chest:[-.3,0,0],head:[-.4,0,0],thL:[-.5,0,0],shnL:[.9,0,0],thR:[.1,0,0],shnR:[.9,0,0],uaR:[-.3,0,-.8]})],[.7,pose({chest:[-.2,0,0],thL:[-.6,0,.1],shnL:[1,0,0],thR:[.3,0,-.1],shnR:[.8,0,0],uaR:[-.2,0,-1.2]})],[1.6,pose({thL:[-.1,0,.1],shnL:[.3,0,0],thR:[.1,0,-.1],shnR:[.2,0,0],uaR:[-.1,0,-1]})]]
   };
-  const durations={atk1:.48,atk2:.42,atk3:.58,sweep:.8,finisher:1.6,parry:.6,hit:.55,stagger:1.3,death:1.6};
-  return {group,root,B,bones,mesh,sword,weaponGroup:sword,legL:B.thL,legR:B.thR,armL:B.uaL,armR:B.uaR,spin:0,isWarriorRig:true,classId:0,canShield:true,shK:0,bladeMat:steel,rig:{keys,base,frames,durations,poseNow:Object.assign({},base),lastAnim:null,bub:null}};
+  const durations={atk1:.48,atk2:.42,atk3:.58,sweep:.76,finisher:1.6,bash:.62,throw:.82,parry:.6,hit:.55,stagger:1.3,death:1.6};
+  return {group,root,B,bones,mesh,sword,shield:shieldGroup,weaponGroup:sword,legL:B.thL,legR:B.thR,armL:B.uaL,armR:B.uaR,spin:0,isWarriorRig:true,classId:0,canShield:true,shK:0,bladeMat:steel,rig:{keys,base,frames,durations,poseNow:Object.assign({},base),lastAnim:null,bub:null}};
 }
 function updateWarriorRig(ch,s){
   const r=ch.rig, B=ch.B; let n=s.an; const k=s.an?clamp(s.t/(s.dur||1),0,1):1;
@@ -1602,7 +1608,8 @@ function updateWarriorRig(ch,s){
     const [t0,p0]=all[j],[t1,p1]=all[j+1],u=clamp((t-t0)/(t1-t0||1),0,1),e=u*u*(3-2*u);
     target=Object.assign({},target);for(const key of r.keys){const a=p0[key]||r.base[key],b=p1[key]||r.base[key];target[key]=a.map((v,i)=>lerp(v,b[i],e));}
   }
-  const smooth=1-Math.exp(-18*(1/60));
+  if(!fr&&n&&s.t>=(s.dur||0)) n=null;
+  const smooth=1-Math.exp(-Math.min(1,60*(s.dt||1/60))*18/60);
   for(const key of r.keys){const a=r.poseNow[key],b=target[key];for(let j=0;j<3;j++)a[j]+=(b[j]-a[j])*smooth;if(B[key])B[key].rotation.set(a[0],a[1],a[2]);}
   B.ftL.rotation.x=-(r.poseNow.thL[0]+r.poseNow.shnL[0]+r.poseNow.hips[0]);
   B.ftR.rotation.x=-(r.poseNow.thR[0]+r.poseNow.shnR[0]+r.poseNow.hips[0]);
@@ -1610,6 +1617,7 @@ function updateWarriorRig(ch,s){
   if(n==='finisher'){ch.root.rotation.x=-.12*Math.sin(k*Math.PI);ch.root.position.z=-.12*Math.sin(k*Math.PI);}
   if(n==='death'){ch.root.rotation.x=-.75*k;ch.group.rotation.z=.12*Math.sin(k*5);}
   else ch.group.rotation.z=moving?Math.sin(phase)*.012:0;
+  if(ch.shield){const guarding=!!s.bl||n==='bash';ch.shield.rotation.x=guarding?-.18:0;ch.shield.rotation.z=n==='bash'?.18:0;}
   if(s.bar){
     if(!r.bub){r.bub=new THREE.Mesh(new THREE.IcosahedronGeometry(1.6,1),new THREE.MeshBasicMaterial({color:0x7ae0ff,wireframe:true,transparent:true,opacity:.7}));r.bub.position.y=1.2;ch.group.add(r.bub);}
     r.bub.visible=true;r.bub.rotation.y+=.05;r.bub.scale.setScalar(1+Math.sin(performance.now()/90)*.05);
@@ -3257,7 +3265,9 @@ const ACT={
   swing:{dur:.46,hit:.19,cd:.42,dmg:12,rng:3.3,arc:125,t:'light'},
   swing2:{dur:.48,hit:.22,cd:.42,dmg:13,rng:3.35,arc:135,t:'light'},
   swing3:{dur:.58,hit:.29,cd:.48,dmg:15,rng:3.5,arc:150,t:'light'},
-  sweep:{dur:.76,hit:.39,cd:.72,dmg:19,rng:3.65,arc:210,t:'heavy'},
+  sweep:{dur:.76,hit:.39,cd:.72,dmg:19,rng:3.65,arc:210,t:'leg'},
+  bash:{dur:.62,hit:.28,cd:.9,dmg:17,rng:2.6,arc:95,t:'bash'},
+  throw:{dur:.82,hit:.4,cd:1.0,dmg:22,rng:8,arc:30,t:'heavy'},
   finisher:{dur:1.02,hit:.63,cd:1.0,dmg:27,rng:3.9,arc:230,t:'heavy'},
   heavy:{dur:.95,hit:.58,cd:1.4,dmg:30,rng:3.7,arc:110,t:'heavy'},
   stab:{dur:.32,hit:.12,cd:.35,dmg:9,rng:2.5,arc:50,t:'light'},
@@ -3290,13 +3300,15 @@ function doAct(n){
   if(n==='counter'&&counterT<=0){ pop('NO OPENING — PARRY FIRST'); return; }
   playerYaw=aimYaw(); startAnim(n); actCd=a.cd;
   if(n==='parry'){ parryT=.3; ring(player.group.position.x,player.group.position.z,0xffffff,1.6,.3,1.2); return; }
+  if(n==='bash'&&save.clazz!==0) return;
   if(n==='hit'||n==='stagger'||n==='death') return;
   playSfx(a.t==='heavy'?'heavy':'slash'); pend={t:a.hit,n};
 }
 function resolveHit(n){
   const a=ACT[n], p=player.group.position;
   if(n==='counter'){ counterT=0; ring(p.x,p.z,0xffd75e,a.rng,.4); }
-  else if(n==='heavy'||n==='finisher'||n==='sweep'){ const x=p.x+Math.sin(playerYaw)*(n==='finisher'?2.5:2.0), z=p.z+Math.cos(playerYaw)*(n==='finisher'?2.5:2.0); ring(x,z,n==='finisher'?0xffd75e:0xffb347,n==='finisher'?3.0:2.5,.45); burst(x,.2,z,0x8a6a3a,n==='finisher'?24:16,5,5,.3,.5); shake=n==='finisher'?.42:.28; slashArc(p,playerYaw,n==='finisher'?0xffe4a0:0xffb347,a.rng,a.arc*Math.PI/180,1.25); }
+  if(n==='throw'){ const x=p.x+Math.sin(playerYaw)*.8,z=p.z+Math.cos(playerYaw)*.8;spawnProj('bonespear',x,z,playerYaw,true);send({k:'pr',kind:'bonespear',x,z,a:playerYaw}); }
+  else if(n==='heavy'||n==='finisher'||n==='sweep'||n==='bash'){ const x=p.x+Math.sin(playerYaw)*(n==='finisher'?2.5:2.0), z=p.z+Math.cos(playerYaw)*(n==='finisher'?2.5:2.0); ring(x,z,n==='finisher'?0xffd75e:0xffb347,n==='finisher'?3.0:2.5,.45); burst(x,.2,z,0x8a6a3a,n==='finisher'?24:16,5,5,.3,.5); shake=n==='finisher'?.42:.28; slashArc(p,playerYaw,n==='finisher'?0xffe4a0:0xffb347,a.rng,a.arc*Math.PI/180,1.25); }
   else slashArc(p,playerYaw,n==='stab'?0xffffff:SKINS[save.skin].trail,a.rng,n==='stab'?.5:a.arc*Math.PI/180,1.1);
   forEachTreeNear(p.x,p.z,a.rng+.8,t=>{ const dx=t.x-p.x, dz=t.z-p.z;
     if(a.arc<360&&Math.abs(angDiff(Math.atan2(dx,dz),playerYaw))>a.arc*Math.PI/360+.2) return;
@@ -3312,7 +3324,7 @@ function resolveHit(n){
     const g=r.obj.group.position, dx=g.x-p.x, dz=g.z-p.z;
     if(Math.hypot(dx,dz)>a.rng+.5) continue;
     if(a.arc<360&&Math.abs(angDiff(Math.atan2(dx,dz),playerYaw))>a.arc*Math.PI/360) continue;
-    sendHit(r,a.dmg,a.t);
+    sendHit(r,a.dmg,n==='sweep'?'leg':n==='bash'?'bash':a.t);
   }
   hitRemoteSk(p.x,p.z,a.rng+.5,a.dmg,a.arc,playerYaw);
 }
@@ -3320,7 +3332,7 @@ function applyDmg(d,from){
   const M=activeMount();
   if(M&&M.hp>0){ M.hp-=d; shake=.2; if(M.hp<=0) killMount(); return; }
   hp-=d;
-  if(hp<=0&&!dead){ hp=0; dead=true; respawn=3; player.group.visible=false; pop('KO!'); send({k:'ko',to:from}); clearSkeletons(); lockedTarget=null; lightOn=false; hasteT=0;
+  if(hp<=0&&!dead){ hp=0; dead=true; respawn=3; player.group.visible=true; anim={n:'death',t:0,dur:ACT.death.dur}; pend=null; pop('KO!'); send({k:'ko',to:from}); clearSkeletons(); lockedTarget=null; lightOn=false; hasteT=0;
     const p=player.group.position; burst(p.x,1.2,p.z,0xff4d4d,30,8,8,.3,.8); }
   updateHud();
 }
@@ -3330,9 +3342,9 @@ function takeHit(d,t,from,bn,sl,kx,kz){
   if(barrierT>0){ burst(p.x,1.4,p.z,0x7ae0ff,10,4,3,.2,.4); playSfx('block'); return; }
   if(parryT>0&&t!=='magic'){ counterT=2; parryT=0; ring(p.x,p.z,0xffd75e,3,.35,1.2); burst(p.x,1.4,p.z,0xffd75e,20,7,5,.18,.4); playSfx('parry'); pop('PARRIED! COUNTER NOW!'); send({k:'stg',to:from}); return; }
   if(blocking&&t!=='magic'){
-    if(t==='heavy'){ stagger=.6; pend=null; d*=.5; } else d*=.15;
+    if(t==='heavy'||t==='leg'||t==='bash'){ stagger=.6; pend=null; d*=.5; } else d*=.15;
     burst(p.x,1.4,p.z,0xffffff,10,6,4,.15,.3); playSfx('block');
-  } else if(t==='heavy'){ stagger=.5; pend=null; anim={n:'stagger',t:0,dur:ACT.stagger.dur}; }
+  } else if(t==='leg'||t==='heavy'||t==='bash'){ stagger=t==='leg'?1.05:.5; pend=null; anim={n:'stagger',t:0,dur:ACT.stagger.dur}; }
   else if(!blocking){ anim={n:'hit',t:0,dur:ACT.hit.dur}; }
   shake=.25; burst(p.x,1.4,p.z,0xff4d4d,10,5,4,.2,.4); playSfx('hurt');
   applyDmg(d,from);
@@ -3670,7 +3682,7 @@ aimLine.visible=false; scene.add(aimLine);
 
 // ---------- Buttons ----------
 const BTN={
-  0:{bAtk:['ATTACK','swing'],bParry:['PARRY','parry'],bBlock:1,bLock:1},
+  0:{bAtk:['ATTACK','swing'],bHeavy:['SHIELD BASH','bash'],bParry:['PARRY','parry'],bBlock:1,bLock:1},
   1:{bLock:1},
   2:{bAtk:['STAB','stab'],bHeavy:['SWING','dswing'],bBlock:1,bLock:1},
   3:{bLock:1}
@@ -4278,6 +4290,7 @@ function update(dt){
   }else if(!onHorse&&!onWyv){p.y=0;player.group.rotation.x=0;}
   if(dead&&onHorse){ if(rideOf){ send({k:'rl',to:rideOf,from:net&&net.id}); rideOf=null; } dropPax(); onHorse=false; onWyv=false; if(wy) wy.speed=0; clearRide(); updateMountBtn(); $('staminaWrap').style.display='none'; }
   if(dead){
+    if(player.group.visible){ anim.t+=dt; animate(player,{walk:0,mv:false,bl:false,an:'death',t:anim.t,dur:anim.dur,dt}); if(anim.t>=anim.dur) player.group.visible=false; }
     respawn-=dt;
     if(respawn<=0 && !window.__pbRespawnPickerOpen) window.__pbShowRespawnPicker();
     // Keep streaming terrain and remote players alive during the respawn choice.
