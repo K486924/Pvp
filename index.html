@@ -408,6 +408,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
 </script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 /* ============================================================
@@ -1837,10 +1838,10 @@ const KNIGHT_MODEL_URL='https://raw.githubusercontent.com/K486924/Pvp/main/model
 let knightGLTF=null, knightLoadFailed=false;
 function installKnightVisual(ch){
   if(!knightGLTF||!ch||ch.classId!==0||ch.knightModel) return;
-  const model=knightGLTF.scene.clone(true);
+  const model=THREE.SkeletonUtils?THREE.SkeletonUtils.clone(knightGLTF.scene):knightGLTF.scene.clone(true);
   // Keep the existing weapon socket and combat effects; replace only the procedural body.
   const insideWeapon=o=>{let p=o;while(p&&p!==ch.group){if(p===ch.weaponGroup)return true;p=p.parent;}return false;};
-  ch.group.traverse(o=>{if(o.isMesh)o.visible=insideWeapon(o);});
+  ch.group.traverse(o=>{if(o.isMesh)o.visible=insideWeapon(o)||o===ch.shield;});
   model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model);
   const size=bounds.getSize(new THREE.Vector3()), center=bounds.getCenter(new THREE.Vector3());
@@ -1873,7 +1874,7 @@ function updateKnightAnimation(ch,moving,running){
   ch.knightMixer.update(dt);
   const next=moving?(ch.knightActions[running?'run':'walk']||ch.knightActions.walk):null;
   if(next!==ch.knightCurrentAction){
-    if(ch.knightCurrentAction){ch.knightCurrentAction.fadeOut(.12);ch.knightCurrentAction.paused=true;}
+    if(ch.knightCurrentAction)ch.knightCurrentAction.fadeOut(.12);
     ch.knightCurrentAction=next;
     if(next){next.reset();next.paused=false;next.fadeIn(.12);}
   }
