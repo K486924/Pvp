@@ -3218,7 +3218,7 @@ function animate(ch,s){
   const side=clamp(s.moveX||0,-1,1), forward=clamp(s.moveZ===undefined?1:s.moveZ,-1,1);
   const stride=moving?Math.sin(phase):0, lateral=moving?Math.cos(phase)*side:0;
   const isMage=!!ch.isMage, isArcher=!!ch.isArcher;
-  const gait=isMage?.40:isArcher?.88:.70;
+  const gait=isMage ? 0.40 : isArcher ? 0.88 : 0.70;
   const w=stride*gait*(forward<-.15?-.82:1);
   let aR=isMage?-.10+stride*.10:isArcher?-.08-stride*.22:-w*.68;
   let aL=isMage?-.06-stride*.08:isArcher?-.34+stride*.10:w*.68;
