@@ -3156,13 +3156,19 @@ function hitTree(t,n){
 }
 // ---------- Combat actions & animation ----------
 const ACT={
-  swing:{dur:.42,hit:.18,cd:.5,dmg:12,rng:3.3,arc:130,t:'light'},
+  swing:{dur:.46,hit:.19,cd:.42,dmg:12,rng:3.3,arc:125,t:'light'},
+  swing2:{dur:.48,hit:.22,cd:.42,dmg:13,rng:3.35,arc:135,t:'light'},
+  swing3:{dur:.58,hit:.29,cd:.48,dmg:15,rng:3.5,arc:150,t:'light'},
+  sweep:{dur:.76,hit:.39,cd:.72,dmg:19,rng:3.65,arc:210,t:'heavy'},
+  finisher:{dur:1.02,hit:.63,cd:1.0,dmg:27,rng:3.9,arc:230,t:'heavy'},
   heavy:{dur:.95,hit:.58,cd:1.4,dmg:30,rng:3.7,arc:110,t:'heavy'},
   stab:{dur:.32,hit:.12,cd:.35,dmg:9,rng:2.5,arc:50,t:'light'},
   dswing:{dur:.45,hit:.2,cd:.6,dmg:13,rng:2.7,arc:130,t:'light'},
   counter:{dur:.75,hit:.3,cd:.9,dmg:35,rng:3.8,arc:360,t:'heavy'},
-  parry:{dur:.4,cd:.8}, cast:{dur:.5,cd:0}, shoot:{dur:.3,cd:0}
+  parry:{dur:.4,cd:.8}, hit:{dur:.34,cd:0}, stagger:{dur:.62,cd:0}, death:{dur:1.05,cd:0},
+  cast:{dur:.5,cd:0}, shoot:{dur:.3,cd:0}
 };
+let warriorComboStep=0, warriorComboAt=0;
 let kv={x:0,z:0}, camInit=false; const camTarget=new THREE.Vector3();
 let anim={n:null,t:0,dur:1}, actCd=0, bowCd=0, pend=null, counterT=0, barrierT=0, slowT=0, camYaw=0, camPitch=.3, shake=0;
 const aimYaw=()=>camYaw+Math.PI;
@@ -3174,16 +3180,25 @@ function sendHit(q,d,t,bn,sl,kx,kz){
 }
 function doAct(n){
   if(gameState!=='play'||dead||stagger>0||actCd>0||busy()) return;
-  const a=ACT[n];
+  // One Warrior attack control chains through four distinct sword moves.
+  if(save.clazz===0&&n==='swing'){
+    const now=performance.now();
+    if(now-warriorComboAt>1150) warriorComboStep=0;
+    warriorComboAt=now;
+    if(counterT>0) n='counter';
+    else { n=['swing','swing2','swing3','finisher'][warriorComboStep]; warriorComboStep=(warriorComboStep+1)%4; }
+  }
+  const a=ACT[n]; if(!a) return;
   if(n==='counter'&&counterT<=0){ pop('NO OPENING — PARRY FIRST'); return; }
   playerYaw=aimYaw(); startAnim(n); actCd=a.cd;
   if(n==='parry'){ parryT=.3; ring(player.group.position.x,player.group.position.z,0xffffff,1.6,.3,1.2); return; }
+  if(n==='hit'||n==='stagger'||n==='death') return;
   playSfx(a.t==='heavy'?'heavy':'slash'); pend={t:a.hit,n};
 }
 function resolveHit(n){
   const a=ACT[n], p=player.group.position;
   if(n==='counter'){ counterT=0; ring(p.x,p.z,0xffd75e,a.rng,.4); }
-  else if(n==='heavy'){ const x=p.x+Math.sin(playerYaw)*2.2, z=p.z+Math.cos(playerYaw)*2.2; ring(x,z,0xffb347,2.6,.45); burst(x,.2,z,0x8a6a3a,18,5,5,.3,.5); shake=.3; slashArc(p,playerYaw,0xffd75e,a.rng,2,1.3); }
+  else if(n==='heavy'||n==='finisher'||n==='sweep'){ const x=p.x+Math.sin(playerYaw)*(n==='finisher'?2.5:2.0), z=p.z+Math.cos(playerYaw)*(n==='finisher'?2.5:2.0); ring(x,z,n==='finisher'?0xffd75e:0xffb347,n==='finisher'?3.0:2.5,.45); burst(x,.2,z,0x8a6a3a,n==='finisher'?24:16,5,5,.3,.5); shake=n==='finisher'?.42:.28; slashArc(p,playerYaw,n==='finisher'?0xffe4a0:0xffb347,a.rng,a.arc*Math.PI/180,1.25); }
   else slashArc(p,playerYaw,n==='stab'?0xffffff:SKINS[save.skin].trail,a.rng,n==='stab'?.5:a.arc*Math.PI/180,1.1);
   forEachTreeNear(p.x,p.z,a.rng+.8,t=>{ const dx=t.x-p.x, dz=t.z-p.z;
     if(a.arc<360&&Math.abs(angDiff(Math.atan2(dx,dz),playerYaw))>a.arc*Math.PI/360+.2) return;
@@ -3219,7 +3234,8 @@ function takeHit(d,t,from,bn,sl,kx,kz){
   if(blocking&&t!=='magic'){
     if(t==='heavy'){ stagger=.6; pend=null; d*=.5; } else d*=.15;
     burst(p.x,1.4,p.z,0xffffff,10,6,4,.15,.3); playSfx('block');
-  } else if(t==='heavy'){ stagger=.5; pend=null; anim.n=null; }
+  } else if(t==='heavy'){ stagger=.5; pend=null; anim={n:'stagger',t:0,dur:ACT.stagger.dur}; }
+  else if(!blocking){ anim={n:'hit',t:0,dur:ACT.hit.dur}; }
   shake=.25; burst(p.x,1.4,p.z,0xff4d4d,10,5,4,.2,.4); playSfx('hurt');
   applyDmg(d,from);
   if(bn) for(let i=1;i<=bn;i++) setTimeout(()=>{ if(!dead&&mp){ applyDmg(2,from); burst(p.x,1.6,p.z,0xff8a3d,6,3,4,.2,.4); } },400*i);
@@ -3260,11 +3276,19 @@ function animate(ch,s){
   if(s.bl) aR=aL=-1.35;
   if(s.dr){ aL=-1.5; aR=1.5; zR=-.75; pb=-.3; }
   if(s.sg) aR=aL=1.1;
-  if(n==='swing'||n==='dswing') aR=lerp(-2.7,.7,easeOut(k));
+  ch.group.rotation.x=0;
+  if(n==='swing'||n==='dswing'){ aR=lerp(-2.85,.72,easeOut(k)); aL=lerp(.15,-.45,Math.sin(k*Math.PI)); ch.group.rotation.z=Math.sin(k*Math.PI)*-.10; }
+  else if(n==='swing2'){ aR=lerp(.65,-2.95,easeInOut(k)); aL=-.35; ch.group.rotation.z=Math.sin(k*Math.PI)*.13; }
+  else if(n==='swing3'){ aR=k<.42?lerp(.25,-3.25,easeInOut(k/.42)):lerp(-3.25,.85,easeOut((k-.42)/.58)); aL=-.9+Math.sin(k*Math.PI)*.3; ch.group.rotation.z=Math.sin(k*Math.PI)*-.16; }
+  else if(n==='sweep'){ aR=lerp(-2.5,1.1,easeInOut(k)); aL=lerp(-1.8,.25,easeInOut(k)); zR=-.65*Math.sin(k*Math.PI); ch.group.rotation.z=Math.sin(k*Math.PI*2)*.24; ch.legL.rotation.x=-.65*Math.sin(k*Math.PI); ch.legR.rotation.x=.35*Math.sin(k*Math.PI); }
+  else if(n==='finisher'){ aR=k<.62?lerp(.35,-3.25,easeInOut(k/.62)):lerp(-3.25,1.0,easeOut((k-.62)/.38)); aL=k<.62?lerp(-.15,-2.25,k/.62):.25; lunge=Math.sin(Math.min(1,k/.72)*Math.PI)*.82; pb=-.12*Math.sin(k*Math.PI); ch.group.rotation.x=-.12*Math.sin(k*Math.PI); ch.group.rotation.z=-.12*Math.sin(k*Math.PI); ch.legL.rotation.x=-.9*Math.sin(k*Math.PI); ch.legR.rotation.x=.45*Math.sin(k*Math.PI); }
   else if(n==='heavy') aR=aL=k<.58?lerp(0,-3.1,k/.58):lerp(-3.1,.9,clamp((k-.58)/.12,0,1));
   else if(n==='stab'){ aR=-1.55; lunge=Math.sin(k*Math.PI)*.55; }
-  else if(n==='counter'){ aR=-1.3; ch.spin=easeOut(k)*6.283; }
-  else if(n==='parry') aR=aL=-1.7+k*.8;
+  else if(n==='counter'){ aR=-1.3; aL=-.9; ch.spin=easeOut(k)*6.283; ch.group.rotation.z=Math.sin(k*Math.PI)*.16; }
+  else if(n==='parry'){ aR=aL=-1.7+k*.8; ch.group.rotation.x=-.08*Math.sin(k*Math.PI); }
+  else if(n==='hit'){ aR=lerp(-.2,1.25,Math.sin(k*Math.PI)); aL=lerp(-.2,-1.0,Math.sin(k*Math.PI)); ch.group.rotation.x=-.18*Math.sin(k*Math.PI); ch.group.rotation.z=.16*Math.sin(k*Math.PI*2); }
+  else if(n==='stagger'){ aR=1.0+Math.sin(k*18)*.55; aL=1.0-Math.sin(k*18)*.45; ch.group.rotation.x=-.18*Math.sin(k*Math.PI); ch.group.rotation.z=Math.sin(k*16)*.18*(1-k); ch.legL.rotation.x=.5*Math.sin(k*15); ch.legR.rotation.x=-.5*Math.sin(k*15); }
+  else if(n==='death'){ aR=lerp(-.3,1.5,k); aL=lerp(-.3,1.25,k); ch.group.rotation.x=-.75*k; ch.group.rotation.z=.12*Math.sin(k*5); ch.legL.rotation.x=-.7*k; ch.legR.rotation.x=-.9*k; }
   else if(n==='cast') aR=-2.1+Math.max(0,k-.6)*3;
   else if(n==='shoot'){ aL=-1.5; aR=lerp(1.5,.2,k); zR=-.75*(1-k); pb=-.3*(1-k); }
   ch.armR.rotation.x=aR; ch.armL.rotation.x=aL; ch.armR.rotation.z=zR; ch.armR.position.z=lunge+pb;
@@ -3547,12 +3571,12 @@ aimLine.visible=false; scene.add(aimLine);
 
 // ---------- Buttons ----------
 const BTN={
-  0:{bAtk:['SWING','swing'],bHeavy:['HEAVY','heavy'],bParry:['PARRY','parry'],bCounter:['COUNTER','counter'],bBlock:1,bLock:1},
+  0:{bAtk:['ATTACK','swing'],bParry:['PARRY','parry'],bBlock:1,bLock:1},
   1:{bLock:1},
   2:{bAtk:['STAB','stab'],bHeavy:['SWING','dswing'],bBlock:1,bLock:1},
   3:{bLock:1}
 };
-const HINTS=['Drag right side: look around · SWING / HEAVY / BLOCK · PARRY then COUNTER · DASH to evade','Draw runes on the pad to cast · tap ℹ for the class guide · DASH to evade','Hold low-right, pull back, slide finger to aim, release · DASH to evade · drag top-right to look','Draw runes on the pad to cast · tap ℹ for the class guide · hold LOCK to target'];
+const HINTS=['Drag right side: look around · ATTACK COMBO / BLOCK · PARRY then ATTACK to COUNTER · DASH to evade','Draw runes on the pad to cast · tap ℹ for the class guide · DASH to evade','Hold low-right, pull back, slide finger to aim, release · DASH to evade · drag top-right to look','Draw runes on the pad to cast · tap ℹ for the class guide · hold LOCK to target'];
 function setupBtns(){
   const c=BTN[save.clazz]||{};
   ['bAtk','bHeavy','bParry','bCounter','bBlock'].forEach(id=>{
