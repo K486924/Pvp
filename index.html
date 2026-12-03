@@ -1737,8 +1737,9 @@ function buildCharacter(clazzIdx, customColorHex){
   let nockM=null;
 
   if(clazzName === 'MAGE'){
-    const wandStick=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.9,0.08),mat(0x5a3a1a)); wandStick.position.y=0.45; weaponGroup.add(wandStick);
-    const crystal=new THREE.Mesh(new THREE.BoxGeometry(0.18,0.18,0.18),new THREE.MeshStandardMaterial({color:0x7ae0ff,emissive:0x2288bb,emissiveIntensity:1.5})); crystal.position.y=0.92; weaponGroup.add(crystal);
+    // Long upright staff: local +Y is the staff axis; the character faces +Z.
+    const wandStick=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.045,1.72,10),mat(0x5a3a1a)); wandStick.position.y=0.78; weaponGroup.add(wandStick);
+    const crystal=new THREE.Mesh(new THREE.IcosahedronGeometry(0.13,1),new THREE.MeshStandardMaterial({color:0x7ae0ff,emissive:0x2288bb,emissiveIntensity:1.5})); crystal.position.y=1.68; weaponGroup.add(crystal);
   } else if(clazzName === 'ARCHER'){
     const bw = new THREE.MeshStandardMaterial({ color: 0x5a3a1a, roughness: 0.88, metalness: 0.02 });
     const bowCurve = new THREE.CatmullRomCurve3([
@@ -1758,10 +1759,10 @@ function buildCharacter(clazzIdx, customColorHex){
     dg.position.set(0,-.66,.05); dg.rotation.x=Math.PI/2; armR.add(dg);
   } else if(clazzName === 'NECROMANCER'){
     const staffMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9, metalness: 0.1 });
-    const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.4, 8), staffMat);
-    staff.position.y = 0.4; weaponGroup.add(staff);
+    const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 1.75, 10), staffMat);
+    staff.position.y = 0.78; weaponGroup.add(staff);
     const staffSkull = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), new THREE.MeshStandardMaterial({color:0xdfe0d4, roughness:0.8}));
-    staffSkull.position.y = 1.15; weaponGroup.add(staffSkull);
+    staffSkull.position.y = 1.68; weaponGroup.add(staffSkull);
     [-0.05, 0.05].forEach(x=>{
       const eye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), new THREE.MeshBasicMaterial({color:0x66ffaa}));
       eye.position.set(x, 1.17, 0.12); weaponGroup.add(eye);
@@ -1784,10 +1785,14 @@ function buildCharacter(clazzIdx, customColorHex){
     const blade = new THREE.Mesh(bladeGeo, bladeMat);
     blade.position.y = 0.67; blade.castShadow = true; weaponGroup.add(blade);
     
+    // Hand socket: grip below the palm, blade rises on local +Y.
+    // Do not rotate the sword onto +Z; that made it lie sideways.
     weaponGroup.position.set(0,-0.66,0.05);
-    weaponGroup.rotation.x=Math.PI/2;
+    weaponGroup.rotation.set(0,0,0);
   }
-  if(clazzName!=='WARRIOR'){weaponGroup.position.set(0,-0.66,0.05);weaponGroup.rotation.x=Math.PI/2;}
+  // All weapon meshes use the same character basis: +Y is up, +Z is forward.
+  // Staffs stay vertical and the bow remains in the forward-facing XY plane.
+  if(clazzName!=='WARRIOR'){weaponGroup.position.set(0,-0.66,0.05);weaponGroup.rotation.set(0,0,0);}
   let spellHalo=null,spellRune=null;
   if(clazzName==='MAGE'||clazzName==='NECROMANCER'){
     const arcColor=clazzName==='MAGE'?0x72dcff:0x65ff9c;
@@ -1809,7 +1814,7 @@ function buildCharacter(clazzIdx, customColorHex){
   blob.rotation.x = -Math.PI / 2; blob.position.y = 0.015; blob.renderOrder = -1; g.add(blob);
 
   g.traverse(o=>{if(o.isMesh){o.castShadow=true; o.receiveShadow=true; if(o.material && o.material.flatShading!==undefined) o.material.flatShading=false;}});
-  return {group:g,legL,legR,armL,armR,weaponGroup,bladeMat,nock:nockM,shield,spellHalo,spellRune,isArcher:clazzName==='ARCHER',canShield:clazzName!=='MAGE'&&clazzName!=='NECROMANCER',shK:0};
+  return {group:g,legL,legR,armL,armR,weaponGroup,bladeMat,nock:nockM,shield,spellHalo,spellRune,classId:clazzIdx,isArcher:clazzName==='ARCHER',isMage:clazzName==='MAGE'||clazzName==='NECROMANCER',canShield:clazzName!=='MAGE'&&clazzName!=='NECROMANCER',shK:0};
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -3208,9 +3213,36 @@ function takeHit(d,t,from,bn,sl,kx,kz){
   if(kx||kz){ kv.x=kx||0; kv.z=kz||0; }
 }
 function animate(ch,s){
-  const w=s.mv?Math.sin(s.walk)*.7:0, k=s.an?clamp(s.t/s.dur,0,1):1, n=k<1?s.an:null;
-  let aR=-w*.7, aL=w*.7, lunge=0, zR=0, pb=0; ch.spin=0;
-  ch.legL.rotation.x=w; ch.legR.rotation.x=-w;
+  const k=s.an?clamp(s.t/s.dur,0,1):1, n=k<1?s.an:null;
+  const phase=s.walk||0, moving=!!s.mv;
+  const side=clamp(s.moveX||0,-1,1), forward=clamp(s.moveZ===undefined?1:s.moveZ,-1,1);
+  const stride=moving?Math.sin(phase):0, lateral=moving?Math.cos(phase)*side:0;
+  const isMage=!!ch.isMage, isArcher=!!ch.isArcher;
+  const gait=isMage?.40:isArcher?.88:.70;
+  const w=stride*gait*(forward<-.15?-.82:1);
+  let aR=isMage?-.10+stride*.10:isArcher?-.08-stride*.22:-w*.68;
+  let aL=isMage?-.06-stride*.08:isArcher?-.34+stride*.10:w*.68;
+  let lunge=0, zR=0, pb=0; ch.spin=0;
+  // Three distinct locomotion profiles, driven by the same movement controller.
+  ch.legL.rotation.set(w,0,lateral*.18);
+  ch.legR.rotation.set(-w,0,-lateral*.18);
+  if(isMage){
+    // Deliberate short steps; keep the staff hand calm and let the free arm counter-swing.
+    aR=-.08+stride*.08; aL=-stride*.14;
+    ch.weaponGroup.rotation.z=.035+stride*.025;
+  }else if(isArcher){
+    // Agile gait; bow arm stays presented while the draw arm counter-swings.
+    aL=-.38+stride*.08; aR=-stride*.34;
+    ch.weaponGroup.rotation.z=side*.08;
+  }else{
+    // Heavier grounded swordsman stride with stronger opposing arm swing.
+    aR=-w*.72; aL=w*.72;
+    ch.group.rotation.z=moving?Math.sin(phase)*.018:0;
+  }
+  if(Math.abs(side)>.2){
+    ch.legL.rotation.z+=side*.10;
+    ch.legR.rotation.z+=side*.10;
+  }
   if(s.bl) aR=aL=-1.35;
   if(s.dr){ aL=-1.5; aR=-1.5; zR=-.75; pb=-.3; }
   if(s.sg) aR=aL=1.1;
@@ -3222,7 +3254,8 @@ function animate(ch,s){
   else if(n==='cast') aR=-2.1+Math.max(0,k-.6)*3;
   else if(n==='shoot'){ aL=-1.5; aR=lerp(-1.5,.2,k); zR=-.75*(1-k); pb=-.3*(1-k); }
   ch.armR.rotation.x=aR; ch.armL.rotation.x=aL; ch.armR.rotation.z=zR; ch.armR.position.z=lunge+pb;
-  if(ch.isArcher) ch.weaponGroup.rotation.x=-aL;
+  if(ch.isArcher && n==='shoot') ch.weaponGroup.rotation.x=-aL;
+  else if(ch.isArcher) ch.weaponGroup.rotation.x=0;
   if(ch.nock) ch.nock.visible=!!s.dr;
   if(ch.canShield){ const on=(s.bl||n==='parry')?1:0; ch.shK+=(on-ch.shK)*.35; ch.shield.visible=ch.shK>.05; ch.shield.scale.setScalar(.4+.6*ch.shK); }
   if(!ch.bub){ ch.bub=new THREE.Mesh(new THREE.IcosahedronGeometry(1.6,1),new THREE.MeshBasicMaterial({color:0x7ae0ff,wireframe:true,transparent:true,opacity:.7})); ch.bub.position.y=1.2; ch.group.add(ch.bub); }
@@ -4129,20 +4162,24 @@ function update(dt){
   const cy=Math.cos(camYaw), sn=Math.sin(camYaw), wx=cy*mx+sn*mz, wz=-sn*mx+cy*mz;
   const sp=5.5*(slowT>0?.5:1)*(bow?.55:1)*(busy()&&anim.n==='heavy'?.3:1)*(blocking?.6:1)*(hasteT>0?SPELL_TUNE.hasteMul:1);
   moving=false;
+  let moveWorldX=0, moveWorldZ=0;
   if(mag>.1&&stagger<=0&&!dashState&&!onHorse){
     movePlayerWithCollision(wx*sp*dt,wz*sp*dt);
+    moveWorldX=wx; moveWorldZ=wz;
     if(!busy()&&!bow) playerYaw=Math.atan2(wx,wz);
-    moving=true; walkPhase+=dt*11;
+    moving=true; walkPhase+=dt*(save.clazz===1||save.clazz===3?8:save.clazz===2?13:11);
   }
-  if(dashState){ const step=Math.min(dt,dashState.t); movePlayerWithCollision(dashState.x*24*step,dashState.z*24*step); dashState.t-=dt; if(dashState.t<=0) dashState=null; moving=true; }
+  if(dashState){ const step=Math.min(dt,dashState.t); movePlayerWithCollision(dashState.x*24*step,dashState.z*24*step); moveWorldX=dashState.x; moveWorldZ=dashState.z; dashState.t-=dt; if(dashState.t<=0) dashState=null; moving=true; }
   if(!dashState) movePlayerWithCollision(kv.x*dt,kv.z*dt);
   { const f=Math.max(0,1-5*dt); kv.x*=f; kv.z*=f; }
   updateChunks(p.x,p.z);
   updateHorse(dt); updateWyvern(dt);
   if(bow) playerYaw=bowYaw();
+  const moveLocalX=Math.cos(playerYaw)*moveWorldX-Math.sin(playerYaw)*moveWorldZ;
+  const moveLocalZ=Math.sin(playerYaw)*moveWorldX+Math.cos(playerYaw)*moveWorldZ;
   aimLine.visible=drawing;
   if(drawing){ const a=playerYaw; aimLine.position.set(p.x+Math.sin(a)*8,.15,p.z+Math.cos(a)*8); aimLine.scale.z=16; aimLine.rotation.y=a; }
-  if(!onHorse){ animate(player,{walk:walkPhase,mv:moving,bl:blocking,an:anim.n,t:anim.t,dur:anim.dur,bar:barrierT>0,sg:stagger>0,dr:drawing});
+  if(!onHorse){ animate(player,{walk:walkPhase,mv:moving,moveX:moveLocalX,moveZ:moveLocalZ,bl:blocking,an:anim.n,t:anim.t,dur:anim.dur,bar:barrierT>0,sg:stagger>0,dr:drawing});
     if(footJumpT>0){const jt=1-footJumpT/.62, tuck=Math.sin(jt*Math.PI);player.legL.rotation.x=-.9*tuck;player.legR.rotation.x=-.9*tuck;player.armL.rotation.x=-.25-.35*tuck;player.armR.rotation.x=-.25-.35*tuck;}
     player.group.rotation.y=playerYaw+player.spin; }
 
@@ -4191,8 +4228,9 @@ function update(dt){
     for(const id in remotes){
       const r=remotes[id], g=r.obj.group, dx=r.x-g.position.x, dz=r.z-g.position.z, k=Math.min(1,dt*12), mvv=Math.hypot(dx,dz)>.04;
       g.position.x+=dx*k; g.position.z+=dz*k;
-      r.ya+=angDiff(r.yaw,r.ya)*k; r.at+=dt; if(mvv) r.walk+=dt*11;
-      animate(r.obj,{walk:r.walk,mv:mvv,bl:r.bl,an:r.an,t:r.at,dur:r.dur,bar:r.bar,dr:r.dr});
+      r.ya+=angDiff(r.yaw,r.ya)*k; r.at+=dt; if(mvv) r.walk+=dt*(r.clazz===1||r.clazz===3?8:r.clazz===2?13:11);
+      const lmx=Math.cos(r.ya)*dx-Math.sin(r.ya)*dz, lmz=Math.sin(r.ya)*dx+Math.cos(r.ya)*dz;
+      animate(r.obj,{walk:r.walk,mv:mvv,moveX:lmx,moveZ:lmz,bl:r.bl,an:r.an,t:r.at,dur:r.dur,bar:r.bar,dr:r.dr});
       g.rotation.y=r.ya+r.obj.spin;
       if(r.init) g.visible=r.hp>0;
       const rd=r.mnt&&r.hp>0&&r.init;
