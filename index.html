@@ -1582,10 +1582,10 @@ function buildWarriorRig(){
     death:[[.25,pose({chest:[-.3,0,0],head:[-.4,0,0],thL:[-.5,0,0],shnL:[.9,0,0],thR:[.1,0,0],shnR:[.9,0,0],uaR:[-.3,0,-.8]})],[.7,pose({chest:[-.2,0,0],thL:[-.6,0,.1],shnL:[1,0,0],thR:[.3,0,-.1],shnR:[.8,0,0],uaR:[-.2,0,-1.2]})],[1.6,pose({thL:[-.1,0,.1],shnL:[.3,0,0],thR:[.1,0,-.1],shnR:[.2,0,0],uaR:[-.1,0,-1]})]]
   };
   const durations={atk1:.48,atk2:.42,atk3:.58,sweep:.8,finisher:1.6,parry:.6,hit:.55,stagger:1.3,death:1.6};
-  return {group,root,B,bones,mesh,sword,weaponGroup:sword,legL:B.thL,legR:B.thR,armL:B.uaL,armR:B.uaR,spin:0,isWarriorRig:true,rig:{keys,base,frames,durations,poseNow:Object.assign({},base),lastAnim:null,bub:null}};
+  return {group,root,B,bones,mesh,sword,weaponGroup:sword,legL:B.thL,legR:B.thR,armL:B.uaL,armR:B.uaR,spin:0,isWarriorRig:true,classId:0,canShield:true,shK:0,bladeMat:steel,rig:{keys,base,frames,durations,poseNow:Object.assign({},base),lastAnim:null,bub:null}};
 }
 function updateWarriorRig(ch,s){
-  const r=ch.rig, B=ch.B, n=s.an, k=s.an?clamp(s.t/(s.dur||1),0,1):1;
+  const r=ch.rig, B=ch.B; let n=s.an; const k=s.an?clamp(s.t/(s.dur||1),0,1):1;
   let target=Object.assign({},r.base), moving=!!s.mv, phase=s.walk||0;
   if(moving){const ph=phase*1.0, st=Math.sin(ph),cs=Math.cos(ph);target=Object.assign(target,{
     hips:[.15,st*.15,0],spine:[.1,-st*.1,0],chest:[.15,-st*.2,0],
@@ -1606,7 +1606,7 @@ function updateWarriorRig(ch,s){
   for(const key of r.keys){const a=r.poseNow[key],b=target[key];for(let j=0;j<3;j++)a[j]+=(b[j]-a[j])*smooth;if(B[key])B[key].rotation.set(a[0],a[1],a[2]);}
   B.ftL.rotation.x=-(r.poseNow.thL[0]+r.poseNow.shnL[0]+r.poseNow.hips[0]);
   B.ftR.rotation.x=-(r.poseNow.thR[0]+r.poseNow.shnR[0]+r.poseNow.hips[0]);
-  ch.root.rotation.order='YXZ';ch.root.rotation.x=0;ch.root.rotation.z=0;
+  ch.root.rotation.order='YXZ';ch.root.position.set(0,0,0);ch.root.rotation.x=0;ch.root.rotation.z=0;
   if(n==='finisher'){ch.root.rotation.x=-.12*Math.sin(k*Math.PI);ch.root.position.z=-.12*Math.sin(k*Math.PI);}
   if(n==='death'){ch.root.rotation.x=-.75*k;ch.group.rotation.z=.12*Math.sin(k*5);}
   else ch.group.rotation.z=moving?Math.sin(phase)*.012:0;
