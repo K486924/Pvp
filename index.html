@@ -3836,20 +3836,23 @@ aimLine.visible=false; scene.add(aimLine);
 
 // ---------- Buttons ----------
 const BTN={
-  0:{bAtk:['ATTACK','swing'],bHeavy:['SHIELD BASH','bash'],bParry:['PARRY','parry'],bBlock:1,bLock:1},
-  1:{bLock:1},
-  2:{bAtk:['STAB','stab'],bHeavy:['SWING','dswing'],bBlock:1,bLock:1},
-  3:{bLock:1}
+  0:{bAtk:['ATTACK','swing'],bBlock:1},
+  1:{},
+  2:{bBlock:1},
+  3:{}
 };
-const HINTS=['Drag right side: look around · ATTACK COMBO / BLOCK · PARRY then ATTACK to COUNTER · DASH to evade','Draw runes on the pad to cast · tap ℹ for the class guide · DASH to evade','Hold low-right, pull back, slide finger to aim, release · DASH to evade · drag top-right to look','Draw runes on the pad to cast · tap ℹ for the class guide · hold LOCK to target'];
+const HINTS=['ATTACK · BLOCK · JUMP · SPRINT','DRAW SPELLS · JUMP · SPRINT','HOLD, PULL BACK AND RELEASE TO FIRE · BLOCK · JUMP · SPRINT','DRAW RITUALS · JUMP · SPRINT'];
 function setupBtns(){
   const c=BTN[save.clazz]||{};
-  ['bAtk','bHeavy','bParry','bCounter','bBlock'].forEach(id=>{
-    const b=$(id), d=c[id]; b.style.display=d?'flex':'none'; if(d&&d!==1) b.textContent=d[0];
-    b.onpointerdown=e=>{ e.stopPropagation(); if(d===1) blockHeld=true; else if(d) doAct(d[1]); };
+  ['bAtk','bHeavy','bParry','bCounter','bBlock','bDash','bLock'].forEach(id=>{
+    const b=$(id),d=c[id];
+    b.style.display=d?'flex':'none';
+    if(d&&d!==1)b.textContent=d[0];
+    b.onpointerdown=e=>{e.stopPropagation();if(d===1)blockHeld=true;else if(d)doAct(d[1]);};
   });
-  $('bDash').style.display='flex';
-  $('bLock').style.display='flex';
+  $('bJump').style.display='flex';
+  $('bJump').innerHTML='⬆<small style="display:block;font-size:9px;letter-spacing:1px">JUMP</small>';
+  $('soloAttack').style.display='none';
 }
 $('bDash').addEventListener('pointerdown',e=>{ e.stopPropagation(); doDash(); });
 // Lock-on: hold to acquire the nearest target; tap while locked to release
@@ -3997,7 +4000,8 @@ async function prepareAndStart(isMulti){
 // ---------- Start Game Flow ----------
 function startGame(isMulti){
   mp=isMulti;
-  resetQuestRun();$('soloAttack').style.display=mp?'none':'block';
+  sprintOn=false;if(window.__pbSyncSprint)window.__pbSyncSprint();
+  resetQuestRun();$('soloAttack').style.display='none';
   goFullscreen();
   show(null);
   hp=maxHp; mana=maxMana; boneDust=50; manaSlowT=0; incomingWarningT=0; $('incomingAlert').classList.remove('show'); score=0; kills=0; wave=1; combo=0; dead=false; dashCd=0; dashState=null;
@@ -4005,16 +4009,17 @@ function startGame(isMulti){
   anim={n:null,t:0,dur:1}; actCd=0; pend=null; counterT=barrierT=slowT=stagger=0; bow=null; look=null; camYaw=0; camPitch=.3; blockHeld=false; camInit=false;
   player.group.visible=true; playerYaw=0;
   
+  $('mpBtns').classList.remove('hidden');setupBtns();
   if(mp){
     setName(player,myName(),'#ffd75e');
-    $('mpBtns').classList.remove('hidden'); setupBtns(); $('hint').textContent=HINTS[save.clazz]||''; $('chatUI').classList.remove('hidden'); $('leaveBtn').classList.remove('hidden'); $('chatLog').innerHTML=''; setChat(false);
+    $('hint').textContent=HINTS[save.clazz]||''; $('chatUI').classList.remove('hidden'); $('leaveBtn').classList.remove('hidden'); $('chatLog').innerHTML=''; setChat(false);
     if(save.clazz === 1 || save.clazz === 3) $('mageDrawUI').style.display='block';
     else $('mageDrawUI').style.display='none';
     if(save.clazz === 3) $('mageDrawUI').classList.add('necro');
     else $('mageDrawUI').classList.remove('necro');
     $('mageLabel').textContent = save.clazz === 3 ? 'NECRO PAD' : 'SPELL PAD';
   } else {
-    $('mpBtns').classList.add('hidden'); $('hint').textContent='E: TALK · J / ATTACK BUTTON: STRIKE · M / COMPASS: WORLD MAP'; $('chatUI').classList.add('hidden'); $('leaveBtn').classList.add('hidden');
+    $('hint').textContent='E: TALK · WORLD MAP: TOP-RIGHT MENU'; $('chatUI').classList.add('hidden'); $('leaveBtn').classList.add('hidden');
     $('mageDrawUI').style.display=(save.clazz===1||save.clazz===3)?'block':'none';
     if(player.nameSpr){ player.group.remove(player.nameSpr); player.nameSpr=null; }
   }
@@ -4370,6 +4375,7 @@ function updateWyvern(dt){
 
 // ---------- Update Loop ----------
 const keys={};
+let sprintOn=false;
 let footJumpT=0;
 function doJump(){
   if(gameState!=='play'||dead)return;
@@ -4477,7 +4483,7 @@ function update(dt){
   if(joy&&Math.hypot(joy.dx,joy.dy)>8){ mx=joy.dx/50; mz=joy.dy/50; }
   const mag=Math.hypot(mx,mz); if(mag>1){ mx/=mag; mz/=mag; }
   const cy=Math.cos(camYaw), sn=Math.sin(camYaw), wx=cy*mx+sn*mz, wz=-sn*mx+cy*mz;
-  const sp=5.5*(slowT>0?.5:1)*(bow?.55:1)*(busy()&&anim.n==='heavy'?.3:1)*(blocking?.6:1)*(hasteT>0?SPELL_TUNE.hasteMul:1);
+  const sp=5.5*(sprintOn?1.45:1)*(slowT>0?.5:1)*(bow?.55:1)*(busy()&&anim.n==='heavy'?.3:1)*(blocking?.6:1)*(hasteT>0?SPELL_TUNE.hasteMul:1);
   moving=false;
   let moveWorldX=0, moveWorldZ=0;
   if(mag>.1&&stagger<=0&&!dashState&&!onHorse){
@@ -4496,7 +4502,7 @@ function update(dt){
   const moveLocalZ=Math.sin(playerYaw)*moveWorldX+Math.cos(playerYaw)*moveWorldZ;
   aimLine.visible=drawing;
   if(drawing){ const a=playerYaw; aimLine.position.set(p.x+Math.sin(a)*8,.15,p.z+Math.cos(a)*8); aimLine.scale.z=16; aimLine.rotation.y=a; }
-  if(!onHorse){ animate(player,{walk:walkPhase,mv:moving,run:!!(keys.ShiftLeft||keys.ShiftRight),moveX:moveLocalX,moveZ:moveLocalZ,bl:blocking,an:anim.n,t:anim.t,dur:anim.dur,bar:barrierT>0,sg:stagger>0,dr:drawing});
+  if(!onHorse){ animate(player,{walk:walkPhase,mv:moving,run:!!(sprintOn||keys.ShiftLeft||keys.ShiftRight),moveX:moveLocalX,moveZ:moveLocalZ,bl:blocking,an:anim.n,t:anim.t,dur:anim.dur,bar:barrierT>0,sg:stagger>0,dr:drawing});
     if(footJumpT>0){const jt=1-footJumpT/.62, tuck=Math.sin(jt*Math.PI);player.legL.rotation.x=-.9*tuck;player.legR.rotation.x=-.9*tuck;player.armL.rotation.x=-.25-.35*tuck;player.armR.rotation.x=-.25-.35*tuck;}
     player.group.rotation.y=playerYaw+player.spin; }
 
@@ -5784,6 +5790,19 @@ body.slCaster #mpBtns .mpb{translate:calc(-1 * (var(--padw) + 10px)) 0}
 .slRow input[type=range]{width:100%;accent-color:var(--ac)}
 .slTg{padding:8px 14px;border-radius:12px;background:#1a2842;border:1px solid #ffffff33;cursor:pointer;font-weight:700}
 #slRest{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:var(--glass);border:1px solid #ffb35a88;color:#ffd9a0;font:700 12px system-ui;letter-spacing:1px;z-index:6;pointer-events:none;display:none;backdrop-filter:blur(6px)}`;
+  css.textContent+=`
+#slMenu{left:auto!important;right:12px!important;top:12px!important;bottom:auto!important;transform:none!important;width:48px!important;height:44px!important;z-index:18!important}
+#slBtns{left:auto!important;right:12px!important;top:64px!important;bottom:auto!important;transform:none!important;z-index:17!important}
+#slSprint{position:fixed!important;left:14px!important;right:auto!important;top:50%!important;bottom:auto!important;transform:translateY(-50%)!important;width:58px!important;height:58px!important;z-index:16!important;border-radius:16px!important;font:800 10px system-ui!important;letter-spacing:.4px;background:#183a31ee!important;border-color:#66ffaa!important;color:#caffdf!important}
+#slSprint.on{background:#245b42ee!important;box-shadow:0 0 20px #66ffaa88!important;color:#fff!important}
+#mpBtns .mpb{translate:none!important}
+#bAtk{right:18px!important;bottom:108px!important;width:76px!important;height:76px!important}
+#bJump{right:18px!important;bottom:24px!important;width:68px!important;height:68px!important}
+#bBlock{right:102px!important;bottom:24px!important;width:68px!important;height:68px!important}
+body.slCaster #bJump{right:14px!important;bottom:calc(var(--padw) + 26px)!important}
+body.slCaster #bBlock,body.slCaster #bAtk{display:none!important}
+#bHeavy,#bParry,#bCounter,#bDash,#bLock,#soloAttack{display:none!important}
+`;
   document.head.appendChild(css);
 
   /* settings modal */
@@ -5813,6 +5832,11 @@ body.slCaster #mpBtns .mpb{translate:calc(-1 * (var(--padw) + 10px)) 0}
   /* quick menu: one button that opens a tray of all side buttons */
   const tray=document.getElementById('slBtns'),menu=document.createElement('div');
   menu.id='slMenu';menu.className='mpb';menu.textContent='☰';document.body.appendChild(menu);
+  const sprint=document.createElement('button');sprint.id='slSprint';sprint.className='mpb';sprint.type='button';sprint.textContent='SPRINT';sprint.setAttribute('aria-pressed','false');document.body.appendChild(sprint);
+  function syncSprint(){sprint.textContent=sprintOn?'RUN ON':'SPRINT';sprint.classList.toggle('on',sprintOn);sprint.setAttribute('aria-pressed',String(sprintOn));}
+  window.__pbSyncSprint=syncSprint;
+  sprint.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();});
+  sprint.addEventListener('click',e=>{e.stopPropagation();sprintOn=!sprintOn;syncSprint();});
   const gear=document.createElement('div');gear.id='slS';gear.className='mpb';gear.textContent='⚙';gear.onclick=()=>{sync();set.classList.add('open');};
   const first=tray.firstChild;
   ['mapOpenBtn','miniToggle','bMount','bWyv'].forEach(id=>{const e=document.getElementById(id);if(e)tray.insertBefore(e,first);});
@@ -5820,6 +5844,7 @@ body.slCaster #mpBtns .mpb{translate:calc(-1 * (var(--padw) + 10px)) 0}
   ['slI','slM'].forEach(id=>{const e=tray.querySelector('#'+id);if(e)e.classList.add('mpb');});
   menu.addEventListener('pointerdown',e=>e.stopPropagation());
   menu.onclick=()=>tray.classList.toggle('open');
+  syncSprint();
   tray.addEventListener('click',e=>{if(e.target.closest('#slI,#slS,#mapOpenBtn'))setTimeout(()=>tray.classList.remove('open'),60);});
 
   /* campfires */
@@ -5856,7 +5881,9 @@ body.slCaster #mpBtns .mpb{translate:calc(-1 * (var(--padw) + 10px)) 0}
   (function loop(n){
     requestAnimationFrame(loop);const dt=Math.min(.05,(n-lt)/1000);lt=n;tm+=dt;
     const play=gameState==='play',night=weather.night||0;
-    menu.style.display=(play&&getComputedStyle(document.getElementById('hud')).display!=='none')?'flex':'none';
+    const controlsVisible=play&&getComputedStyle(document.getElementById('hud')).display!=='none';
+    menu.style.display=controlsVisible?'flex':'none';
+    sprint.style.display=controlsVisible?'flex':'none';
     if(!play)tray.classList.remove('open');
     if(!S.shake&&typeof shake==='number')shake=0;
     /* moon */
