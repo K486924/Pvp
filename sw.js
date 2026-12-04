@@ -2,7 +2,7 @@
    Bump CACHE_VERSION whenever the app shell/cache strategy changes. */
 'use strict';
 
-const CACHE_VERSION = 'pixelblade-pvp-v2';
+const CACHE_VERSION = 'pixelblade-pvp-v3';
 const APP_CACHE = CACHE_VERSION + '-app';
 const RUNTIME_CACHE = CACHE_VERSION + '-runtime';
 const PEER_CACHE = CACHE_VERSION + '-peer';
