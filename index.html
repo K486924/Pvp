@@ -5835,8 +5835,7 @@ body.slCaster #bBlock,body.slCaster #bAtk{display:none!important}
   const sprint=document.createElement('button');sprint.id='slSprint';sprint.className='mpb';sprint.type='button';sprint.textContent='SPRINT';sprint.setAttribute('aria-pressed','false');document.body.appendChild(sprint);
   function syncSprint(){sprint.textContent=sprintOn?'RUN ON':'SPRINT';sprint.classList.toggle('on',sprintOn);sprint.setAttribute('aria-pressed',String(sprintOn));}
   window.__pbSyncSprint=syncSprint;
-  sprint.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();});
-  sprint.addEventListener('click',e=>{e.stopPropagation();sprintOn=!sprintOn;syncSprint();});
+  sprint.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();sprintOn=!sprintOn;syncSprint();});
   const gear=document.createElement('div');gear.id='slS';gear.className='mpb';gear.textContent='⚙';gear.onclick=()=>{sync();set.classList.add('open');};
   const first=tray.firstChild;
   ['mapOpenBtn','miniToggle','bMount','bWyv'].forEach(id=>{const e=document.getElementById(id);if(e)tray.insertBefore(e,first);});
@@ -6597,7 +6596,7 @@ body.slCaster #bBlock,body.slCaster #bAtk{display:none!important}
    root.classList.add('show');
  };
  function respawnAs(clazz){
-   save.clazz=clazz;persist();
+   save.clazz=clazz;persist();setupBtns();sprintOn=false;if(window.__pbSyncSprint)window.__pbSyncSprint();
    const old=player.group.position.clone();
    applyPlayerCustomization();
    const spawn=randomSpawn();
