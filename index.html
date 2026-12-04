@@ -3507,6 +3507,7 @@ function takeHit(d,t,from,bn,sl,kx,kz){
 }
 function animate(ch,s){
   if(ch.isWarriorRig){ updateWarriorRig(ch,s); return; }
+  if(ch.isClassRig){ updateClassRig(ch,s); return; }
   const k=s.an?clamp(s.t/s.dur,0,1):1, n=k<1?s.an:null;
   const phase=s.walk||0, moving=!!s.mv;
   const side=clamp(s.moveX||0,-1,1), forward=clamp(s.moveZ===undefined?1:s.moveZ,-1,1);
