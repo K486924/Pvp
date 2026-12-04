@@ -3423,7 +3423,7 @@ function sendHit(q,d,t,bn,sl,kx,kz){
   const g=q.obj.group.position; burst(g.x,1.5,g.z,0xff4d4d,8,4,4,.2,.4);
 }
 function doAct(n){
-  if(gameState!=='play'||dead||stagger>0||actCd>0||busy()) return;
+  if(gameState!=='play'||dead||stagger>0||actCd>0||busy()||(player.phys&&player.phys.busy)) return;
   // One Warrior attack control chains through four distinct sword moves.
   if(save.clazz===0&&n==='swing'){
     const now=performance.now();
@@ -4425,6 +4425,7 @@ function update(dt){
   actCd-=dt; bowCd-=dt; parryT-=dt; counterT-=dt; barrierT-=dt; slowT-=dt; stagger-=dt; shake=Math.max(0,shake-dt); anim.t+=dt;
   $('bCounter').style.borderColor=counterT>0?'#ffd75e':'';
   const p=player.group.position;
+  if(player.phys&&player.phys.busy){ dashState=null; kv.x=0; kv.z=0; footJumpT=0; blockHeld=false; }
   if(footJumpT>0&&!onHorse&&!onWyv){
     footJumpT=Math.max(0,footJumpT-dt);
     const jt=1-footJumpT/.62;
@@ -4469,7 +4470,7 @@ function update(dt){
   const sp=5.5*(sprintOn?1.45:1)*(slowT>0?.5:1)*(bow?.55:1)*(busy()&&anim.n==='heavy'?.3:1)*(blocking?.6:1)*(hasteT>0?SPELL_TUNE.hasteMul:1);
   moving=false;
   let moveWorldX=0, moveWorldZ=0;
-  if(mag>.1&&stagger<=0&&!dashState&&!onHorse){
+  if(mag>.1&&stagger<=0&&!dashState&&!onHorse&&!(player.phys&&player.phys.busy)){
     movePlayerWithCollision(wx*sp*dt,wz*sp*dt);
     moveWorldX=wx; moveWorldZ=wz;
     if(!busy()&&!bow) playerYaw=Math.atan2(wx,wz);
@@ -4995,7 +4996,7 @@ spawnNamedNPCs();
   // Warrior gets a shield-breaker, spinning cleave, and aimed spear throw.
   let warriorCd={bash:0,spin:0,throw:0};
   function warriorSkill(which){
-    if(gameState!=='play'||dead||save.clazz!==0||stagger>0)return;
+    if(gameState!=='play'||dead||save.clazz!==0||stagger>0||(player.phys&&player.phys.busy))return;
     const p=player.group.position,a=aimYaw(),dx=Math.sin(a),dz=Math.cos(a);
     if(warriorCd[which]>0){cdMsg(warriorCd[which]);return;}
     if(which==='bash'){
@@ -6634,5 +6635,6 @@ body.slCaster #bBlock,body.slCaster #bAtk{display:none!important}
  };
 })();
 </script>
+<script src="./pixelblade-physics.js"></script>
 </body>
 </html>
