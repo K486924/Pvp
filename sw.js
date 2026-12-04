@@ -2,7 +2,7 @@
    Bump CACHE_VERSION whenever the app shell/cache strategy changes. */
 'use strict';
 
-const CACHE_VERSION = 'pixelblade-pvp-v1';
+const CACHE_VERSION = 'pixelblade-pvp-v2';
 const APP_CACHE = CACHE_VERSION + '-app';
 const RUNTIME_CACHE = CACHE_VERSION + '-runtime';
 const PEER_CACHE = CACHE_VERSION + '-peer';
@@ -82,8 +82,11 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       const cache = await caches.open(APP_CACHE);
       try {
-        const response = await fetch(request);
-        if (response && response.ok) cache.put(self.registration.scope, response.clone());
+        const response = await fetch(request, { cache: 'no-store' });
+        if (response && response.ok) {
+          await cache.put(self.registration.scope, response.clone());
+          await cache.put(self.registration.scope + 'index.html', response.clone());
+        }
         return response;
       } catch (_) {
         return (await cache.match(request)) ||
