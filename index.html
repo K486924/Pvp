@@ -1747,23 +1747,6 @@ function updateClassRig(ch,s){
 }
 
 function buildCharacter(clazzIdx, customColorHex){
-  if(clazzIdx>=1&&clazzIdx<=3) return buildClassRig(clazzIdx,customColorHex);
-  if(clazzIdx>=1&&clazzIdx<=3) return buildClassRig(clazzIdx,customColorHex);
-  if(clazzIdx===0){ const rig=buildWarriorRig(); rig.group.name='Warrior_RigLab'; return rig; }
-  const g=new THREE.Group();
-  
-  // ---------- UPGRADED MATERIALS ----------
-  const mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, metalness: 0.0 });
-  
-  const clothColor = parseInt((customColorHex || save.color || '#3d6cff').replace('#',''), 16) || 0x3d6cff;
-  const secondaryClothColor = parseInt((save.secondaryColor || '#c7a45b').replace('#',''),16) || 0xc7a45b;
-  const isNecro = clazzIdx === 3;
-  const cloth  = new THREE.MeshStandardMaterial({ color: isNecro ? 0x1a1a24 : clothColor, roughness: isNecro ? 0.95 : 0.92, metalness: 0.0 }); cloth.name='Cloth_Primary';
-  const trim   = new THREE.MeshStandardMaterial({ color: 0xdde6ff, roughness: 0.55, metalness: 0.3 });
-  const skin   = new THREE.MeshStandardMaterial({ color: isNecro ? 0x8a9a8a : 0xe8b88a, roughness: 0.72, metalness: 0.0 });
-  const metal  = new THREE.MeshStandardMaterial({ color: isNecro ? 0x445544 : 0xa8b4c8, metalness: 0.88, roughness: 0.32 });
-  const darkMetal = new THREE.MeshStandardMaterial({ color: 0x2a344a, metalness: 0.78, roughness: 0.42 });
-function buildCharacter(clazzIdx, customColorHex){
   if(clazzIdx===0){ const rig=buildWarriorRig(); rig.group.name='Warrior_RigLab'; return rig; }
   const g=new THREE.Group();
   
