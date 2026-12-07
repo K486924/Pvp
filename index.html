@@ -13,12 +13,11 @@
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
 </head><body>
-<div id="hud"><strong>Pixelblade / Grass Study</strong><span>9 test chunks · centre spawn</span><span id="treeStatus">Centre tree: loading…</span></div>
+<div id="hud"><strong>Pixelblade / Grass Study</strong><span>9 test chunks · centre spawn</span></div>
 <div id="stats">THREE r187<br>Preparing field…</div><button id="dayNightToggle" type="button">Switch to night</button><button id="fullscreenToggle" type="button" aria-label="Enter fullscreen">⛶ Fullscreen</button><div id="cross"></div>
 <div id="hint">Drag to look · WASD / arrow keys to move</div><div id="error"></div>
 <script type="module">
 import * as THREE from 'three';
-import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/GLTFLoader.js';
 const errorBox=document.getElementById('error');
 const showError=e=>{errorBox.style.display='block';errorBox.textContent='Grass demo could not start.\n\n'+(e?.stack||e?.message||String(e))};
 try{
@@ -291,27 +290,6 @@ function buildChunk(gx,gz){
  const grass=new THREE.Mesh(g,grassMaterial);grass.frustumCulled=false;scene.add(grass);chunks.push({gx,gz,grass,count:made});
 }
 for(let z=0;z<GRID;z++)for(let x=0;x<GRID;x++)buildChunk(x,z);
-// One centre test tree: isolates directional sunlight/moonlight and shadow behaviour.
-const treeLoader=new GLTFLoader();
-treeLoader.load('assets/nature/Tree.opt.glb',gltf=>{
- const tree=gltf.scene;
- tree.updateMatrixWorld(true);
- const bounds=new THREE.Box3().setFromObject(tree),size=bounds.getSize(new THREE.Vector3());
- const targetHeight=12,scale=targetHeight/Math.max(size.y,.001);
- tree.scale.setScalar(scale);
- tree.position.y=-bounds.min.y*scale;
- tree.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true}});
- const treeAnchor=new THREE.Group();
- treeAnchor.position.set(0,getGroundSurfaceHeight(0,0),0);
- treeAnchor.add(tree);scene.add(treeAnchor);
- document.getElementById('treeStatus').textContent='Centre tree: loaded · '+targetHeight+'m';
-},event=>{
- const status=document.getElementById('treeStatus');
- if(event.total)status.textContent='Centre tree: loading '+Math.round(event.loaded/event.total*100)+'%';
-},error=>{
- document.getElementById('treeStatus').textContent='Centre tree: LOAD FAILED';
- console.error('Centre test tree failed to load:',error);
-});
 const spawn=new THREE.Group();spawn.position.set(0,getHeight(0,0),0);scene.add(spawn);
 const ring=new THREE.Mesh(new THREE.RingGeometry(.38,.48,48),new THREE.MeshBasicMaterial({color:0xe4d59a,side:THREE.DoubleSide,transparent:true,opacity:.8}));
 ring.rotation.x=-Math.PI/2;ring.position.y=.025;spawn.add(ring);
