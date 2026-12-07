@@ -18,7 +18,7 @@
 <div id="hint">Drag to look · WASD / arrow keys to move</div><div id="error"></div>
 <script type="module">
 import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/GLTFLoader.js';
 const errorBox=document.getElementById('error');
 const showError=e=>{errorBox.style.display='block';errorBox.textContent='Grass demo could not start.\n\n'+(e?.stack||e?.message||String(e))};
 try{
