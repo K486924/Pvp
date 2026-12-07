@@ -178,6 +178,28 @@ function sampleBase(x,z){
    if(i===2)strength*=smoothstep(26,62,Math.hypot(x-10,z+208));
    if(strength>.001)h=h*(1-strength)+p.height*strength;
   }
+  // Stonhaven terrain tiers only — no buildings, roads, walls or water added yet.
+  // Coordinates are reference-map units around the Stonhaven centre (185,140).
+  if(wStonhaven>.001){
+   const stonhavenLevels=[
+    // Southern harbour terrace: lowest ground.
+    {x:185,z:188,halfX:58,halfZ:19,height:2.4},
+    // Central market terrace, stepping up from the harbour.
+    {x:185,z:151,halfX:52,halfZ:17,height:6.1},
+    // Western archive rise.
+    {x:145,z:119,halfX:22,halfZ:25,height:12.2},
+    // Eastern military rise.
+    {x:225,z:120,halfX:25,halfZ:24,height:11.4},
+    // Northern inner citadel plateau: highest ground.
+    {x:185,z:105,halfX:27,halfZ:23,height:15.2}
+   ];
+   for(const level of stonhavenLevels){
+    const dx=(x-level.x)/level.halfX,dz=(z-level.z)/level.halfZ;
+    const shape=Math.pow(Math.pow(Math.abs(dx),4)+Math.pow(Math.abs(dz),4),.25);
+    const blend=smoothstep(1.28,.78,shape)*wStonhaven;
+    if(blend>.001)h=h*(1-blend)+level.height*blend;
+   }
+  }
   h-=isRiver*9.5*coastRise;h-=isLake*9.8;
  }
  const roadDist=getRoadDistance(x,z);
