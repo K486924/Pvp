@@ -1879,7 +1879,12 @@ function buildClassRig(ci,customCol){
     rig:{keys,base,frames:fr,durations:dur,alias,drawPose,poseNow:Object.assign({},base),bub:null}};
 }
 function updateClassRig(ch,s){
-  const r=ch.rig,B=ch.B;let n=s.an;const k=s.an?clamp(s.t/(s.dur||1),0,1):1;n=r.alias[n]||n;
+  const r=ch.rig,B=ch.B;
+  // Completed action clips must release back to the live idle/walk pose.
+  // Keeping s.an after its duration can leave class rigs holding their last keyframe.
+  let n=s.an&&s.t<(s.dur||0)?s.an:null;
+  const k=s.an?clamp(s.t/(s.dur||1),0,1):1;
+  n=r.alias[n]||n;
   const now=performance.now()/1000;let T=Object.assign({},r.base),moving=!!s.mv,ph=s.walk||0;
   T.chest=[T.chest[0]+Math.sin(now*2)*.02,0,0];
   if(moving){const st=Math.sin(ph),cs=Math.cos(ph),ab=Math.abs(st),ar=ch.isArcher?.9:.55;Object.assign(T,{hips:[.12,st*.12,0],spine:[.08,-st*.08,0],chest:[.12,-st*.16,0],thR:[st*ar*1.4,0,-.05],thL:[-st*ar*1.4,0,.05],
