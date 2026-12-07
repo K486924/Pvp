@@ -479,7 +479,7 @@ function animate(){
  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-HALF+1,HALF-1);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-HALF+1,HALF-1);
  updateChunks(1);camera.position.y=1.58+Math.max(0,getHeight(camera.position.x,camera.position.z));camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
  renderer.render(scene,camera);frames++;const now=performance.now();
- if(now-stamp>500){const fps=Math.round(frames*1000/(now-stamp));frames=0;stamp=now;document.getElementById('stats').innerHTML='THREE r187<br>'+chunks.size+' streamed chunks · '+Array.from(chunks.values()).reduce((n,c)=>n+c.count,0).toLocaleString()+' blades<br>'+fps+' FPS · '+(mobile?'mobile profile':'desktop profile')}
+ if(now-stamp>500){const fps=Math.round(frames*1000/(now-stamp));frames=0;stamp=now;document.getElementById('stats').innerHTML='THREE r187<br>'+chunks.size+' streamed chunks · '+Array.from(chunks.values()).reduce((n,c)=>n+c.count,0).toLocaleString()+' blades<br>'+Array.from(treeChunks.values()).reduce((n,c)=>n+c.count,0)+' trees nearby · '+fps+' FPS · '+(mobile?'mobile profile':'desktop profile')}
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.35:1.75))});
 document.getElementById('stats').innerHTML='THREE r187<br>16k world · loading nearby grass…<br>'+(mobile?'mobile profile':'desktop profile');animate();
