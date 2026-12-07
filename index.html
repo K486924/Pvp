@@ -249,20 +249,31 @@ const grassMaterial=new THREE.ShaderMaterial({
  }`,side:THREE.DoubleSide
 });
 // 16k world: a coarse far mesh plus nearby detailed terrain and streamed grass.
-const terrainMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
+const groundTextureSettings=tex=>{tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());tex.needsUpdate=true;return tex};
+const grassGroundTexture=groundTextureSettings(new THREE.TextureLoader().load('assets/nature/grassy.png'));
+const pathGroundTexture=groundTextureSettings(new THREE.TextureLoader().load('assets/nature/path.png'));
+const terrainMaterial=new THREE.MeshStandardMaterial({vertexColors:true,map:grassGroundTexture,roughness:1});
+terrainMaterial.onBeforeCompile=shader=>{
+ shader.uniforms.uPathGroundMap={value:pathGroundTexture};
+ shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float roadMask;varying float vRoadMask;');
+ shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRoadMask=roadMask;');
+ shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uPathGroundMap;varying float vRoadMask;');
+ shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nvec4 pathGroundColor=texture2D(uPathGroundMap,vMapUv);diffuseColor.rgb=mix(diffuseColor.rgb,pathGroundColor.rgb,clamp(vRoadMask,0.0,1.0));');
+};
+terrainMaterial.customProgramCacheKey=()=>'terrain-path-blend-v1';
 const farTerrainMaterial=terrainMaterial.clone();farTerrainMaterial.polygonOffset=true;farTerrainMaterial.polygonOffsetFactor=2;farTerrainMaterial.polygonOffsetUnits=2;
 function buildTerrainPatch(cx,cz,size,segments,material){
  const geometry=new THREE.PlaneGeometry(size,size,segments,segments);geometry.rotateX(-Math.PI/2);
- const positions=geometry.attributes.position,colors=new Float32Array(positions.count*3),heightGrid=new Float32Array(positions.count);
+ const positions=geometry.attributes.position,uvs=geometry.attributes.uv,colors=new Float32Array(positions.count*3),heightGrid=new Float32Array(positions.count),roadMasks=new Float32Array(positions.count);
  const low=new THREE.Color(0x526c39),mid=new THREE.Color(0x77734b),high=new THREE.Color(0x777b76),water=new THREE.Color(0x17384d),color=new THREE.Color();
  for(let i=0;i<positions.count;i++){
   const x=positions.getX(i)+cx,z=positions.getZ(i)+cz,sample=sampleWorld(x,z),y=sample.height;
-  positions.setY(i,y);heightGrid[i]=y;
+  positions.setY(i,y);heightGrid[i]=y;uvs.setXY(i,(positions.getX(i)+size/2)/18,(positions.getZ(i)+size/2)/18);roadMasks[i]=THREE.MathUtils.smoothstep(sample.isRoad,.08,.72);
   if(y<.25)color.copy(water).lerp(low,THREE.MathUtils.smoothstep(y,-.4,.25));
   else {const t=THREE.MathUtils.clamp(y/48,0,1);color.copy(low).lerp(mid,THREE.MathUtils.smoothstep(t,0,.55)).lerp(high,THREE.MathUtils.smoothstep(t,.55,1))}
   colors[i*3]=color.r;colors[i*3+1]=color.g;colors[i*3+2]=color.b;
  }
- geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));geometry.computeVertexNormals();geometry.computeBoundingSphere();
+ geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));geometry.setAttribute('roadMask',new THREE.BufferAttribute(roadMasks,1));geometry.computeVertexNormals();geometry.computeBoundingSphere();
  const mesh=new THREE.Mesh(geometry,material);mesh.position.set(cx,0,cz);mesh.receiveShadow=true;mesh.userData.heightGrid=heightGrid;return mesh;
 }
 const farTerrain=buildTerrainPatch(0,0,FAR_SIZE,mobile?128:192,farTerrainMaterial);farTerrain.position.y=-.8;scene.add(farTerrain);
