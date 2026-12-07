@@ -10,7 +10,7 @@
 #fullscreenToggle{position:fixed;right:14px;top:132px;z-index:3;border:1px solid #ffffff55;border-radius:22px;padding:9px 13px;background:#152033df;color:#f3f0dc;font:600 12px system-ui;box-shadow:0 3px 14px #0006;touch-action:manipulation}\n#hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2;padding:8px 12px;border-radius:20px;background:#111a14b8;border:1px solid #ffffff20;color:#dce7d7;font-size:11px;white-space:nowrap;pointer-events:none}
 #cross{position:fixed;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#edf5dc;box-shadow:0 0 7px #000;transform:translate(-50%,-50%);pointer-events:none}
 #joyBase{position:fixed;width:120px;height:120px;border-radius:50%;border:3px solid #ffffff44;background:#ffffff13;display:none;pointer-events:none;z-index:4;touch-action:none}#joyKnob{position:fixed;width:52px;height:52px;border-radius:50%;background:#ffffff66;border:3px solid #ffffffaa;display:none;pointer-events:none;z-index:4}#dragonCall{position:fixed;right:14px;bottom:22px;z-index:8;border:1px solid #d9c58b99;border-radius:24px;padding:12px 16px;background:#1c251cE8;color:#f4e8c8;font:700 12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none}
-#dragonFlight{display:none;position:fixed;right:14px;bottom:22px;z-index:8;gap:9px;flex-direction:column}
+#dragonMount{display:none;position:fixed;left:50%;bottom:82px;transform:translateX(-50%);z-index:9;padding:13px 22px;border:1px solid #e5d1a4;border-radius:24px;background:#18251df2;color:#f7edda;font:800 13px system-ui;letter-spacing:.08em;box-shadow:0 4px 18px #0009;touch-action:manipulation}#dragonMount:active{background:#8a633c}#dragonFlight{display:none;position:fixed;right:14px;bottom:22px;z-index:8;gap:9px;flex-direction:column}
 #dragonFlight button{width:66px;height:52px;border:1px solid #e5d1a477;border-radius:15px;background:#18251de8;color:#f7edda;font:700 12px system-ui;box-shadow:0 3px 14px #0007;touch-action:none}
 #dragonFlight button:active{background:#8a633c;color:#fff}
 #dragonCall.mounted{background:#553c2c;color:#fff0d0}
@@ -30,7 +30,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
 </head><body>
 <div id="hud"><strong>Pixelblade / Forest Study</strong><span>16,000 × 16,000 world · streamed forest & grass</span><span id="treeStatus">Forest: loading…</span></div>
-<div id="stats">THREE r187<br>Preparing field…</div><button id="dayNightToggle" type="button">Switch to night</button><button id="fullscreenToggle" type="button" aria-label="Enter fullscreen">⛶ Fullscreen</button><div id="cross"></div><button id="dragonCall" type="button">🐉 Call Dragon</button><div id="dragonFlight"><button id="dragonUp" type="button">▲ FLY UP</button><button id="dragonDown" type="button">▼ LAND</button></div><button id="orbLightToggle" type="button" aria-pressed="false">✦ Orb light: Off</button><button id="travelButton" type="button">⌖ Travel</button>
+<div id="stats">THREE r187<br>Preparing field…</div><button id="dayNightToggle" type="button">Switch to night</button><button id="fullscreenToggle" type="button" aria-label="Enter fullscreen">⛶ Fullscreen</button><div id="cross"></div><button id="dragonCall" type="button">🐉 Call Dragon</button><button id="dragonMount" type="button">MOUNT DRAGON</button><div id="dragonFlight"><button id="dragonUp" type="button">▲ FLY UP</button><button id="dragonDown" type="button">▼ LAND</button><button id="dragonDismount" type="button">DISMOUNT</button></div><button id="orbLightToggle" type="button" aria-pressed="false">✦ Orb light: Off</button><button id="travelButton" type="button">⌖ Travel</button>
 <div id="travelPanel" aria-label="Choose travel destination"><strong>Choose destination</strong>
 <button class="travelChoice" data-destination="hub">Hearthstone · Central Hub</button>
 <button class="travelChoice" data-destination="silvaneth">Silvaneth · Green Kingdom</button>
@@ -762,6 +762,7 @@ Promise.all([
 let dragonMountState=null,dragonGroup=null,dragonWings=[],dragonUpHeld=false,dragonDownHeld=false,dragonSpeed=0;
 const dragonCallButton=document.getElementById('dragonCall'),dragonFlightPad=document.getElementById('dragonFlight');
 const dragonUpButton=document.getElementById('dragonUp'),dragonDownButton=document.getElementById('dragonDown');
+const dragonMountButton=document.getElementById('dragonMount'),dragonDismountButton=document.getElementById('dragonDismount');
 function dragonMaterial(color,roughness=.78,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness,flatShading:true})}
 function dragonMesh(geometry,material,parent,x,y,z,sx=1,sy=1,sz=1){
  const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
@@ -801,30 +802,60 @@ function makeDragon(){
  scene.add(root);return root;
 }
 function summonDragon(){
- if(dragonMountState)return;
- dragonGroup=makeDragon();dragonGroup.position.set(playerPosition.x,playerPosition.y+1.1,playerPosition.z);
+ if(dragonGroup)return;
+ dragonGroup=makeDragon();
+ const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+ dragonGroup.position.copy(playerPosition).addScaledVector(forward,5);
+ dragonGroup.position.y=getGroundSurfaceHeight(dragonGroup.position.x,dragonGroup.position.z)+1.15;
  dragonGroup.rotation.y=yaw;
- dragonMountState={altitude:0,landed:true};
- playerRoot.visible=false;
- dragonCallButton.textContent='🐉 Dragon Ready · Hold to Dismiss';dragonCallButton.classList.add('mounted');
+ dragonMountState={altitude:0,landed:true,mounted:false};
+ dragonSpeed=0;
+ dragonCallButton.textContent='🐉 Dragon · Hold to Dismiss';
+ dragonCallButton.classList.add('mounted');
+}
+function mountDragon(){
+ if(!dragonGroup||!dragonMountState||dragonMountState.mounted)return;
+ if(playerPosition.distanceTo(new THREE.Vector3(dragonGroup.position.x,playerPosition.y,dragonGroup.position.z))>8)return;
+ dragonMountState.mounted=true;
+ dragonMountButton.style.display='none';
+ scene.remove(playerRoot);
+ dragonGroup.add(playerRoot);
+ playerRoot.position.set(0,1.02,-.25);
+ playerRoot.rotation.set(0,Math.PI,0);
+ playerRoot.visible=true;
  dragonFlightPad.style.display='flex';
+ dragonSpeed=0;
+}
+function dismountDragon(){
+ if(!dragonGroup||!dragonMountState?.mounted)return;
+ const side=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ const p=dragonGroup.position.clone().addScaledVector(side,3.2);
+ dragonGroup.remove(playerRoot);scene.add(playerRoot);
+ playerPosition.set(p.x,getGroundSurfaceHeight(p.x,p.z),p.z);
+ playerRoot.position.copy(playerPosition);playerRoot.rotation.y=yaw+Math.PI;playerRoot.visible=true;
+ dragonMountState.mounted=false;
+ dragonSpeed=0;dragonUpHeld=false;dragonDownHeld=false;
+ dragonFlightPad.style.display='none';
 }
 function dismissDragon(){
- if(!dragonMountState)return;
- scene.remove(dragonGroup);dragonGroup.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});
- const landedX=dragonGroup.position.x,landedZ=dragonGroup.position.z;
+ if(!dragonGroup)return;
+ if(dragonMountState?.mounted)dismountDragon();
+ scene.remove(dragonGroup);
+ dragonGroup.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});
  dragonGroup=null;dragonMountState=null;dragonUpHeld=false;dragonDownHeld=false;dragonSpeed=0;
- playerPosition.set(landedX,getGroundSurfaceHeight(landedX,landedZ),landedZ);playerRoot.position.copy(playerPosition);playerRoot.visible=true;
+ dragonMountButton.style.display='none';
  dragonCallButton.textContent='🐉 Call Dragon';dragonCallButton.classList.remove('mounted');dragonFlightPad.style.display='none';
 }
+dragonMountButton.addEventListener('click',mountDragon);
+dragonDismountButton.addEventListener('click',dismountDragon);
 let dragonHoldTimer=null,dragonHoldTriggered=false;
 dragonCallButton.addEventListener('pointerdown',e=>{
  e.preventDefault();dragonHoldTriggered=false;
- if(dragonMountState)dragonHoldTimer=setTimeout(()=>{dragonHoldTriggered=true;dismissDragon()},650);
+ if(dragonGroup)dragonHoldTimer=setTimeout(()=>{dragonHoldTriggered=true;dismissDragon()},650);
 });
 dragonCallButton.addEventListener('pointerup',e=>{
  e.preventDefault();if(dragonHoldTimer){clearTimeout(dragonHoldTimer);dragonHoldTimer=null}
- if(!dragonHoldTriggered&&!dragonMountState)summonDragon();
+ if(!dragonHoldTriggered&&!dragonGroup)summonDragon();
 });
 dragonCallButton.addEventListener('pointercancel',()=>{if(dragonHoldTimer)clearTimeout(dragonHoldTimer);dragonHoldTimer=null});
 function bindFlightHold(button,setter){
@@ -834,6 +865,31 @@ function bindFlightHold(button,setter){
 }
 bindFlightHold(dragonUpButton,v=>dragonUpHeld=v);bindFlightHold(dragonDownButton,v=>dragonDownHeld=v);
 function updateDragonFlight(dt,f,s){
+ if(!dragonGroup||!dragonMountState)return false;
+ const mounted=dragonMountState.mounted;
+ const flap=Math.sin(clock.elapsedTime*(mounted?7.2:2.2))*(mounted&&dragonMountState.altitude>0?.5:.12);
+ for(const w of dragonWings)w.pivot.rotation.z=w.side*(.16+flap);
+ if(!mounted)return false;
+ if(Math.abs(s)>.04)yaw-=s*1.9*dt;
+ const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+ const targetSpeed=f>.05?16*f:f<-.05?7*f:0;
+ dragonSpeed=THREE.MathUtils.lerp(dragonSpeed,targetSpeed,Math.min(1,dt*2.8));
+ dragonGroup.position.addScaledVector(forward,dragonSpeed*dt);
+ dragonGroup.position.x=THREE.MathUtils.clamp(dragonGroup.position.x,-HALF+8,HALF-8);
+ dragonGroup.position.z=THREE.MathUtils.clamp(dragonGroup.position.z,-HALF+8,HALF-8);
+ const ground=getGroundSurfaceHeight(dragonGroup.position.x,dragonGroup.position.z)+1.15;
+ if(dragonUpHeld){dragonMountState.landed=false;dragonMountState.altitude=Math.min(190,dragonMountState.altitude+24*dt)}
+ else if(dragonDownHeld){dragonMountState.altitude=Math.max(0,dragonMountState.altitude-28*dt)}
+ else if(!dragonMountState.landed)dragonMountState.altitude=Math.max(0,dragonMountState.altitude-1.2*dt);
+ if(dragonMountState.altitude<=.02){dragonMountState.altitude=0;dragonMountState.landed=true}
+ dragonGroup.position.y=ground+dragonMountState.altitude;
+ dragonGroup.rotation.y=yaw;dragonGroup.rotation.z=THREE.MathUtils.clamp(-f*.12,-.18,.18);
+ const cameraForward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+ camera.position.copy(dragonGroup.position).addScaledVector(cameraForward,-10);
+ camera.position.y=dragonGroup.position.y+5.2;
+ camera.lookAt(dragonGroup.position.x,dragonGroup.position.y+1.0,dragonGroup.position.z+2);
+ return true;
+}
  if(!dragonMountState||!dragonGroup)return false;
  const turnRate=1.65;
  yaw-=s*turnRate*dt;
@@ -937,6 +993,7 @@ function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(farTerrainShader)farTerrainShader.uniforms.uNearTerrainCenter.value.set((Math.floor(camera.position.x/CHUNK_SIZE)+.5)*CHUNK_SIZE,(Math.floor(camera.position.z/CHUNK_SIZE)+.5)*CHUNK_SIZE);grassMaterial.uniforms.uTime.value=clock.elapsedTime;if(riverMaterial.userData.shader)riverMaterial.userData.shader.uniforms.uRiverTime.value=clock.elapsedTime;updateWorldAtmosphere(clock.elapsedTime,dt);updateTreeWind(clock.elapsedTime);
  let f=teleporting?0:(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=teleporting?0:(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);if(joy&&Math.hypot(joy.dx,joy.dy)>8){s=joy.dx/50;f=-joy.dy/50}const mag=Math.hypot(f,s);if(mag>1){f/=mag;s/=mag}const moving=mag>.08;updateWaterRipples(dt,clock.elapsedTime,moving);
  const mounted=updateDragonFlight(dt,f,s);
+ if(dragonGroup&&!dragonMountState?.mounted){const distance=Math.hypot(playerPosition.x-dragonGroup.position.x,playerPosition.z-dragonGroup.position.z);dragonMountButton.style.display=distance<8?'block':'none';dragonGroup.position.y=getGroundSurfaceHeight(dragonGroup.position.x,dragonGroup.position.z)+1.15;dragonGroup.rotation.y=dragonGroup.rotation.y;}
  if(!mounted){
   const speed=7.5*dt,dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   playerPosition.addScaledVector(dir,-f*speed);playerPosition.addScaledVector(right,s*speed);
