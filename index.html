@@ -18,6 +18,7 @@
 <div id="hint">Drag to look · WASD / arrow keys to move</div><div id="error"></div>
 <script type="module">
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const errorBox=document.getElementById('error');
 const showError=e=>{errorBox.style.display='block';errorBox.textContent='Grass demo could not start.\n\n'+(e?.stack||e?.message||String(e))};
 try{
@@ -31,7 +32,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab0a0);scene.fog=new THREE.FogExp2(0x9ab0a0,.0125);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,180);camera.position.set(0,1.6,0);
+const camera=new THREE.PerspectiveCamera(72,innerWidth,innerHeight,.08,180);camera.position.set(0,1.6,12);
 const hemi=new THREE.HemisphereLight(0xdcebdc,0x35402a,1.25);scene.add(hemi);
 const sunLight=new THREE.DirectionalLight(0xffedcf,2.2);sunLight.castShadow=true;
 sunLight.shadow.mapSize.set(mobile?1024:1536,mobile?1024:1536);
@@ -57,7 +58,7 @@ const sunHalo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,color:0
 sunHalo.scale.set(34,34,1);celestial.add(sunHalo);
 const moonHalo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,color:0xb9d4ff,transparent:true,opacity:.52,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
 moonHalo.scale.set(19,19,1);celestial.add(moonHalo);
-const moonLight=new THREE.DirectionalLight(0x9db7e8,.16);scene.add(moonLight);
+const moonLight=new THREE.DirectionalLight(0x9db7e8,.16);moonLight.castShadow=true;moonLight.shadow.mapSize.set(mobile?512:1024,mobile?512:1024);moonLight.shadow.camera.left=-45;moonLight.shadow.camera.right=45;moonLight.shadow.camera.top=45;moonLight.shadow.camera.bottom=-45;moonLight.shadow.camera.near=1;moonLight.shadow.camera.far=150;moonLight.shadow.bias=-.00025;moonLight.shadow.normalBias=.035;scene.add(moonLight);scene.add(moonLight.target);
 let seed=918273;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 function hash(x,z){const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)}
 function smooth01(t){return t*t*(3-2*t)}
@@ -290,6 +291,20 @@ function buildChunk(gx,gz){
  const grass=new THREE.Mesh(g,grassMaterial);grass.frustumCulled=false;scene.add(grass);chunks.push({gx,gz,grass,count:made});
 }
 for(let z=0;z<GRID;z++)for(let x=0;x<GRID;x++)buildChunk(x,z);
+// One centre test tree: isolates directional sunlight/moonlight and shadow behaviour.
+const treeLoader=new GLTFLoader();
+treeLoader.load('assets/nature/Tree.opt.glb',gltf=>{
+ const tree=gltf.scene;
+ tree.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(tree),size=bounds.getSize(new THREE.Vector3());
+ const targetHeight=12,scale=targetHeight/Math.max(size.y,.001);
+ tree.scale.setScalar(scale);
+ tree.position.y=-bounds.min.y*scale;
+ tree.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true}});
+ const treeAnchor=new THREE.Group();
+ treeAnchor.position.set(0,getGroundSurfaceHeight(0,0),0);
+ treeAnchor.add(tree);scene.add(treeAnchor);
+},undefined,error=>console.warn('Centre test tree failed to load:',error));
 const spawn=new THREE.Group();spawn.position.set(0,getHeight(0,0),0);scene.add(spawn);
 const ring=new THREE.Mesh(new THREE.RingGeometry(.38,.48,48),new THREE.MeshBasicMaterial({color:0xe4d59a,side:THREE.DoubleSide,transparent:true,opacity:.8}));
 ring.rotation.x=-Math.PI/2;ring.position.y=.025;spawn.add(ring);
