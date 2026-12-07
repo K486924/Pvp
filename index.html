@@ -443,8 +443,36 @@ const starMat=new THREE.ShaderMaterial({
  void main(){float d=length(gl_PointCoord-.5);float core=exp(-d*d*95.0);float halo=exp(-d*d*17.0);float alpha=(core*.9+halo*.24)*uOpacity*vTwinkle;if(alpha<.012)discard;gl_FragColor=vec4(vec3(.72,.83,1.0),alpha);}`
 });
 const stars=new THREE.Points(starGeo,starMat);stars.frustumCulled=false;scene.add(stars);
-const cloudGroup=new THREE.Group();scene.add(cloudGroup);const cloudMat=new THREE.MeshLambertMaterial({color:0xd8e0e0,transparent:true,opacity:.42,depthWrite:false});
-const cloudCount=mobile?7:12;for(let i=0;i<cloudCount;i++){const cloud=new THREE.Group();const cx=(rand()-.5)*125,cz=(rand()-.5)*125,cy=30+rand()*13;for(let j=0;j<4;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(3.5+rand()*3,9,7),cloudMat);puff.position.set((rand()-.5)*9,(rand()-.5)*2,(rand()-.5)*5);puff.scale.y=.42;puff.castShadow=false;cloud.add(puff)}cloud.position.set(cx,cy,cz);cloudGroup.add(cloud)}
+const cloudGroup=new THREE.Group();scene.add(cloudGroup);
+const cloudMat=new THREE.ShaderMaterial({
+ uniforms:{uTime:{value:0},uCoverage:{value:.18},uColor:{value:new THREE.Color(0xf0eee6)},uWind:{value:.012}},
+ transparent:true,depthWrite:false,side:THREE.DoubleSide,
+ vertexShader:`varying vec2 vCloudUv;void main(){vCloudUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+ fragmentShader:`uniform float uTime;uniform float uCoverage;uniform float uWind;uniform vec3 uColor;varying vec2 vCloudUv;
+ float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+ float noise21(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash21(i),hash21(i+vec2(1.,0.)),f.x),mix(hash21(i+vec2(0.,1.)),hash21(i+vec2(1.,1.)),f.x),f.y);}
+ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=noise21(p)*a;p=p*2.03+vec2(17.1,9.2);a*=.5;}return v;}
+ void main(){
+  vec2 p=vCloudUv*5.4+vec2(uTime*uWind*.018,uTime*uWind*.006);
+  float warp=fbm(p*1.15+vec2(4.7,2.1));
+  vec2 q=p+vec2(warp-.5,fbm(p+vec2(8.2,3.4))-.5)*1.45;
+  float broad=fbm(q);
+  float detail=fbm(q*2.7+vec2(3.1,7.4));
+  float field=broad*.78+detail*.22;
+  float threshold=mix(.77,.49,uCoverage);
+  float body=smoothstep(threshold,threshold+.17,field);
+  float wisps=smoothstep(.62,.78,fbm(q*.48+vec2(11.2,5.6)))*.22*(1.0-uCoverage);
+  float alpha=clamp(body+wisps,0.0,1.0);
+  alpha*=smoothstep(.025,.12,vCloudUv.x)*smoothstep(.975,.88,vCloudUv.x)*smoothstep(.025,.12,vCloudUv.y)*smoothstep(.975,.88,vCloudUv.y);
+  if(alpha<.018)discard;
+  gl_FragColor=vec4(uColor,alpha*.94);
+ }`
+});
+const cloudLayers=mobile?2:3;
+for(let i=0;i<cloudLayers;i++){
+ const size=i===0?520:i===1?390:300,geometry=new THREE.PlaneGeometry(size,size,1,1);geometry.rotateX(-Math.PI/2);
+ const layer=new THREE.Mesh(geometry,cloudMat);layer.position.set((i-1)*82,48+i*11,(i%2===0?1:-1)*54);layer.renderOrder=1;layer.frustumCulled=false;cloudGroup.add(layer);
+}
 const rainCount=mobile?180:360,rainPositions=new Float32Array(rainCount*2*3);const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));
 const rainMat=new THREE.LineBasicMaterial({color:0xc7d8e7,transparent:true,opacity:.34,depthWrite:false});const rain=new THREE.LineSegments(rainGeo,rainMat);rain.frustumCulled=false;rain.visible=false;scene.add(rain);
 const weatherNames=['Clear','Cloudy','Breezy','Rain'];const weatherOrder=[0,0,1,2,1,3,0,2];let weatherMode=0,weatherBlend=0,windStrength=.82;
@@ -499,12 +527,13 @@ function updateWorldAtmosphere(elapsed,dt){
  if(daylight<.04)skyNow.copy(skyNight);scene.background.copy(skyNow);
  fogNow.copy(fogNight).lerp(fogDay,daylight);scene.fog.color.copy(fogNow);scene.fog.density=.0105+(1-daylight)*.004;
  starMat.uniforms.uOpacity.value=(1-daylight)*.96;starMat.uniforms.uTime.value=elapsed;stars.position.copy(camera.position);
- cloudMat.color.copy(new THREE.Color(0xf0eee6)).lerp(new THREE.Color(0xe7a27c),skyUniforms.uDusk.value*.72).lerp(new THREE.Color(0x52617b),1-daylight);
+ cloudMat.uniforms.uColor.value.set(0xf0eee6).lerp(new THREE.Color(0xe7a27c),skyUniforms.uDusk.value*.72).lerp(new THREE.Color(0x52617b),1-daylight);
  const nextWeather=weatherOrder[Math.floor(elapsed/48)%weatherOrder.length];if(nextWeather!==weatherMode){weatherMode=nextWeather;weatherLabel.textContent=weatherNames[weatherMode]==='Rain'?'Rain · quiet weather':weatherNames[weatherMode]+' skies'}
  const targetWind=weatherMode===2?2.0:weatherMode===3?1.45:weatherMode===1?1.05:.72;windStrength+=(targetWind-windStrength)*Math.min(1,dt*.35);
  grassMaterial.uniforms.uWind.value.set(.82*windStrength,.48*windStrength);
- const cloudOpacity=weatherMode===0?.22:weatherMode===1?.48:weatherMode===2?.42:.68;cloudMat.opacity+=(cloudOpacity-cloudMat.opacity)*Math.min(1,dt*.5);
- cloudGroup.position.set(camera.position.x,0,camera.position.z);cloudGroup.children.forEach((c,i)=>{c.position.x+=dt*(weatherMode===2?1.5:.35);if(c.position.x>75)c.position.x=-75});
+ const cloudCoverage=weatherMode===0?.16:weatherMode===1?.72:weatherMode===2?.43:.88;cloudMat.uniforms.uCoverage.value+=(cloudCoverage-cloudMat.uniforms.uCoverage.value)*Math.min(1,dt*.5);
+ cloudMat.uniforms.uTime.value=elapsed;cloudMat.uniforms.uWind.value=weatherMode===2?2.2:weatherMode===3?1.65:.8;
+ cloudGroup.position.set(camera.position.x,0,camera.position.z);
  rain.visible=weatherMode===3;const p=rainGeo.attributes.position.array;
  if(rain.visible){for(let i=0;i<rainCount;i++){let x=p[i*6],y=p[i*6+1],z=p[i*6+2];if(!Number.isFinite(y)||y===0||y<camera.position.y-4||Math.hypot(x-camera.position.x,z-camera.position.z)>42){x=camera.position.x+(rand()-.5)*70;y=camera.position.y+8+rand()*24;z=camera.position.z+(rand()-.5)*70}y-=dt*(23+windStrength*3);x+=dt*windStrength*1.8;p[i*6]=x;p[i*6+1]=y;p[i*6+2]=z;p[i*6+3]=x-.10*windStrength;p[i*6+4]=y+1.15;p[i*6+5]=z}rainGeo.attributes.position.needsUpdate=true;rainGeo.computeBoundingSphere()}
 }
