@@ -19,6 +19,7 @@
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/GLTFLoader.js';
+import {DRACOLoader} from 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/DRACOLoader.js';
 const errorBox=document.getElementById('error');
 const showError=e=>{errorBox.style.display='block';errorBox.textContent='Grass demo could not start.\n\n'+(e?.stack||e?.message||String(e))};
 try{
@@ -291,29 +292,39 @@ function buildChunk(gx,gz){
  const grass=new THREE.Mesh(g,grassMaterial);grass.frustumCulled=false;scene.add(grass);chunks.push({gx,gz,grass,count:made});
 }
 for(let z=0;z<GRID;z++)for(let x=0;x<GRID;x++)buildChunk(x,z);
-// Centre test tree using Tree+1. Report the real loader result in the HUD.
+// Centre test tree using Tree+1 with Draco decoding enabled.
 const treeStatus=document.getElementById('treeStatus');
+const dracoLoader=new DRACOLoader();
+dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+dracoLoader.setDecoderConfig({type:'js'});
+dracoLoader.preload();
 const treeLoader=new GLTFLoader();
+treeLoader.setDRACOLoader(dracoLoader);
 treeLoader.load('assets/nature/Tree%2B1.opt.glb',gltf=>{
- const tree=gltf.scene;
- tree.updateMatrixWorld(true);
- const bounds=new THREE.Box3().setFromObject(tree),size=bounds.getSize(new THREE.Vector3());
- if(!Number.isFinite(size.y)||size.y<=0)throw new Error('Tree+1 loaded but has no usable vertical geometry');
- const targetHeight=12,scale=targetHeight/size.y;
- tree.scale.setScalar(scale);
- tree.position.y=-bounds.min.y*scale;
- let meshCount=0;
- tree.traverse(obj=>{if(obj.isMesh){meshCount++;obj.castShadow=true;obj.receiveShadow=true}});
- if(!meshCount)throw new Error('Tree+1 loaded but contains no meshes');
- const treeAnchor=new THREE.Group();
- treeAnchor.position.set(0,getGroundSurfaceHeight(0,0),0);
- treeAnchor.add(tree);scene.add(treeAnchor);
- treeStatus.textContent='Centre tree: loaded · '+meshCount+' meshes · 12m';
+ try{
+  const tree=gltf.scene;
+  tree.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(tree),size=bounds.getSize(new THREE.Vector3());
+  if(!Number.isFinite(size.y)||size.y<=0)throw new Error('Tree+1 loaded but has no usable vertical geometry');
+  const targetHeight=12,scale=targetHeight/size.y;
+  tree.scale.setScalar(scale);
+  tree.position.y=-bounds.min.y*scale;
+  let meshCount=0;
+  tree.traverse(obj=>{if(obj.isMesh){meshCount++;obj.castShadow=true;obj.receiveShadow=true}});
+  if(!meshCount)throw new Error('Tree+1 loaded but contains no meshes');
+  const treeAnchor=new THREE.Group();
+  treeAnchor.position.set(0,getGroundSurfaceHeight(0,0),0);
+  treeAnchor.add(tree);scene.add(treeAnchor);
+  treeStatus.textContent='Centre tree: loaded · '+meshCount+' meshes · 12m';
+ }catch(error){
+  console.error('Centre Tree+1 setup failed:',error);
+  treeStatus.textContent='Centre tree: SETUP FAILED · '+(error?.message||'invalid model');
+ }
 },event=>{
  if(event.total)treeStatus.textContent='Centre tree: loading · '+Math.round(event.loaded/event.total*100)+'%';
 },error=>{
- console.error('Centre Tree+1 failed to load:',error);
- treeStatus.textContent='Centre tree: LOAD FAILED · '+(error?.message||'check network / GLB');
+ console.error('Centre Tree+1 failed to load/decode:',error);
+ treeStatus.textContent='Centre tree: LOAD/DRACO FAILED · '+(error?.message||'check network / decoder');
 });
 const spawn=new THREE.Group();spawn.position.set(0,getHeight(0,0),0);scene.add(spawn);
 const ring=new THREE.Mesh(new THREE.RingGeometry(.38,.48,48),new THREE.MeshBasicMaterial({color:0xe4d59a,side:THREE.DoubleSide,transparent:true,opacity:.8}));
