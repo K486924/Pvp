@@ -39,11 +39,11 @@ sunLight.shadow.camera.left=-85;sunLight.shadow.camera.right=85;sunLight.shadow.
 sunLight.shadow.camera.near=1;sunLight.shadow.camera.far=220;sunLight.shadow.bias=-.00018;sunLight.shadow.normalBias=.025;scene.add(sunLight);scene.add(sunLight.target);
 const celestial=new THREE.Group();scene.add(celestial);
 const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(3.2,32,24),new THREE.MeshBasicMaterial({color:0xffe7bd,toneMapped:false}));celestial.add(sunDisc);
-const moonMaterial=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});
+const moonMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,emissive:0x71809a,emissiveIntensity:.24,toneMapped:false});
 const moonDisc=new THREE.Mesh(new THREE.SphereGeometry(2.25,48,32),moonMaterial);moonDisc.rotation.set(.12,.35,0);celestial.add(moonDisc);
 const moonTexture=new THREE.TextureLoader().load('assets/nature/lroc_color_2k.jpg',texture=>{
  texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
- moonMaterial.map=texture;moonMaterial.needsUpdate=true;
+ moonMaterial.map=texture;moonMaterial.emissiveMap=texture;moonMaterial.needsUpdate=true;
 },undefined,error=>console.warn('Moon texture failed to load:',error));
 function makeGlowTexture(){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
@@ -57,7 +57,7 @@ const sunHalo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,color:0
 sunHalo.scale.set(34,34,1);celestial.add(sunHalo);
 const moonHalo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,color:0xb9d4ff,transparent:true,opacity:.52,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
 moonHalo.scale.set(19,19,1);celestial.add(moonHalo);
-const moonLight=new THREE.DirectionalLight(0x9db7e8,.22);moonLight.position.set(0,-25,0);scene.add(moonLight);
+const moonLight=new THREE.DirectionalLight(0x9db7e8,.16);scene.add(moonLight);
 let seed=918273;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 function hash(x,z){const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)}
 function smooth01(t){return t*t*(3-2*t)}
@@ -233,17 +233,17 @@ function updateWorldAtmosphere(elapsed,dt){
  }
  displayedDaylight=daylight;
  dayNightButton.textContent=manualDayTarget===null?(daylight<.5?'Switch to day':'Switch to night'):(transitionElapsed<3?(manualDayTarget?'Transitioning to day…':'Transitioning to night…'):(daylight<.5?'Switch to day':'Switch to night'));
- const sunDir=new THREE.Vector3(Math.cos(angle),THREE.MathUtils.lerp(-.42,.72,daylight),.22).normalize();
- const cameraForward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
- const cameraRight=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
- const moonDir=cameraForward.multiplyScalar(.96).addScaledVector(cameraRight,.12).add(new THREE.Vector3(0,.30,0)).normalize();
+ // Celestial directions follow the world day phase, never the camera's viewing yaw.
+ const sunDir=new THREE.Vector3(Math.cos(angle),Math.sin(angle),.22).normalize();
+ const moonDir=sunDir.clone().negate();
+ // Anchor the distant sky to player translation only; its orientation remains world-aligned.
  celestial.position.copy(camera.position);sunDisc.position.copy(sunDir).multiplyScalar(118);sunHalo.position.copy(sunDisc.position);
  sunDisc.visible=daylight>.12;sunHalo.visible=sunDisc.visible;sunHalo.material.opacity=.48+daylight*.35;
  moonDisc.position.copy(moonDir).multiplyScalar(116);moonHalo.position.copy(moonDisc.position);
  moonDisc.visible=daylight<.72;moonHalo.visible=moonDisc.visible;moonHalo.material.opacity=(1-daylight)*.9;
  skyDome.position.copy(camera.position);skyUniforms.uDaylight.value=daylight;skyUniforms.uDusk.value=1-THREE.MathUtils.smoothstep(Math.abs(sunY),.015,.42);skyUniforms.uSunDirection.value.copy(sunDir);
- sunLight.position.copy(sunDir).multiplyScalar(95);sunLight.intensity=.025+daylight*2.25;sunLight.color.setRGB(1,.72+.25*daylight,.48+.42*daylight);
- moonLight.position.copy(moonDir).multiplyScalar(75);moonLight.intensity=(1-daylight)*.72;hemi.intensity=.58+daylight*.78;
+ sunLight.target.position.copy(camera.position);sunLight.position.copy(camera.position).addScaledVector(sunDir,95);sunLight.intensity=.025+daylight*2.25;sunLight.color.setRGB(1,.72+.25*daylight,.48+.42*daylight);
+ moonLight.target.position.copy(camera.position);moonLight.position.copy(camera.position).addScaledVector(moonDir,75);moonLight.intensity=(1-daylight)*.16;hemi.intensity=.58+daylight*.78;
  grassMaterial.uniforms.uSunDirection.value.copy(sunDir);grassMaterial.uniforms.uSunColor.value.copy(sunLight.color);grassMaterial.uniforms.uSunIntensity.value=sunLight.intensity;
  grassMaterial.uniforms.uMoonDirection.value.copy(moonDir);grassMaterial.uniforms.uMoonColor.value.copy(moonLight.color);grassMaterial.uniforms.uMoonIntensity.value=moonLight.intensity;
  grassMaterial.uniforms.uAmbientIntensity.value=hemi.intensity*.34;
