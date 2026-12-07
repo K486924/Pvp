@@ -1356,18 +1356,91 @@ const TREE_TRUNK_GEO=new THREE.CylinderGeometry(.18,.28,3.0,7), TREE_LEAF_GEO=ne
 const LEAF_PAL=[0x315f37,0x3d7540,0x285332,0x527b42], ISLE_PAL=[0x4f8a3a,0x64a04a,0x558f3f];
 const mkLeaf=c=>new THREE.MeshStandardMaterial({color:c,roughness:.94,metalness:0});
 const LEAF_MATS={forest:LEAF_PAL.map(mkLeaf),island:ISLE_PAL.map(mkLeaf)};
+const TREE_MODEL_FILES=['assets/nature/ConiferTree001_LOD2.opt.glb','assets/nature/Tree+1.opt.glb','assets/nature/Tree.opt.glb'];
+const TREE_MODELS=[null,null,null], TREE_MODEL_HEIGHT=5.4;
 
-function makeTree(wx,wz,seed,biome,ch,id){
-  const r=mulberry32(seed), pal=biome==='island'?ISLE_PAL:LEAF_PAL, mats=biome==='island'?LEAF_MATS.island:LEAF_MATS.forest;
-  const pi=(r()*pal.length)|0, g=new THREE.Group();
-  const trunk=new THREE.Mesh(TREE_TRUNK_GEO,barkMat); trunk.position.y=1.5; trunk.castShadow=true; g.add(trunk);
-  for(let i=0;i<4;i++){
-    const rr=1.55-i*.22, leaf=new THREE.Mesh(TREE_LEAF_GEO,mats[pi]);
-    leaf.scale.set(rr*1.05,rr*.88,rr); leaf.position.set((r()-.5)*.4,2.45+i*.72,(r()-.5)*.4); leaf.castShadow=true; g.add(leaf);
+function treeAccessor(json,bin,index){
+  const a=json.accessors[index],bv=json.bufferViews[a.bufferView],count=a.count;
+  const sizes={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16},n=sizes[a.type];
+  const types={5120:{bytes:1,get:'getInt8',max:127},5121:{bytes:1,get:'getUint8',max:255},5122:{bytes:2,get:'getInt16',max:32767},5123:{bytes:2,get:'getUint16',max:65535},5125:{bytes:4,get:'getUint32',max:4294967295},5126:{bytes:4,get:'getFloat32'}};
+  const ct=types[a.componentType];if(!ct)throw new Error('Unsupported tree accessor');
+  const stride=bv.byteStride||ct.bytes*n,start=(bv.byteOffset||0)+(a.byteOffset||0),dv=new DataView(bin),out=new Float32Array(count*n);
+  for(let i=0;i<count;i++)for(let k=0;k<n;k++){
+    let v=dv[ct.get](start+i*stride+k*ct.bytes,true);
+    if(a.normalized&&a.componentType!==5126)v=a.componentType===5120||a.componentType===5122?Math.max(-1,v/ct.max):v/ct.max;
+    out[i*n+k]=v;
   }
-  g.position.set(wx,0,wz); g.rotation.y=r()*6.283; scene.add(g);
-  return {x:wx,z:wz,g,col:pal[pi],id,ch};
+  return {array:out,itemSize:n};
 }
+async function parseTreeGLB(buffer){
+  const view=new DataView(buffer);if(view.getUint32(0,true)!==0x46546c67)throw new Error('Invalid tree GLB');
+  let offset=12,json=null,bin=null;
+  while(offset<buffer.byteLength){const len=view.getUint32(offset,true),type=view.getUint32(offset+4,true);
+    if(type===0x4e4f534a)json=JSON.parse(new TextDecoder().decode(buffer.slice(offset+8,offset+8+len)));
+    else if(type===0x004e4942)bin=buffer.slice(offset+8,offset+8+len);offset+=8+len;}
+  if(!json||!bin)throw new Error('Tree GLB missing data');
+  const images=[];
+  for(const im of json.images||[]){if(im.bufferView===undefined){images.push(null);continue;}
+    const bv=json.bufferViews[im.bufferView],start=bv.byteOffset||0;
+    images.push(await createImageBitmap(new Blob([bin.slice(start,start+bv.byteLength)],{type:im.mimeType||'image/png'})));}
+  const textures=(json.textures||[]).map(t=>{
+    const bitmap=images[t.source];if(!bitmap)return null;const tex=new THREE.Texture(bitmap);tex.flipY=false;tex.encoding=THREE.sRGBEncoding;
+    const s=(json.samplers||[])[t.sampler]||{};
+    tex.wrapS=s.wrapS===33071?THREE.ClampToEdgeWrapping:s.wrapS===33648?THREE.MirroredRepeatWrapping:THREE.RepeatWrapping;
+    tex.wrapT=s.wrapT===33071?THREE.ClampToEdgeWrapping:s.wrapT===33648?THREE.MirroredRepeatWrapping:THREE.RepeatWrapping;
+    tex.magFilter=s.magFilter===9728?THREE.NearestFilter:THREE.LinearFilter;
+    tex.minFilter=s.minFilter===9728?THREE.NearestFilter:s.minFilter===9984?THREE.NearestMipmapNearestFilter:s.minFilter===9985?THREE.NearestMipmapLinearFilter:s.minFilter===9986?THREE.LinearMipmapNearestFilter:THREE.LinearMipmapLinearFilter;
+    tex.needsUpdate=true;return tex;});
+  const materials=(json.materials||[]).map(m=>{
+    const p=m.pbrMetallicRoughness||{},f=p.baseColorFactor||[1,1,1,1],info=p.baseColorTexture;
+    return new THREE.MeshStandardMaterial({color:new THREE.Color(f[0],f[1],f[2]),map:info?textures[info.index]:null,
+      roughness:p.roughnessFactor===undefined?0.9:p.roughnessFactor,metalness:p.metallicFactor||0,opacity:f[3],
+      transparent:m.alphaMode==='BLEND',alphaTest:m.alphaMode==='MASK'?(m.alphaCutoff===undefined?0.5:m.alphaCutoff):0,
+      side:m.doubleSided?THREE.DoubleSide:THREE.FrontSide});});
+  const root=new THREE.Group();
+  function buildNode(index,parent){
+    const n=json.nodes[index],obj=new THREE.Group();obj.name=n.name||'tree-node';
+    if(n.matrix){obj.matrix.fromArray(n.matrix);obj.matrix.decompose(obj.position,obj.quaternion,obj.scale);}
+    else{if(n.translation)obj.position.fromArray(n.translation);if(n.rotation)obj.quaternion.fromArray(n.rotation);if(n.scale)obj.scale.fromArray(n.scale);}
+    parent.add(obj);
+    if(n.mesh!==undefined)for(const prim of json.meshes[n.mesh].primitives||[]){
+      const geo=new THREE.BufferGeometry(),pos=treeAccessor(json,bin,prim.attributes.POSITION);
+      geo.setAttribute('position',new THREE.BufferAttribute(pos.array,3));
+      if(prim.attributes.NORMAL!==undefined){const a=treeAccessor(json,bin,prim.attributes.NORMAL);geo.setAttribute('normal',new THREE.BufferAttribute(a.array,3));}
+      if(prim.attributes.TEXCOORD_0!==undefined){const a=treeAccessor(json,bin,prim.attributes.TEXCOORD_0);geo.setAttribute('uv',new THREE.BufferAttribute(a.array,2));}
+      if(prim.indices!==undefined){const a=treeAccessor(json,bin,prim.indices),ct=json.accessors[prim.indices].componentType,IA=ct===5125?Uint32Array:Uint16Array;geo.setIndex(new THREE.BufferAttribute(new IA(a.array),1));}
+      if(!geo.getAttribute('normal'))geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();
+      const mat=materials[prim.material]||new THREE.MeshStandardMaterial({color:0x527b42,roughness:.95,side:THREE.DoubleSide});
+      const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=true;mesh.receiveShadow=true;obj.add(mesh);}
+    for(const child of n.children||[])buildNode(child,obj);
+  }
+  for(const node of (json.scenes[json.scene||0].nodes||[]))buildNode(node,root);
+  root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  const scale=TREE_MODEL_HEIGHT/Math.max(.01,size.y),normalized=new THREE.Group();normalized.add(root);normalized.scale.setScalar(scale);
+  normalized.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);return normalized;
+}
+function fallbackTreeVisual(t){
+  const mats=t.biome==='island'?LEAF_MATS.island:LEAF_MATS.forest,g=new THREE.Group(),trunk=new THREE.Mesh(TREE_TRUNK_GEO,barkMat);
+  trunk.position.y=1.5;trunk.castShadow=true;g.add(trunk);
+  for(let i=0;i<4;i++){const rr=1.55-i*.22,leaf=new THREE.Mesh(TREE_LEAF_GEO,mats[t.colorIndex]);leaf.scale.set(rr*1.05,rr*.88,rr);leaf.position.set((t.seedRand()-.5)*.4,2.45+i*.72,(t.seedRand()-.5)*.4);leaf.castShadow=true;g.add(leaf);}
+  return g;
+}
+function createTreeVisual(t){
+  const g=new THREE.Group(),model=TREE_MODELS[t.modelIndex];g.add(model?model.clone(true):fallbackTreeVisual(t));
+  g.position.set(t.x,0,t.z);g.rotation.y=t.yaw;g.scale.setScalar(t.scale);scene.add(g);return g;
+}
+function makeTree(wx,wz,seed,biome,ch,id){
+  const r=mulberry32(seed),pal=biome==='island'?ISLE_PAL:LEAF_PAL;
+  const t={x:wx,z:wz,g:null,col:pal[(r()*pal.length)|0],id,ch,biome,modelIndex:Math.floor(r()*3),scale:.82+r()*.4,yaw:r()*Math.PI*2,colorIndex:0,seedRand:r};
+  t.colorIndex=pal.indexOf(t.col);t.g=createTreeVisual(t);return t;
+}
+function loadTreeModels(){
+  Promise.all(TREE_MODEL_FILES.map(async(path,i)=>{try{const res=await fetch(path);if(!res.ok)throw new Error(path+' HTTP '+res.status);TREE_MODELS[i]=await parseTreeGLB(await res.arrayBuffer());}
+    catch(err){console.warn('Pixel Blade: tree model unavailable; using procedural fallback for this type.',path,err);}})).then(()=>{
+      for(const ch of loadedChunks.values())for(const t of ch.trees){if(t.g)scene.remove(t.g);t.g=createTreeVisual(t);}
+      console.info('Pixel Blade: uploaded tree models ready');});
+}
+loadTreeModels();
 
 function buildChunk(cx,cz){
   const key=chunkKey(cx,cz); if(loadedChunks.has(key)) return;
@@ -1384,19 +1457,26 @@ function buildChunk(cx,cz){
     const g=new THREE.Mesh(PLANE_GEO,GROUND_MAT); g.receiveShadow=true; group.add(g);
   }
 
-  // Trees (world-space entries so combat code can use t.x / t.z / t.g directly)
+  // Stable per-chunk tree placement: six settlements stay open, with woodland around their edges.
   if(biome==='forest'||biome==='plains'||biome==='island'){
-    const n=biome==='forest'?7+(rng()*6|0):biome==='plains'?1+(rng()*3|0):3+(rng()*3|0);
+    const towns=[{id:'central',x:0,z:0,r:58},...KINGDOMS];
+    let nearest=null,nearestDist=Infinity;
+    for(const town of towns){const d=Math.hypot(ox+CHUNK*.5-town.x,oz+CHUNK*.5-town.z);if(d<nearestDist){nearestDist=d;nearest=town;}}
+    let n=biome==='forest'?12+(rng()*7|0):biome==='plains'?2+(rng()*3|0):3+(rng()*3|0);
+    if(biome==='forest'&&nearest&&nearestDist>nearest.r*1.05&&nearestDist<nearest.r*2.15)n+=5+(rng()*5|0);
+    if(TOUCH)n=Math.floor(n*.62);
     for(let i=0;i<n;i++){
-      let lx,lz;
-      if(biome==='island'){ const a=rng()*6.283, d=Math.sqrt(rng())*CHUNK*0.32; lx=Math.cos(a)*d; lz=Math.sin(a)*d; }
-      else { lx=(rng()-.5)*CHUNK*.9; lz=(rng()-.5)*CHUNK*.9; }
-      const seed=(rng()*1e9)|0, wx=ox+lx, wz=oz+lz, id=key+'#'+i;
-      if(DESTROYED.has(id)) continue;
-      if(Math.hypot(wx,wz)<58) continue;                       // keep castle/village/pond area clear
-      if(Math.abs(wx-47)<12&&Math.abs(wz)<110) continue;        // keep river banks clear
-      if(kingdomAt(wx,wz)) continue;                            /* new: no trees in kingdoms */
-      if(roadDist(wx,wz)<ROAD_W) continue;                      // keep roads clear
+      let lx,lz;if(biome==='island'){const a=rng()*6.283,d=Math.sqrt(rng())*CHUNK*.32;lx=Math.cos(a)*d;lz=Math.sin(a)*d;}
+      else{lx=(rng()-.5)*CHUNK*.9;lz=(rng()-.5)*CHUNK*.9;}
+      const seed=(rng()*1e9)|0,wx=ox+lx,wz=oz+lz,id=key+'#'+i;if(DESTROYED.has(id))continue;
+      let town=null,townDist=Infinity;
+      for(const candidate of towns){const d=Math.hypot(wx-candidate.x,wz-candidate.z);if(d<townDist){townDist=d;town=candidate;}}
+      if(town&&town.id==='central'&&townDist<29)continue;
+      if(town&&townDist<town.r*.62&&rng()>.045)continue;
+      if(town&&town.id!=='central'&&townDist<town.r*.92&&rng()>.13)continue;
+      if(town&&town.id==='central'&&townDist<58&&rng()>.16)continue;
+      if(Math.abs(wx-47)<12&&Math.abs(wz)<110)continue;
+      if(roadDist(wx,wz)<ROAD_W)continue;
       ch.trees.push(makeTree(wx,wz,seed,biome,ch,id));
     }
   }
