@@ -1397,8 +1397,14 @@ async function parseTreeGLB(buffer){
       roughness:p.roughnessFactor===undefined?0.9:p.roughnessFactor,metalness:p.metallicFactor||0,opacity:f[3],
       transparent:m.alphaMode==='BLEND',alphaTest:m.alphaMode==='MASK'?(m.alphaCutoff===undefined?0.5:m.alphaCutoff):0,
       side:m.doubleSided?THREE.DoubleSide:THREE.FrontSide});});
-  const root=new THREE.Group();
+  const root=new THREE.Group(),meshMemo={};
+  function hasMeshNode(index){
+    if(meshMemo[index]!==undefined)return meshMemo[index];
+    const n=json.nodes[index],found=n.mesh!==undefined||(n.children||[]).some(hasMeshNode);
+    meshMemo[index]=found;return found;
+  }
   function buildNode(index,parent){
+    if(!hasMeshNode(index))return; // omit the 609-node leaf skeleton: foliage is baked in its bind pose
     const n=json.nodes[index],obj=new THREE.Group();obj.name=n.name||'tree-node';
     if(n.matrix){obj.matrix.fromArray(n.matrix);obj.matrix.decompose(obj.position,obj.quaternion,obj.scale);}
     else{if(n.translation)obj.position.fromArray(n.translation);if(n.rotation)obj.quaternion.fromArray(n.rotation);if(n.scale)obj.scale.fromArray(n.scale);}
@@ -1431,7 +1437,7 @@ function createTreeVisual(t){
 }
 function makeTree(wx,wz,seed,biome,ch,id){
   const r=mulberry32(seed),pal=biome==='island'?ISLE_PAL:LEAF_PAL;
-  const t={x:wx,z:wz,g:null,col:pal[(r()*pal.length)|0],id,ch,biome,modelIndex:Math.floor(r()*3),scale:.82+r()*.4,yaw:r()*Math.PI*2,colorIndex:0,seedRand:r};
+  const t={x:wx,z:wz,g:null,col:pal[(r()*pal.length)|0],id,ch,biome,modelIndex:(()=>{const pick=r();return pick<.42?0:pick<.85?2:1;})(),scale:.82+r()*.4,yaw:r()*Math.PI*2,colorIndex:0,seedRand:r};
   t.colorIndex=pal.indexOf(t.col);t.g=createTreeVisual(t);return t;
 }
 function loadTreeModels(){
