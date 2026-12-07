@@ -306,6 +306,18 @@ riverMaterial.onBeforeCompile=shader=>{
 };
 riverMaterial.customProgramCacheKey=()=>'pixelblade-river-ripple-v1';
 const river=new THREE.Mesh(riverGeometry,riverMaterial);river.frustumCulled=false;river.renderOrder=1;scene.add(river);
+// Player-contact ripples: a small reusable pool of expanding surface rings.
+const rippleGeometry=new THREE.TorusGeometry(1,.055,5,32);
+const ripplePool=Array.from({length:5},()=>{const material=new THREE.MeshBasicMaterial({color:0xb9f4f0,transparent:true,opacity:0,depthWrite:false,toneMapped:false});const mesh=new THREE.Mesh(rippleGeometry,material);mesh.rotation.x=-Math.PI/2;mesh.visible=false;mesh.renderOrder=2;scene.add(mesh);return {mesh,age:99}});
+let rippleCursor=0,lastRippleAt=-10,lastPlayerWaterState=false;
+function emitWaterRipple(x,z){const item=ripplePool[rippleCursor++%ripplePool.length],y=getRiverSurfaceHeight(x,z);if(!Number.isFinite(y))return;item.age=0;item.mesh.visible=true;item.mesh.position.set(x,y+.09,z);item.mesh.scale.setScalar(.22);item.mesh.material.opacity=.78;}
+function updateWaterRipples(dt,elapsed,moving){
+ const waterY=getRiverSurfaceHeight(camera.position.x,camera.position.z),inWater=Number.isFinite(waterY);
+ if(inWater&&moving&&elapsed-lastRippleAt>.38){emitWaterRipple(camera.position.x,camera.position.z);lastRippleAt=elapsed}
+ if(inWater&&!lastPlayerWaterState&&elapsed-lastRippleAt>.12){emitWaterRipple(camera.position.x,camera.position.z);lastRippleAt=elapsed}
+ lastPlayerWaterState=inWater;
+ for(const item of ripplePool){if(item.age>=1.05)continue;item.age+=dt;const t=Math.min(1,item.age/1.05);item.mesh.scale.setScalar(.22+t*2.35);item.mesh.material.opacity=.78*(1-t);if(t>=1)item.mesh.visible=false}
+}
 const chunks=new Map();
 const treeChunks=new Map();let treeTemplates=[];let treeModelsReady=false;
 function sampleChunkHeight(x,z,cx,cz,size,segments,heights){
@@ -645,8 +657,8 @@ function adaptQuality(fps){
  if(changed){renderer.setPixelRatio(currentPixelRatio);renderer.setSize(innerWidth,innerHeight)}
 }
 function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);grassMaterial.uniforms.uTime.value=clock.elapsedTime;if(riverMaterial.userData.shader)riverMaterial.userData.shader.uniforms.uRiverTime.value=clock.elapsedTime;updateWorldAtmosphere(clock.elapsedTime,dt);updateTreeWind(clock.elapsedTime);
- let f=teleporting?0:(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=teleporting?0:(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);if(joy&&Math.hypot(joy.dx,joy.dy)>8){s=joy.dx/50;f=-joy.dy/50}const mag=Math.hypot(f,s);if(mag>1){f/=mag;s/=mag}const speed=7.5*dt;
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);grassMaterial.uniforms.uTime.value=clock.elapsedTime;if(riverMaterial.userData.shader)riverMaterial.userData.shader.uniforms.uRiverTime.value=clock.elapsedTime;updateWaterRipples(dt,clock.elapsedTime,moving);updateWorldAtmosphere(clock.elapsedTime,dt);updateTreeWind(clock.elapsedTime);
+ let f=teleporting?0:(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=teleporting?0:(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);if(joy&&Math.hypot(joy.dx,joy.dy)>8){s=joy.dx/50;f=-joy.dy/50}const mag=Math.hypot(f,s);if(mag>1){f/=mag;s/=mag}const moving=mag>.08,speed=7.5*dt;
  const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  camera.position.addScaledVector(dir,-f*speed);camera.position.addScaledVector(right,s*speed);
  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-HALF+1,HALF-1);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-HALF+1,HALF-1);
