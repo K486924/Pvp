@@ -661,7 +661,7 @@ const dracoLoader=new DRACOLoader();dracoLoader.setDecoderPath('https://www.gsta
 const treeLoader=new GLTFLoader();treeLoader.setDRACOLoader(dracoLoader);
 // Load the uploaded warrior as the playable third-person avatar.
 const playerRoot=new THREE.Group();playerRoot.name='Player · Warrior';scene.add(playerRoot);
-let playerModel=null,playerMixer=null;
+let playerModel=null,playerMixer=null,playerActions={},activePlayerAction=null;
 const playerPosition=new THREE.Vector3(WORLD_SPAWN.x,getGroundSurfaceHeight(WORLD_SPAWN.x,WORLD_SPAWN.z),WORLD_SPAWN.z);
 playerRoot.position.copy(playerPosition);
 const playerLoader=new GLTFLoader();playerLoader.setDRACOLoader(dracoLoader);
@@ -674,7 +674,7 @@ playerLoader.load('assets/warrior.glb',gltf=>{
  playerModel.scale.setScalar(1.85/size.y);
  playerModel.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  playerRoot.add(playerModel);
- if(gltf.animations?.length){playerMixer=new THREE.AnimationMixer(playerModel);const idle=gltf.animations.find(a=>/idle|stand/i.test(a.name))||gltf.animations[0];playerMixer.clipAction(idle).play();}
+ if(gltf.animations?.length){playerMixer=new THREE.AnimationMixer(playerModel);for(const clip of gltf.animations)playerActions[clip.name.toLowerCase()]=playerMixer.clipAction(clip);const idleName=Object.keys(playerActions).find(n=>/idle|stand/i.test(n))||Object.keys(playerActions)[0];activePlayerAction=playerActions[idleName];activePlayerAction.play();}
 },undefined,error=>{console.error('Warrior model failed to load:',error);treeStatus.textContent='Forest loaded · warrior model failed to load';});
 function prepareTreeTemplate(gltf,name){
  const root=gltf.scene;root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3());
@@ -805,15 +805,17 @@ function summonDragon(){
  dragonGroup=makeDragon();dragonGroup.position.set(playerPosition.x,playerPosition.y+1.1,playerPosition.z);
  dragonGroup.rotation.y=yaw;
  dragonMountState={altitude:0,landed:true};
+ playerRoot.visible=false;
  dragonCallButton.textContent='🐉 Dragon Ready · Hold to Dismiss';dragonCallButton.classList.add('mounted');
  dragonFlightPad.style.display='flex';
 }
 function dismissDragon(){
  if(!dragonMountState)return;
  scene.remove(dragonGroup);dragonGroup.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});
+ const landedX=dragonGroup.position.x,landedZ=dragonGroup.position.z;
  dragonGroup=null;dragonMountState=null;dragonUpHeld=false;dragonDownHeld=false;dragonSpeed=0;
+ playerPosition.set(landedX,getGroundSurfaceHeight(landedX,landedZ),landedZ);playerRoot.position.copy(playerPosition);playerRoot.visible=true;
  dragonCallButton.textContent='🐉 Call Dragon';dragonCallButton.classList.remove('mounted');dragonFlightPad.style.display='none';
- playerPosition.set(dragonGroup.position.x,getGroundSurfaceHeight(dragonGroup.position.x,dragonGroup.position.z),dragonGroup.position.z);playerRoot.position.copy(playerPosition);
 }
 let dragonHoldTimer=null,dragonHoldTriggered=false;
 dragonCallButton.addEventListener('pointerdown',e=>{
@@ -940,7 +942,12 @@ function animate(){
   playerPosition.addScaledVector(dir,-f*speed);playerPosition.addScaledVector(right,s*speed);
   playerPosition.x=THREE.MathUtils.clamp(playerPosition.x,-HALF+1,HALF-1);playerPosition.z=THREE.MathUtils.clamp(playerPosition.z,-HALF+1,HALF-1);
   playerPosition.y=getGroundSurfaceHeight(playerPosition.x,playerPosition.z);playerRoot.position.copy(playerPosition);playerRoot.rotation.y=yaw;
-  if(playerMixer)playerMixer.update(dt);
+  if(playerMixer){
+   const wanted=Object.keys(playerActions).find(n=>moving&&/walk|run|move/i.test(n))||Object.keys(playerActions).find(n=>/idle|stand/i.test(n))||Object.keys(playerActions)[0];
+   const nextAction=playerActions[wanted];
+   if(nextAction&&nextAction!==activePlayerAction){nextAction.reset().fadeIn(.18);activePlayerAction?.fadeOut(.18);activePlayerAction=nextAction;}
+   playerMixer.update(dt);
+  }
   updateChunks(1);
   const behind=new THREE.Vector3(Math.sin(yaw)*5,0,Math.cos(yaw)*5);
   camera.position.set(playerPosition.x+behind.x,playerPosition.y+2.55+pitch*1.5,playerPosition.z+behind.z);
