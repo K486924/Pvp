@@ -53,7 +53,7 @@ const qualityTier=lowEnd?'low':mobile?'balanced':'high';
 const basePixelRatio=mobile?(lowEnd?1.0:1.2):1.65;
 const baseShadowSize=lowEnd?512:mobile?1024:1536;
 // Keep the full grass silhouette on balanced/high devices; low-end phones use fewer blades, not shorter draw distance.
-const BLADES=mobile?(lowEnd?30000:48600):81000;
+const BLADES=mobile?(lowEnd?40000:60000):96000;
 const renderer=new THREE.WebGLRenderer({antialias:!mobile,alpha:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,basePixelRatio));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -194,7 +194,7 @@ function getGrassProfile(x,z){
  const roadClear=1-smoothstep(.08,.72,terrain.isRoad);
  const patchNoise=fbm(x*.004+41,z*.004-29,3),patch=smoothstep(.30,.64,patchNoise);
  const clearingNoise=fbm(x*.009-23,z*.009+17,3),clearing=1-.42*smoothstep(.67,.84,clearingNoise);
- const density=townClear*roadClear*(.28+.72*patch)*clearing;
+ const density=townClear*roadClear*(.42+.58*patch)*clearing;
  return {density,heightScale:.32+.68*smoothstep(.04,.78,density)};
 }
 function getGroundSurfaceHeight(x,z){return getHeight(x,z)}
