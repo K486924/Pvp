@@ -891,29 +891,6 @@ function updateDragonFlight(dt,f,s){
  camera.lookAt(dragonGroup.position.x,dragonGroup.position.y+1.0,dragonGroup.position.z+2);
  return true;
 }
- if(!dragonMountState||!dragonGroup)return false;
- const turnRate=1.65;
- yaw-=s*turnRate*dt;
- const throttle=THREE.MathUtils.clamp(-f,-1,1);
- dragonSpeed=THREE.MathUtils.lerp(dragonSpeed,24+throttle*15,Math.min(1,dt*2.4));
- const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
- dragonGroup.position.addScaledVector(forward,dragonSpeed*dt);
- dragonGroup.position.x=THREE.MathUtils.clamp(dragonGroup.position.x,-HALF+8,HALF-8);
- dragonGroup.position.z=THREE.MathUtils.clamp(dragonGroup.position.z,-HALF+8,HALF-8);
- const ground=getGroundSurfaceHeight(dragonGroup.position.x,dragonGroup.position.z)+1.9;
- if(dragonUpHeld){dragonMountState.landed=false;dragonMountState.altitude=Math.min(190,dragonMountState.altitude+30*dt)}
- else if(dragonDownHeld){dragonMountState.altitude=Math.max(0,dragonMountState.altitude-24*dt)}
- else if(!dragonMountState.landed)dragonMountState.altitude=Math.max(0,dragonMountState.altitude-1.8*dt);
- if(dragonMountState.altitude<=.02){dragonMountState.altitude=0;dragonMountState.landed=true}
- dragonGroup.position.y=ground+dragonMountState.altitude;
- dragonGroup.rotation.y=yaw;dragonGroup.rotation.z=THREE.MathUtils.clamp(-f*.18,-.22,.22);
- const flap=Math.sin(clock.elapsedTime*5.2)*.48;
- for(const w of dragonWings)w.pivot.rotation.z=w.side*(.16+flap);
- // Rider's view sits behind and above the dragon, with the dragon visible below the camera.
- camera.position.copy(dragonGroup.position).addScaledVector(forward,-10);camera.position.y=dragonGroup.position.y+5.2;
- camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=-.22;
- return true;
-}
 const spawn=new THREE.Group();spawn.position.set(WORLD_SPAWN.x,getHeight(WORLD_SPAWN.x,WORLD_SPAWN.z),WORLD_SPAWN.z);scene.add(spawn);
 const ring=new THREE.Mesh(new THREE.RingGeometry(.38,.48,48),new THREE.MeshBasicMaterial({color:0xe4d59a,side:THREE.DoubleSide,transparent:true,opacity:.8}));
 ring.rotation.x=-Math.PI/2;ring.position.y=.025;spawn.add(ring);
