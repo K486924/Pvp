@@ -870,6 +870,7 @@ function updateDragonFlight(dt,f,s){
  const flap=Math.sin(clock.elapsedTime*(mounted?7.2:2.2))*(mounted&&dragonMountState.altitude>0?.5:.12);
  for(const w of dragonWings)w.pivot.rotation.z=w.side*(.16+flap);
  if(!mounted)return false;
+ if(playerMixer)playerMixer.update(dt);
  if(Math.abs(s)>.04)yaw-=s*1.9*dt;
  const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
  const targetSpeed=f>.05?16*f:f<-.05?7*f:0;
@@ -975,7 +976,7 @@ let yaw=0,pitch=-.08,joy=null,look=null;
 const joyBase=document.createElement('div');joyBase.id='joyBase';document.body.appendChild(joyBase);
 const joyKnob=document.createElement('div');joyKnob.id='joyKnob';document.body.appendChild(joyKnob);
 const isTouch=matchMedia('(pointer:coarse)').matches;
-addEventListener('pointerdown',e=>{if(e.target.closest?.('#dragonCall,#dragonFlight'))return;if(isTouch&&e.clientX<innerWidth*.45){if(!joy){joy={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};joyBase.style.display=joyKnob.style.display='block';joyBase.style.left=(e.clientX-60)+'px';joyBase.style.top=(e.clientY-60)+'px';joyKnob.style.left=(e.clientX-26)+'px';joyKnob.style.top=(e.clientY-26)+'px'}}else if(!look&&!dragonMountState)look={id:e.pointerId,x:e.clientX,y:e.clientY}});
+addEventListener('pointerdown',e=>{if(e.target.closest?.('#dragonCall,#dragonFlight,#dragonMount'))return;if(isTouch&&e.clientX<innerWidth*.45){if(!joy){joy={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};joyBase.style.display=joyKnob.style.display='block';joyBase.style.left=(e.clientX-60)+'px';joyBase.style.top=(e.clientY-60)+'px';joyKnob.style.left=(e.clientX-26)+'px';joyKnob.style.top=(e.clientY-26)+'px'}}else if(!look&&!dragonMountState)look={id:e.pointerId,x:e.clientX,y:e.clientY}});
 addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){let dx=e.clientX-joy.x,dy=e.clientY-joy.y,m=Math.hypot(dx,dy);if(m>50){dx*=50/m;dy*=50/m}joy.dx=dx;joy.dy=dy;joyKnob.style.left=(joy.x+dx-26)+'px';joyKnob.style.top=(joy.y+dy-26)+'px'}if(look&&e.pointerId===look.id&&!dragonMountState){yaw-=(e.clientX-look.x)*.0042;pitch=THREE.MathUtils.clamp(pitch-(e.clientY-look.y)*.0035,-.85,.55);look.x=e.clientX;look.y=e.clientY}});
 const endPointer=e=>{if(joy&&e.pointerId===joy.id){joy=null;joyBase.style.display=joyKnob.style.display='none'}if(look&&e.pointerId===look.id)look=null};
 addEventListener('pointerup',endPointer);addEventListener('pointercancel',endPointer);
