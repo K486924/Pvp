@@ -38,11 +38,11 @@ sunLight.shadow.camera.left=-85;sunLight.shadow.camera.right=85;sunLight.shadow.
 sunLight.shadow.camera.near=1;sunLight.shadow.camera.far=220;sunLight.shadow.bias=-.00018;sunLight.shadow.normalBias=.025;scene.add(sunLight);scene.add(sunLight.target);
 const celestial=new THREE.Group();scene.add(celestial);
 const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(3.2,32,24),new THREE.MeshBasicMaterial({color:0xffe7bd,toneMapped:false}));celestial.add(sunDisc);
-const moonMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:0,emissive:0x283142,emissiveIntensity:.20});
+const moonMaterial=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});
 const moonDisc=new THREE.Mesh(new THREE.SphereGeometry(2.25,48,32),moonMaterial);moonDisc.rotation.set(.12,.35,0);celestial.add(moonDisc);
 const moonTexture=new THREE.TextureLoader().load('assets/nature/lroc_color_2k.jpg',texture=>{
  texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
- moonMaterial.map=texture;moonMaterial.emissiveMap=texture;moonMaterial.needsUpdate=true;
+ moonMaterial.map=texture;moonMaterial.needsUpdate=true;
 },undefined,error=>console.warn('Moon texture failed to load:',error));
 function makeGlowTexture(){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
