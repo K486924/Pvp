@@ -197,7 +197,7 @@ function getGrassProfile(x,z){
  const density=townClear*roadClear*(.42+.58*patch)*clearing;
  return {density,heightScale:.32+.68*smoothstep(.04,.78,density)};
 }
-function getGroundSurfaceHeight(x,z){return getHeight(x,z)}
+function getGroundSurfaceHeight(x,z){return Math.max(getHeight(x,z),getRiverSurfaceHeight(x,z))}
 function bladeGeometry(){
  const pos=[],uv=[],levels=[0,.52,1],widths=[1,.48,.012];
  for(let plane=0;plane<2;plane++)for(let s=0;s<2;s++){
@@ -265,7 +265,7 @@ const farTerrainMaterial=terrainMaterial.clone();farTerrainMaterial.polygonOffse
 function buildTerrainPatch(cx,cz,size,segments,material){
  const geometry=new THREE.PlaneGeometry(size,size,segments,segments);geometry.rotateX(-Math.PI/2);
  const positions=geometry.attributes.position,uvs=geometry.attributes.uv,colors=new Float32Array(positions.count*3),heightGrid=new Float32Array(positions.count),roadMasks=new Float32Array(positions.count);
- const low=new THREE.Color(0xc3d4a6),mid=new THREE.Color(0xd4c49a),high=new THREE.Color(0xc9ccc4),water=new THREE.Color(0x9bb8c3),color=new THREE.Color();
+ const low=new THREE.Color(0xe6efcf),mid=new THREE.Color(0xe9dfbf),high=new THREE.Color(0xe2e5df),water=new THREE.Color(0xc5e0e8),color=new THREE.Color();
  for(let i=0;i<positions.count;i++){
   const x=positions.getX(i)+cx,z=positions.getZ(i)+cz,sample=sampleWorld(x,z),y=sample.height;
   positions.setY(i,y);heightGrid[i]=y;uvs.setXY(i,(positions.getX(i)+size/2)/18,(positions.getZ(i)+size/2)/18);roadMasks[i]=THREE.MathUtils.smoothstep(sample.isRoad,.08,.72);
@@ -283,6 +283,7 @@ ocean.position.y=-.02;ocean.receiveShadow=true;scene.add(ocean);
 // Separate flowing water surface above the starter-region riverbed.
 const riverGeometry=new THREE.BufferGeometry(),riverPositions=[],riverUvs=[],riverIndices=[];
 const RIVER_LOCAL_Z0=-110,RIVER_LOCAL_Z1=245,RIVER_STEPS=180,RIVER_HALF_WIDTH=9,HUB_LOCAL_Z_OFFSET=26*(WORLD_SCALE-1);
+function getRiverSurfaceHeight(x,z){const localZ=z-HUB_LOCAL_Z_OFFSET;if(localZ<RIVER_LOCAL_Z0||localZ>RIVER_LOCAL_Z1)return -Infinity;const centerX=92+Math.sin(localZ*.022)*22;if(Math.abs(x-centerX)>RIVER_HALF_WIDTH)return -Infinity;return getHeight(centerX,z)+4.4;}
 for(let i=0;i<=RIVER_STEPS;i++){
  const localZ=RIVER_LOCAL_Z0+(RIVER_LOCAL_Z1-RIVER_LOCAL_Z0)*i/RIVER_STEPS;
  const worldZ=localZ+HUB_LOCAL_Z_OFFSET,centerX=92+Math.sin(localZ*.022)*22;
