@@ -13,7 +13,7 @@
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
 </head><body>
-<div id="hud"><strong>Pixelblade / Grass Study</strong><span>9 test chunks · centre spawn</span></div>
+<div id="hud"><strong>Pixelblade / Grass Study</strong><span>9 test chunks · centre spawn</span><span id="treeStatus">Centre tree: loading…</span></div>
 <div id="stats">THREE r187<br>Preparing field…</div><button id="dayNightToggle" type="button">Switch to night</button><button id="fullscreenToggle" type="button" aria-label="Enter fullscreen">⛶ Fullscreen</button><div id="cross"></div>
 <div id="hint">Drag to look · WASD / arrow keys to move</div><div id="error"></div>
 <script type="module">
@@ -291,20 +291,30 @@ function buildChunk(gx,gz){
  const grass=new THREE.Mesh(g,grassMaterial);grass.frustumCulled=false;scene.add(grass);chunks.push({gx,gz,grass,count:made});
 }
 for(let z=0;z<GRID;z++)for(let x=0;x<GRID;x++)buildChunk(x,z);
-// Centre test tree using the replacement Tree+1 asset.
+// Centre test tree using Tree+1. Report the real loader result in the HUD.
+const treeStatus=document.getElementById('treeStatus');
 const treeLoader=new GLTFLoader();
-treeLoader.load('assets/nature/Tree+1.opt.glb',gltf=>{
+treeLoader.load('assets/nature/Tree%2B1.opt.glb',gltf=>{
  const tree=gltf.scene;
  tree.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(tree),size=bounds.getSize(new THREE.Vector3());
- const targetHeight=12,scale=targetHeight/Math.max(size.y,.001);
+ if(!Number.isFinite(size.y)||size.y<=0)throw new Error('Tree+1 loaded but has no usable vertical geometry');
+ const targetHeight=12,scale=targetHeight/size.y;
  tree.scale.setScalar(scale);
  tree.position.y=-bounds.min.y*scale;
- tree.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true}});
+ let meshCount=0;
+ tree.traverse(obj=>{if(obj.isMesh){meshCount++;obj.castShadow=true;obj.receiveShadow=true}});
+ if(!meshCount)throw new Error('Tree+1 loaded but contains no meshes');
  const treeAnchor=new THREE.Group();
  treeAnchor.position.set(0,getGroundSurfaceHeight(0,0),0);
  treeAnchor.add(tree);scene.add(treeAnchor);
-},undefined,error=>console.error('Centre Tree+1 failed to load:',error));
+ treeStatus.textContent='Centre tree: loaded · '+meshCount+' meshes · 12m';
+},event=>{
+ if(event.total)treeStatus.textContent='Centre tree: loading · '+Math.round(event.loaded/event.total*100)+'%';
+},error=>{
+ console.error('Centre Tree+1 failed to load:',error);
+ treeStatus.textContent='Centre tree: LOAD FAILED · '+(error?.message||'check network / GLB');
+});
 const spawn=new THREE.Group();spawn.position.set(0,getHeight(0,0),0);scene.add(spawn);
 const ring=new THREE.Mesh(new THREE.RingGeometry(.38,.48,48),new THREE.MeshBasicMaterial({color:0xe4d59a,side:THREE.DoubleSide,transparent:true,opacity:.8}));
 ring.rotation.x=-Math.PI/2;ring.position.y=.025;spawn.add(ring);
