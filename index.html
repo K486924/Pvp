@@ -358,23 +358,27 @@ updateChunks(1);
 // Lightweight procedural sky, drifting cloud cover, stars and silent rain.
 const skyDay=new THREE.Color(0x8eafc1),skyDusk=new THREE.Color(0xd18c70),skyNight=new THREE.Color(0x071225),skyNow=new THREE.Color();
 const fogDay=new THREE.Color(0x9ab0a0),fogNight=new THREE.Color(0x101a2a),fogNow=new THREE.Color();
-const skyPanorama=new THREE.TextureLoader().load('assets/nature/skydome01flat.webp');
-skyPanorama.colorSpace=THREE.SRGBColorSpace;
-skyPanorama.wrapS=THREE.RepeatWrapping;skyPanorama.wrapT=THREE.ClampToEdgeWrapping;
-skyPanorama.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-const skyUniforms={uDaylight:{value:1},uDusk:{value:0},uSunDirection:{value:new THREE.Vector3(0,1,0)},uSkyTexture:{value:skyPanorama}};
+const skyTextureLoader=new THREE.TextureLoader();
+const daySkyTexture=skyTextureLoader.load('assets/nature/sky.png');
+const nightSkyTexture=skyTextureLoader.load('assets/nature/nsky.png');
+for(const tex of [daySkyTexture,nightSkyTexture]){
+ tex.colorSpace=THREE.SRGBColorSpace;
+ tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.ClampToEdgeWrapping;
+ tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+}
+const skyUniforms={uDaylight:{value:1},uDusk:{value:0},uSunDirection:{value:new THREE.Vector3(0,1,0)},uDaySky:{value:daySkyTexture},uNightSky:{value:nightSkyTexture}};
 const skyDome=new THREE.Mesh(new THREE.SphereGeometry(165,48,32),new THREE.ShaderMaterial({
  uniforms:skyUniforms,side:THREE.BackSide,depthWrite:false,depthTest:false,
  vertexShader:'varying vec3 vSkyDir;varying vec2 vSkyUv;void main(){vSkyDir=normalize(position);vSkyUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
- fragmentShader:`uniform float uDaylight;uniform float uDusk;uniform vec3 uSunDirection;uniform sampler2D uSkyTexture;varying vec3 vSkyDir;varying vec2 vSkyUv;
+ fragmentShader:`uniform float uDaylight;uniform float uDusk;uniform vec3 uSunDirection;uniform sampler2D uDaySky;uniform sampler2D uNightSky;varying vec3 vSkyDir;varying vec2 vSkyUv;
  void main(){
   float h=smoothstep(-.12,.78,normalize(vSkyDir).y);
-  vec3 day=texture2D(uSkyTexture,vSkyUv).rgb;
-  vec3 dusk=mix(day,vec3(1.0,.34,.20),.30+(.12*h));
-  vec3 night=mix(vec3(.012,.022,.045),vec3(.002,.006,.018),h);
+  vec3 day=texture2D(uDaySky,vSkyUv).rgb;
+  vec3 night=texture2D(uNightSky,vSkyUv).rgb;
+  vec3 dusk=mix(day,vec3(1.0,.43,.30),.18+(.10*h));
   vec3 color=mix(night,mix(day,dusk,uDusk),uDaylight);
   float warmHaze=pow(max(dot(normalize(vSkyDir),normalize(uSunDirection)),0.0),5.0)*uDusk;
-  color+=vec3(1.0,.43,.19)*warmHaze*.12;
+  color+=vec3(1.0,.43,.19)*warmHaze*.10;
   gl_FragColor=vec4(color,1.0);
  }`
 }));skyDome.renderOrder=-100;scene.add(skyDome);
@@ -449,7 +453,7 @@ function updateWorldAtmosphere(elapsed,dt){
  skyNow.copy(skyNight).lerp(skyDusk,THREE.MathUtils.smoothstep(daylight,.02,.34)).lerp(skyDay,THREE.MathUtils.smoothstep(daylight,.3,.8));
  if(daylight<.04)skyNow.copy(skyNight);scene.background.copy(skyNow);
  fogNow.copy(fogNight).lerp(fogDay,daylight);scene.fog.color.copy(fogNow);scene.fog.density=.0105+(1-daylight)*.004;
- starMat.uniforms.uOpacity.value=(1-daylight)*.96;starMat.uniforms.uTime.value=elapsed;stars.position.copy(camera.position);
+ starMat.uniforms.uOpacity.value=(1-daylight)*.16;starMat.uniforms.uTime.value=elapsed;stars.position.copy(camera.position);
  cloudMat.color.copy(new THREE.Color(0xf0eee6)).lerp(new THREE.Color(0xe7a27c),skyUniforms.uDusk.value*.72).lerp(new THREE.Color(0x52617b),1-daylight);
  const nextWeather=weatherOrder[Math.floor(elapsed/48)%weatherOrder.length];if(nextWeather!==weatherMode){weatherMode=nextWeather;weatherLabel.textContent=weatherNames[weatherMode]==='Rain'?'Rain · quiet weather':weatherNames[weatherMode]+' skies'}
  const targetWind=weatherMode===2?2.0:weatherMode===3?1.45:weatherMode===1?1.05:.72;windStrength+=(targetWind-windStrength)*Math.min(1,dt*.35);
