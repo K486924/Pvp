@@ -642,7 +642,19 @@ function loadBladeGrassGLB(){
     };
     GRASS_GLB_GEO=geometry; GRASS_GLB_MAT=material;
     for(const ch of loadedChunks.values()) ch.group.traverse(o=>{
-      if(o.isInstancedMesh&&o.userData.grassFull){o.geometry=GRASS_GLB_GEO;o.material=GRASS_GLB_MAT;}
+      if(o.isInstancedMesh&&o.userData.grassFull){
+        if(!o.userData.grassUsesGLB){
+          const blade=new THREE.Object3D();
+          for(let i=0;i<o.userData.grassFull;i++){
+            o.getMatrixAt(i,blade.matrix);
+            blade.matrix.decompose(blade.position,blade.quaternion,blade.scale);
+            blade.scale.x*=3.2; blade.scale.z*=3.2;
+            blade.updateMatrix(); o.setMatrixAt(i,blade.matrix);
+          }
+          o.instanceMatrix.needsUpdate=true; o.userData.grassUsesGLB=true;
+        }
+        o.geometry=GRASS_GLB_GEO;o.material=GRASS_GLB_MAT;
+      }
     });
     console.info('Pixel Blade: uploaded bladegrass GLB loaded');
   }).catch(err=>console.warn('Pixel Blade: bladegrass GLB unavailable; using built-in grass.',err));
@@ -653,7 +665,7 @@ function makeGrassChunk(rng,biome,ox,oz){
   let count=biome==='forest'?650:biome==='plains'?900:biome==='ruins'?150:350;
   if(TOUCH) count=Math.floor(count*0.5);
   const inst=new THREE.InstancedMesh(GRASS_GLB_GEO||GRASS_GEO,GRASS_GLB_MAT||GRASS_MAT,count);
-  inst.userData.grassFull=count; inst.count=Math.max(1,Math.floor(count*GFX.grass));   // quality scales how many blades are drawn
+  inst.userData.grassFull=count; inst.userData.grassUsesGLB=!!GRASS_GLB_GEO; inst.count=Math.max(1,Math.floor(count*GFX.grass));   // quality scales how many blades are drawn
   inst.castShadow=false; inst.receiveShadow=true; inst.frustumCulled=false; // r128 ignores instance bounds
   const dummy=new THREE.Object3D();
   for(let i=0;i<count;i++){
