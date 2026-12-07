@@ -153,10 +153,11 @@ function sampleBase(x,z){
   h+=wStonhaven*(6.5*coastRise);
   const harborDist=Math.hypot(x-206,z-172);
   if(harborDist<34)h-=smoothstep(34,12,harborDist)*7.8;
-  const pads=[[0,26,42,18,5.2],[-185,-155,48,20,11.4],[-190,148,52,22,6.2],[10,-176,40,18,17.5],[166,-118,32,15,8.5],[185,140,48,22,8.2]];
+  const pads=[[0,26,42,18,5.2,.85],[-185,-155,190,120,11.4,1],[-190,148,190,120,6.2,1],[10,-176,180,110,17.5,1],[166,-118,175,105,8.5,1],[185,140,190,120,8.2,1]];
   for(const p of pads){
    const wPad=smoothstep(p[2],p[3],Math.hypot(x-p[0],z-p[1]));
-   if(wPad>.001)h=h*(1-wPad*.85)+p[4]*(wPad*.85);
+   const strength=p[5];
+   if(wPad>.001)h=h*(1-wPad*strength)+p[4]*(wPad*strength);
   }
   h-=isRiver*9.5*coastRise;h-=isLake*9.8;
  }
@@ -189,11 +190,19 @@ function sampleWorld(x,z){
  return out;
 }
 function getHeight(x,z){return sampleWorld(x,z).height}
+function nearestKingdomDistance(x,z){
+ let d2=Infinity;
+ for(let i=1;i<CITY_C.length;i++){
+  const dx=x-CITY_C[i][0]*WORLD_SCALE,dz=z-CITY_C[i][1]*WORLD_SCALE;
+  d2=Math.min(d2,dx*dx+dz*dz);
+ }
+ return Math.sqrt(d2);
+}
 function getGrassProfile(x,z){
  const terrain=sampleWorld(x,z);
  if(terrain.height<.65||terrain.isRiver>.18||terrain.isLake>.18)return {density:0,heightScale:.3};
- const [,cityDistance]=nearestCity(x,z);
- const townClear=smoothstep(78,185,cityDistance);
+ const [,cityDistance]=nearestCity(x,z),kingdomDistance=nearestKingdomDistance(x,z);
+ const townClear=Math.min(smoothstep(78,185,cityDistance),smoothstep(150,260,kingdomDistance));
  const roadClear=1-smoothstep(.08,.72,terrain.isRoad);
  const patchNoise=fbm(x*.004+41,z*.004-29,3),patch=smoothstep(.30,.64,patchNoise);
  const clearingNoise=fbm(x*.009-23,z*.009+17,3),clearing=1-.42*smoothstep(.67,.84,clearingNoise);
@@ -566,7 +575,7 @@ function collectTreePlacements(ix,iz){
  for(let n=0;n<attempts;n++){
   const x=minX+treeHash(ix,iz,n*3+1)*CHUNK_SIZE,z=minZ+treeHash(ix,iz,n*3+2)*CHUNK_SIZE,field=sampleWorld(x,z);
   if(field.height<2.2||field.isRiver>.12||field.isLake>.12||field.isRoad>.12)continue;
-  const [,cityDistance]=nearestCity(x,z);if(cityDistance<112||getRoadDistance(x/WORLD_SCALE,z/WORLD_SCALE)*WORLD_SCALE<15)continue;
+  const [,cityDistance]=nearestCity(x,z),kingdomDistance=nearestKingdomDistance(x,z);if(cityDistance<112||kingdomDistance<165||getRoadDistance(x/WORLD_SCALE,z/WORLD_SCALE)*WORLD_SCALE<15)continue;
   const forest=Math.max(field.wMyrrhwood*.98,field.wSilvaneth*.72,field.wIronhall*.68,field.wDunewake*.20,field.wStonhaven*.24),patch=fbm(x*.0028+71,z*.0028-33,3);
   const chance=THREE.MathUtils.clamp(.13+forest*.62+(patch-.48)*.38,.08,.88);if(treeHash(ix,iz,n*3+3)>chance)continue;
   const coniferBias=THREE.MathUtils.clamp(.28+field.wIronhall*.48+field.wSilvaneth*.12-field.wMyrrhwood*.22,.12,.82),type=treeHash(ix,iz,n*3+4)<coniferBias?1:0;
