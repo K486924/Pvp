@@ -941,11 +941,22 @@ function animate(){
   const speed=7.5*dt,dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   playerPosition.addScaledVector(dir,-f*speed);playerPosition.addScaledVector(right,s*speed);
   playerPosition.x=THREE.MathUtils.clamp(playerPosition.x,-HALF+1,HALF-1);playerPosition.z=THREE.MathUtils.clamp(playerPosition.z,-HALF+1,HALF-1);
-  playerPosition.y=getGroundSurfaceHeight(playerPosition.x,playerPosition.z);playerRoot.position.copy(playerPosition);playerRoot.rotation.y=yaw;
+  playerPosition.y=getGroundSurfaceHeight(playerPosition.x,playerPosition.z);playerRoot.position.copy(playerPosition);playerRoot.rotation.y=yaw+Math.PI;
   if(playerMixer){
-   const wanted=Object.keys(playerActions).find(n=>moving&&/walk|run|move/i.test(n))||Object.keys(playerActions).find(n=>/idle|stand/i.test(n))||Object.keys(playerActions)[0];
+   const names=Object.keys(playerActions);
+   const walkName=names.find(n=>/walk|run|move/i.test(n));
+   const idleName=names.find(n=>/idle|stand/i.test(n));
+   const wanted=moving&&walkName?walkName:(idleName||names[0]);
    const nextAction=playerActions[wanted];
-   if(nextAction&&nextAction!==activePlayerAction){nextAction.reset().fadeIn(.18);activePlayerAction?.fadeOut(.18);activePlayerAction=nextAction;}
+   if(nextAction&&nextAction!==activePlayerAction){
+    nextAction.reset();
+    nextAction.setEffectiveTimeScale(1);
+    nextAction.setEffectiveWeight(1);
+    nextAction.fadeIn(.22);
+    if(activePlayerAction)activePlayerAction.fadeOut(.22);
+    activePlayerAction=nextAction;
+   }
+   if(activePlayerAction&&!activePlayerAction.isRunning())activePlayerAction.play();
    playerMixer.update(dt);
   }
   updateChunks(1);
