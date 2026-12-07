@@ -287,14 +287,16 @@ function buildChunk(ix,iz){
 let lastChunkX=NaN,lastChunkZ=NaN;
 function updateChunks(budget=2){
  const cx=Math.floor(camera.position.x/CHUNK_SIZE),cz=Math.floor(camera.position.z/CHUNK_SIZE);
- if(cx===lastChunkX&&cz===lastChunkZ)return;
- lastChunkX=cx;lastChunkZ=cz;
- chunks.forEach((chunk,key)=>{
-  const [ix,iz]=key.split(',').map(Number);
-  if(Math.abs(ix-cx)>1||Math.abs(iz-cz)>1){
-   scene.remove(chunk.terrain,chunk.grass);chunk.terrain.geometry.dispose();chunk.grass.geometry.dispose();chunks.delete(key);
-  }
- });
+ const moved=cx!==lastChunkX||cz!==lastChunkZ;
+ if(moved){
+  lastChunkX=cx;lastChunkZ=cz;
+  chunks.forEach((chunk,key)=>{
+   const [ix,iz]=key.split(',').map(Number);
+   if(Math.abs(ix-cx)>1||Math.abs(iz-cz)>1){
+    scene.remove(chunk.terrain,chunk.grass);chunk.terrain.geometry.dispose();chunk.grass.geometry.dispose();chunks.delete(key);
+   }
+  });
+ }
  const pending=[];
  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
   const ix=cx+dx,iz=cz+dz;
@@ -303,7 +305,7 @@ function updateChunks(budget=2){
  }
  pending.sort((a,b)=>a.d-b.d);
  for(let i=0;i<Math.min(budget,pending.length);i++)buildChunk(pending[i].ix,pending[i].iz);
- updateTreeChunks(cx,cz);
+ if(moved)updateTreeChunks(cx,cz);
 }
 updateChunks(1);
 
