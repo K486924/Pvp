@@ -142,7 +142,7 @@ const weatherLabel=document.createElement('div');weatherLabel.id='weatherLabel';
 function updateWorldAtmosphere(elapsed,dt){
  const dayPhase=(elapsed/240)%1,angle=dayPhase*Math.PI*2-Math.PI/2,sunY=Math.sin(angle),daylight=THREE.MathUtils.smoothstep(sunY,-.16,.28);
  const sunDir=new THREE.Vector3(Math.cos(angle),sunY,.22).normalize();const moonDir=sunDir.clone().negate();
- sunDisc.position.copy(sunDir).multiplyScalar(118);sunGlow.position.copy(sunDisc.position);sunDisc.visible=sunY>-.12;sunGlow.visible=sunDisc.visible;
+ celestial.position.copy(camera.position);sunDisc.position.copy(sunDir).multiplyScalar(118);sunGlow.position.copy(sunDisc.position);sunDisc.visible=sunY>-.12;sunGlow.visible=sunDisc.visible;
  moonDisc.position.copy(moonDir).multiplyScalar(116);moonDisc.visible=sunY<.12;sunLight.position.copy(sunDir).multiplyScalar(95);sunLight.intensity=.025+daylight*2.25;sunLight.color.setRGB(1,.72+.25*daylight,.48+.42*daylight);
  moonLight.position.copy(moonDir).multiplyScalar(75);moonLight.intensity=(1-daylight)*.24;hemi.intensity=.22+daylight*1.12;
  skyNow.copy(skyNight).lerp(skyDusk,THREE.MathUtils.smoothstep(daylight,.02,.34)).lerp(skyDay,THREE.MathUtils.smoothstep(daylight,.3,.8));
@@ -155,7 +155,7 @@ function updateWorldAtmosphere(elapsed,dt){
  const cloudOpacity=weatherMode===0?.22:weatherMode===1?.48:weatherMode===2?.42:.68;cloudMat.opacity+=(cloudOpacity-cloudMat.opacity)*Math.min(1,dt*.5);
  cloudGroup.position.set(camera.position.x,0,camera.position.z);cloudGroup.children.forEach((c,i)=>{c.position.x+=dt*(weatherMode===2?1.5:.35);if(c.position.x>75)c.position.x=-75});
  rain.visible=weatherMode===3;const p=rainGeo.attributes.position.array;
- if(rain.visible){for(let i=0;i<rainCount;i++){let x=p[i*6],y=p[i*6+1],z=p[i*6+2];if(!Number.isFinite(y)||y<camera.position.y-4||Math.hypot(x-camera.position.x,z-camera.position.z)>42){x=camera.position.x+(rand()-.5)*70;y=camera.position.y+8+rand()*24;z=camera.position.z+(rand()-.5)*70}y-=dt*(23+windStrength*3);x+=dt*windStrength*1.8;p[i*6]=x;p[i*6+1]=y;p[i*6+2]=z;p[i*6+3]=x-.10*windStrength;p[i*6+4]=y+1.15;p[i*6+5]=z}rainGeo.attributes.position.needsUpdate=true;rainGeo.computeBoundingSphere()}
+ if(rain.visible){for(let i=0;i<rainCount;i++){let x=p[i*6],y=p[i*6+1],z=p[i*6+2];if(!Number.isFinite(y)||y===0||y<camera.position.y-4||Math.hypot(x-camera.position.x,z-camera.position.z)>42){x=camera.position.x+(rand()-.5)*70;y=camera.position.y+8+rand()*24;z=camera.position.z+(rand()-.5)*70}y-=dt*(23+windStrength*3);x+=dt*windStrength*1.8;p[i*6]=x;p[i*6+1]=y;p[i*6+2]=z;p[i*6+3]=x-.10*windStrength;p[i*6+4]=y+1.15;p[i*6+5]=z}rainGeo.attributes.position.needsUpdate=true;rainGeo.computeBoundingSphere()}
 }
 const chunks=[];
 function buildChunk(gx,gz){
