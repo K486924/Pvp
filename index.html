@@ -294,7 +294,7 @@ function buildChunk(ix,iz){
  const MASK_RES=16,maskStep=CHUNK_SIZE/MASK_RES,profileGrid=new Array(MASK_RES*MASK_RES);
  for(let mz=0;mz<MASK_RES;mz++)for(let mx=0;mx<MASK_RES;mx++)profileGrid[mz*MASK_RES+mx]=getGrassProfile(cx-CHUNK_SIZE/2+(mx+.5)*maskStep,cz-CHUNK_SIZE/2+(mz+.5)*maskStep);
  // Keep a small bare-soil ring around every deterministic tree root, including adjacent chunks.
- const TREE_CLEAR_RADIUS=3.4,TREE_CLEAR_RADIUS2=TREE_CLEAR_RADIUS*TREE_CLEAR_RADIUS,TREE_BUCKET_SIZE=8,treeBuckets=new Map();
+ const TREE_CLEAR_RADIUS=3.4,TREE_BUCKET_SIZE=8,treeBuckets=new Map();
  for(let tz=iz-1;tz<=iz+1;tz++)for(let tx=ix-1;tx<=ix+1;tx++)for(const list of collectTreePlacements(tx,tz))for(const tree of list){
   const bx=Math.floor(tree.x/TREE_BUCKET_SIZE),bz=Math.floor(tree.z/TREE_BUCKET_SIZE),key=bx+','+bz;
   if(!treeBuckets.has(key))treeBuckets.set(key,[]);treeBuckets.get(key).push(tree);
@@ -303,7 +303,7 @@ function buildChunk(ix,iz){
   const bx=Math.floor(x/TREE_BUCKET_SIZE),bz=Math.floor(z/TREE_BUCKET_SIZE);
   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
    const roots=treeBuckets.get((bx+dx)+','+(bz+dz));if(!roots)continue;
-   for(const root of roots){const rx=x-root.x,rz=z-root.z;if(rx*rx+rz*rz<TREE_CLEAR_RADIUS2)return true}
+   for(const root of roots){const rx=x-root.x,rz=z-root.z,clearRadius=TREE_CLEAR_RADIUS+Math.max(0,root.scale-9.5)*.12;if(rx*rx+rz*rz<clearRadius*clearRadius)return true}
   }
   return false;
  };
@@ -513,12 +513,15 @@ function makeTreeChunk(ix,iz){
    for(let i=0;i<instances.length;i++){
     const t=instances[i],groundY=sampleChunkHeight(t.x,t.z,cx,cz,CHUNK_SIZE,CHUNK_SEGMENTS,heightGrid);
     const step=2,dx=(getHeight(t.x+step,t.z)-getHeight(t.x-step,t.z))/(step*2),dz=(getHeight(t.x,t.z+step)-getHeight(t.x,t.z-step))/(step*2);
-    // Follow gentle slopes but cap extreme leaning on steep terrain.
-    const slope=Math.hypot(dx,dz),maxSlope=Math.tan(22*Math.PI/180),factor=slope>maxSlope?maxSlope/slope:1;
-    normal.set(-dx*factor,1,-dz*factor).normalize();
-    dummy.position.set(t.x,groundY,t.z);dummy.quaternion.setFromUnitVectors(up,normal);
+    // Align trees to the real terrain slope; reduce size on steep or narrow ground.
+    const slope=Math.hypot(dx,dz),slopeAngle=Math.atan(slope),maxTilt=Math.tan(40*Math.PI/180);
+    const tiltFactor=slope>maxTilt?maxTilt/slope:1;
+    normal.set(-dx*tiltFactor,1,-dz*tiltFactor).normalize();
+    const steepness=THREE.MathUtils.clamp((slopeAngle-THREE.MathUtils.degToRad(18))/THREE.MathUtils.degToRad(30),0,1);
+    const slopeScale=1-steepness*.38;
+    dummy.position.set(t.x,groundY+.025,t.z);dummy.quaternion.setFromUnitVectors(up,normal);
     yawQ.setFromAxisAngle(up,t.yaw);dummy.quaternion.multiply(yawQ);
-    dummy.scale.setScalar(t.scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+    dummy.scale.setScalar(t.scale*slopeScale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
    }
    mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();group.add(mesh);
   }
