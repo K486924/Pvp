@@ -750,6 +750,7 @@ function dragonMesh(geometry,material,parent,x,y,z,sx=1,sy=1,sz=1){
  const mesh=new THREE.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
 }
 function makeDragon(){
+ dragonWings.length=0;
  const root=new THREE.Group();root.name='Player Dragon Mount';
  const hide=dragonMaterial(0x552b28),scaleMat=dragonMaterial(0x783b32),belly=dragonMaterial(0xb47b52),horn=dragonMaterial(0xd6c49a),membrane=dragonMaterial(0x382b38),eye= new THREE.MeshBasicMaterial({color:0xffc45e});
  dragonMesh(new THREE.SphereGeometry(1,12,10),scaleMat,root,0,0,0,1.25,.72,2.05);
@@ -816,8 +817,8 @@ bindFlightHold(dragonUpButton,v=>dragonUpHeld=v);bindFlightHold(dragonDownButton
 function updateDragonFlight(dt,f,s){
  if(!dragonMountState||!dragonGroup)return false;
  const turnRate=1.65;
- yaw-=f*turnRate*dt;
- const throttle=THREE.MathUtils.clamp(-s,-1,1);
+ yaw-=s*turnRate*dt;
+ const throttle=THREE.MathUtils.clamp(-f,-1,1);
  dragonSpeed=THREE.MathUtils.lerp(dragonSpeed,24+throttle*15,Math.min(1,dt*2.4));
  const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
  dragonGroup.position.addScaledVector(forward,dragonSpeed*dt);
