@@ -248,8 +248,8 @@ const chunks=new Map();
 function sampleChunkHeight(x,z,cx,cz,size,segments,heights){
  const gx=THREE.MathUtils.clamp((x-(cx-size/2))/size*segments,0,segments),gz=THREE.MathUtils.clamp((z-(cz-size/2))/size*segments,0,segments);
  const ix=Math.min(segments-1,Math.floor(gx)),iz=Math.min(segments-1,Math.floor(gz)),tx=gx-ix,tz=gz-iz,row=segments+1;
- const a=heights[iz*row+ix],b=heights[iz*row+ix+1],c=heights[(iz+1)*row+ix],d=heights[(iz+1)*row+ix+1];
- return (a+(b-a)*tx)*(1-tz)+(c+(d-c)*tx)*tz;
+ const a=heights[iz*row+ix],b=heights[(iz+1)*row+ix],c=heights[(iz+1)*row+ix+1],d=heights[iz*row+ix+1];
+ return tx+tz<=1?a*(1-tx-tz)+b*tz+d*tx:b*(1-tx)+c*(tx+tz-1)+d*(1-tz);
 }
 function buildChunk(ix,iz){
  const cx=(ix+.5)*CHUNK_SIZE,cz=(iz+.5)*CHUNK_SIZE;
@@ -282,7 +282,7 @@ function updateChunks(budget=2){
  const cx=Math.floor(camera.position.x/CHUNK_SIZE),cz=Math.floor(camera.position.z/CHUNK_SIZE);
  chunks.forEach((chunk,key)=>{
   const [ix,iz]=key.split(',').map(Number);
-  if(Math.abs(ix-cx)>2||Math.abs(iz-cz)>2){
+  if(Math.abs(ix-cx)>1||Math.abs(iz-cz)>1){
    scene.remove(chunk.terrain,chunk.grass);chunk.terrain.geometry.dispose();chunk.grass.geometry.dispose();chunks.delete(key);
   }
  });
