@@ -20,8 +20,10 @@ import * as THREE from 'three';
 const errorBox=document.getElementById('error');
 const showError=e=>{errorBox.style.display='block';errorBox.textContent='Grass demo could not start.\n\n'+(e?.stack||e?.message||String(e))};
 try{
-const SIZE=36,GRID=3,HALF=GRID*SIZE/2,BLADES=10500;
+const SIZE=36,GRID=3,HALF=GRID*SIZE/2;
 const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<800;
+// Denser, paired micro-tufts: two blades share a tight root but keep independent height, width and direction.
+const BLADES=mobile?18000:30000;
 const renderer=new THREE.WebGLRenderer({antialias:!mobile,alpha:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.35:1.75));renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
@@ -39,9 +41,9 @@ function makeGround(cx,cz){
  const mesh=new THREE.Mesh(m.geometry,m.material);mesh.position.set(cx,0,cz);scene.add(mesh);
 }
 function bladeGeometry(){
- const pos=[],uv=[],levels=[0,.34,.69,1],widths=[1,.73,.38,.015];
- for(let plane=0;plane<2;plane++)for(let s=0;s<3;s++){
-  const y0=levels[s],y1=levels[s+1],w0=widths[s]*.052,w1=widths[s+1]*.052;
+ const pos=[],uv=[],levels=[0,.52,1],widths=[1,.48,.012];
+ for(let plane=0;plane<2;plane++)for(let s=0;s<2;s++){
+  const y0=levels[s],y1=levels[s+1],w0=widths[s]*.072,w1=widths[s+1]*.072;
   const a=plane===0?[-w0,y0,0]:[0,y0,-w0],b=plane===0?[w0,y0,0]:[0,y0,w0];
   const c=plane===0?[w1,y1,0]:[0,y1,w1],d=plane===0?[-w1,y1,0]:[0,y1,-w1];
   for(const v of [a,b,c,a,c,d]){pos.push(...v);uv.push(v[1],v[0]||v[2])}
@@ -77,13 +79,21 @@ function buildChunk(gx,gz){
  const cx=(gx-1)*SIZE,cz=(gz-1)*SIZE;makeGround(cx,cz);
  const g=baseBlade.clone(),offsets=new Float32Array(BLADES*3),scales=new Float32Array(BLADES*2);
  const yaws=new Float32Array(BLADES),phases=new Float32Array(BLADES),tints=new Float32Array(BLADES);
- seed=918273+(gx+1)*92821+(gz+1)*63149;let made=0,tries=0;
- while(made<BLADES&&tries<BLADES*3){
-  tries++;const x=cx+(rand()-.5)*SIZE,z=cz+(rand()-.5)*SIZE;
-  const density=.72+.28*(.5+.5*Math.sin(x*.19+Math.sin(z*.11)*2.2)*Math.cos(z*.17-x*.07));
+ seed=918273+(gx+1)*92821+(gz+1)*63149;let made=0;
+ while(made<BLADES){
+  const x=cx+(rand()-.5)*SIZE,z=cz+(rand()-.5)*SIZE;
+  const density=.88+.12*(.5+.5*Math.sin(x*.19+Math.sin(z*.11)*2.2)*Math.cos(z*.17-x*.07));
   if(rand()>density)continue;
-  const i=made++,y=terrainY(x,z);offsets.set([x,y-.015,z],i*3);
-  scales.set([.72+rand()*.78,.62+rand()*.9],i*2);yaws[i]=rand()*Math.PI*2;phases[i]=rand()*Math.PI*2;tints[i]=rand();
+  const rootX=x,rootZ=z;
+  // A close pair forms each tiny tuft; their roots separate just enough to avoid a flat card-like silhouette.
+  for(let pair=0;pair<2&&made<BLADES;pair++){
+   const i=made++,angle=rand()*Math.PI*2,radius=.018+rand()*.038;
+   const bx=rootX+Math.cos(angle)*radius,bz=rootZ+Math.sin(angle)*radius,y=terrainY(bx,bz);
+   offsets.set([bx,y-.018,bz],i*3);
+   const hRoll=rand(),height=hRoll<.22?.28+rand()*.34:hRoll<.72?.62+rand()*.48:1.05+rand()*.62;
+   const width=.78+rand()*.78;
+   scales.set([width,height],i*2);yaws[i]=rand()*Math.PI*2;phases[i]=rand()*Math.PI*2;tints[i]=rand();
+  }
  }
  g.instanceCount=made;g.setAttribute('iOffset',new THREE.InstancedBufferAttribute(offsets,3));
  g.setAttribute('iScale',new THREE.InstancedBufferAttribute(scales,2));g.setAttribute('iYaw',new THREE.InstancedBufferAttribute(yaws,1));
