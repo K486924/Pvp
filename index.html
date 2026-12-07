@@ -140,7 +140,7 @@ function sampleBase(x,z){
  let h=-6;
  if(landSignal>-28){
   const coastRise=smoothstep(-22,22,landSignal),detail=fbm(x*.015+11.2,z*.015+4.8,4);
-  h=-5.5+coastRise*(8+detail*7.5);
+  h=coastRise*1.2;
   h+=wSilvaneth*(6.2+smoothstep(.42,.78,detail)*7.8);
   const duneWave=Math.abs(Math.sin(x*.052+z*.036+fbm(x*.016,z*.016,2)*2.8));
   h+=wDunewake*(3+Math.pow(duneWave,1.35)*6.8);
@@ -180,11 +180,7 @@ function sampleWorld(x,z){
  const blend=smoothstep(260,460,d);
  if(blend<=.0005)return local;
  const broad=sampleBase(x/WORLD_SCALE,z/WORLD_SCALE);
- let h=broad.height;
- if(h>0){
-  const up=smoothstep(1,8,h);
-  h=h*2.6+(fbm(x*.0011+5.3,z*.0011+1.7,4)-.5)*70*up+(fbm(x*.006+9.1,z*.006+3.3,3)-.5)*16*up;
- }
+ const h=broad.height;
  const out={height:local.height+(h-local.height)*blend};
  for(const key of WORLD_FIELDS)out[key]=local[key]+(broad[key]-local[key])*blend;
  const roadDistance=getRoadDistance(x/WORLD_SCALE,z/WORLD_SCALE)*WORLD_SCALE;
@@ -294,7 +290,7 @@ function buildTerrainPatch(cx,cz,size,segments,material){
  geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));geometry.setAttribute('roadMask',new THREE.BufferAttribute(roadMasks,1));geometry.computeVertexNormals();geometry.computeBoundingSphere();
  const mesh=new THREE.Mesh(geometry,material);mesh.position.set(cx,0,cz);mesh.receiveShadow=true;mesh.userData.heightGrid=heightGrid;return mesh;
 }
-const farTerrain=buildTerrainPatch(0,0,FAR_SIZE,mobile?128:192,farTerrainMaterial);farTerrain.position.y=-.8;scene.add(farTerrain);
+const farTerrain=buildTerrainPatch(0,0,FAR_SIZE,mobile?128:192,farTerrainMaterial);scene.add(farTerrain);
 const oceanGeometry=new THREE.PlaneGeometry(FAR_SIZE,FAR_SIZE,1,1);oceanGeometry.rotateX(-Math.PI/2);
 const ocean=new THREE.Mesh(oceanGeometry,new THREE.MeshStandardMaterial({color:0x24485c,roughness:.48,metalness:.08}));
 ocean.position.y=-.02;ocean.receiveShadow=true;scene.add(ocean);
