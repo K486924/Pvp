@@ -47,6 +47,16 @@ try{
 const WORLD_SIZE=16000,HALF=WORLD_SIZE/2,CHUNK_SIZE=100,CHUNK_SEGMENTS=32,FAR_SIZE=16400;
 const WORLD_SCALE=20,WORLD_SPAWN={x:0,z:520};
 const CITY_C=[[0,26],[-185,-155],[-190,148],[10,-176],[166,-118],[185,140]];
+// Full built-up footprints in world units:
+// Silvaneth 2200x1900, Dunewake 1800x1700, Ironhall 2600x2200,
+// Myrrhwood 1400x1300, Stonhaven 2800x2500.
+const KINGDOM_FOOTPRINTS=[
+ {name:'Silvaneth',x:-185,z:-155,halfX:55,halfZ:47.5,height:11.4},
+ {name:'Dunewake',x:-190,z:148,halfX:45,halfZ:42.5,height:6.2},
+ {name:'Ironhall',x:10,z:-176,halfX:65,halfZ:55,height:17.5},
+ {name:'Myrrhwood',x:166,z:-118,halfX:35,halfZ:32.5,height:8.5},
+ {name:'Stonhaven',x:185,z:140,halfX:70,halfZ:62.5,height:8.2}
+];
 const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<800;
 const deviceMemoryGB=navigator.deviceMemory||4,cpuCores=navigator.hardwareConcurrency||4;
 const lowEnd=mobile&&(deviceMemoryGB<=4||cpuCores<=4);
@@ -153,11 +163,20 @@ function sampleBase(x,z){
   h+=wStonhaven*(6.5*coastRise);
   const harborDist=Math.hypot(x-206,z-172);
   if(harborDist<34)h-=smoothstep(34,12,harborDist)*7.8;
-  const pads=[[0,26,42,18,5.2,.85],[-185,-155,190,120,11.4,1],[-190,148,190,120,6.2,1],[10,-176,180,110,17.5,1],[166,-118,175,105,8.5,1],[185,140,190,120,8.2,1]];
+  // Kingdom construction footprints are deliberately unequal, following their lore.
+  // Half-extents are in the reference map's base units (WORLD_SCALE converts them to world units).
+  const pads=[[0,26,42,18,5.2,.85]];
   for(const p of pads){
    const wPad=smoothstep(p[2],p[3],Math.hypot(x-p[0],z-p[1]));
-   const strength=p[5];
-   if(wPad>.001)h=h*(1-wPad*strength)+p[4]*(wPad*strength);
+   if(wPad>.001)h=h*(1-wPad*p[5])+p[4]*(wPad*p[5]);
+  }
+  for(let i=0;i<KINGDOM_FOOTPRINTS.length;i++){
+   const p=KINGDOM_FOOTPRINTS[i],dx=(x-p.x),dz=(z-p.z);
+   const shape=Math.pow(Math.pow(Math.abs(dx)/p.halfX,4)+Math.pow(Math.abs(dz)/p.halfZ,4),.25);
+   let strength=smoothstep(1.16,1,shape);
+   // Keep Mount Ignis and its Furnace Heart caldera rising through Ironhall's build zone.
+   if(i===2)strength*=smoothstep(26,62,Math.hypot(x-10,z+208));
+   if(strength>.001)h=h*(1-strength)+p.height*strength;
   }
   h-=isRiver*9.5*coastRise;h-=isLake*9.8;
  }
@@ -190,19 +209,21 @@ function sampleWorld(x,z){
  return out;
 }
 function getHeight(x,z){return sampleWorld(x,z).height}
-function nearestKingdomDistance(x,z){
- let d2=Infinity;
- for(let i=1;i<CITY_C.length;i++){
-  const dx=x-CITY_C[i][0]*WORLD_SCALE,dz=z-CITY_C[i][1]*WORLD_SCALE;
-  d2=Math.min(d2,dx*dx+dz*dz);
+function kingdomFootprintMetric(x,z,margin=0){
+ let nearest=Infinity;
+ for(const p of KINGDOM_FOOTPRINTS){
+  const hx=p.halfX*WORLD_SCALE+margin,hz=p.halfZ*WORLD_SCALE+margin;
+  const dx=(x-p.x*WORLD_SCALE)/hx,dz=(z-p.z*WORLD_SCALE)/hz;
+  const d=Math.pow(Math.pow(Math.abs(dx),4)+Math.pow(Math.abs(dz),4),.25);
+  nearest=Math.min(nearest,d);
  }
- return Math.sqrt(d2);
+ return nearest;
 }
 function getGrassProfile(x,z){
  const terrain=sampleWorld(x,z);
  if(terrain.height<.65||terrain.isRiver>.18||terrain.isLake>.18)return {density:0,heightScale:.3};
- const [,cityDistance]=nearestCity(x,z),kingdomDistance=nearestKingdomDistance(x,z);
- const townClear=Math.min(smoothstep(78,185,cityDistance),smoothstep(150,260,kingdomDistance));
+ const [,cityDistance]=nearestCity(x,z);
+ const townClear=Math.min(smoothstep(78,185,cityDistance),smoothstep(1.02,1.32,kingdomFootprintMetric(x,z,12)));
  const roadClear=1-smoothstep(.08,.72,terrain.isRoad);
  const patchNoise=fbm(x*.004+41,z*.004-29,3),patch=smoothstep(.30,.64,patchNoise);
  const clearingNoise=fbm(x*.009-23,z*.009+17,3),clearing=1-.42*smoothstep(.67,.84,clearingNoise);
@@ -575,7 +596,7 @@ function collectTreePlacements(ix,iz){
  for(let n=0;n<attempts;n++){
   const x=minX+treeHash(ix,iz,n*3+1)*CHUNK_SIZE,z=minZ+treeHash(ix,iz,n*3+2)*CHUNK_SIZE,field=sampleWorld(x,z);
   if(field.height<2.2||field.isRiver>.12||field.isLake>.12||field.isRoad>.12)continue;
-  const [,cityDistance]=nearestCity(x,z),kingdomDistance=nearestKingdomDistance(x,z);if(cityDistance<112||kingdomDistance<165||getRoadDistance(x/WORLD_SCALE,z/WORLD_SCALE)*WORLD_SCALE<15)continue;
+  const [cityIndex,cityDistance]=nearestCity(x,z);if((cityIndex===0&&cityDistance<112)||kingdomFootprintMetric(x,z,24)<1||getRoadDistance(x/WORLD_SCALE,z/WORLD_SCALE)*WORLD_SCALE<15)continue;
   const forest=Math.max(field.wMyrrhwood*.98,field.wSilvaneth*.72,field.wIronhall*.68,field.wDunewake*.20,field.wStonhaven*.24),patch=fbm(x*.0028+71,z*.0028-33,3);
   const chance=THREE.MathUtils.clamp(.13+forest*.62+(patch-.48)*.38,.08,.88);if(treeHash(ix,iz,n*3+3)>chance)continue;
   const coniferBias=THREE.MathUtils.clamp(.28+field.wIronhall*.48+field.wSilvaneth*.12-field.wMyrrhwood*.22,.12,.82),type=treeHash(ix,iz,n*3+4)<coniferBias?1:0;
