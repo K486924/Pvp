@@ -11,8 +11,9 @@
 #cross{position:fixed;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#edf5dc;box-shadow:0 0 7px #000;transform:translate(-50%,-50%);pointer-events:none}
 #joyBase{position:fixed;width:120px;height:120px;border-radius:50%;border:3px solid #ffffff44;background:#ffffff13;display:none;pointer-events:none;z-index:4;touch-action:none}#joyKnob{position:fixed;width:52px;height:52px;border-radius:50%;background:#ffffff66;border:3px solid #ffffffaa;display:none;pointer-events:none;z-index:4}#error{display:none;position:fixed;inset:0;z-index:5;background:#101710;color:#f1e9dc;padding:24px;white-space:pre-wrap;font:13px/1.5 monospace}
 
-#travelButton{position:fixed;right:14px;top:178px;z-index:6;border:1px solid #d9c58b88;border-radius:22px;padding:9px 15px;background:#18251ddd;color:#f4e8c8;font:650 12px system-ui;box-shadow:0 3px 14px #0007;touch-action:manipulation}
-#travelPanel{display:none;position:fixed;right:14px;top:222px;z-index:7;width:min(260px,calc(100vw - 28px));padding:13px;border:1px solid #d9c58b66;border-radius:13px;background:#101811f2;color:#eee8d8;box-shadow:0 12px 35px #000a;backdrop-filter:blur(12px)}
+#orbLightToggle{position:fixed;right:14px;top:178px;z-index:6;border:1px solid #d9c58b88;border-radius:22px;padding:9px 13px;background:#18251ddd;color:#f4e8c8;font:650 12px system-ui;box-shadow:0 3px 14px #0007;touch-action:manipulation}
+#travelButton{position:fixed;right:14px;top:224px;z-index:6;border:1px solid #d9c58b88;border-radius:22px;padding:9px 15px;background:#18251ddd;color:#f4e8c8;font:650 12px system-ui;box-shadow:0 3px 14px #0007;touch-action:manipulation}
+#travelPanel{display:none;position:fixed;right:14px;top:268px;z-index:7;width:min(260px,calc(100vw - 28px));padding:13px;border:1px solid #d9c58b66;border-radius:13px;background:#101811f2;color:#eee8d8;box-shadow:0 12px 35px #000a;backdrop-filter:blur(12px)}
 #travelPanel.open{display:block}#travelPanel strong{display:block;margin:0 0 9px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#d9c58b}
 .travelChoice{display:block;width:100%;margin:5px 0;padding:10px 11px;text-align:left;border:1px solid #ffffff20;border-radius:8px;background:#ffffff09;color:#e8eee4;font:600 13px system-ui;touch-action:manipulation}
 .travelChoice:active{background:#d9c58b25;border-color:#d9c58b88}
@@ -24,7 +25,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
 </head><body>
 <div id="hud"><strong>Pixelblade / Forest Study</strong><span>16,000 × 16,000 world · streamed forest & grass</span><span id="treeStatus">Forest: loading…</span></div>
-<div id="stats">THREE r187<br>Preparing field…</div><button id="dayNightToggle" type="button">Switch to night</button><button id="fullscreenToggle" type="button" aria-label="Enter fullscreen">⛶ Fullscreen</button><div id="cross"></div><button id="travelButton" type="button">⌖ Travel</button>
+<div id="stats">THREE r187<br>Preparing field…</div><button id="dayNightToggle" type="button">Switch to night</button><button id="fullscreenToggle" type="button" aria-label="Enter fullscreen">⛶ Fullscreen</button><div id="cross"></div><button id="orbLightToggle" type="button" aria-pressed="false">✦ Orb light: Off</button><button id="travelButton" type="button">⌖ Travel</button>
 <div id="travelPanel" aria-label="Choose travel destination"><strong>Choose destination</strong>
 <button class="travelChoice" data-destination="hub">Hearthstone · Central Hub</button>
 <button class="travelChoice" data-destination="silvaneth">Silvaneth · Green Kingdom</button>
@@ -61,6 +62,12 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFi
 document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab0a0);scene.fog=new THREE.FogExp2(0x9ab0a0,.00042);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,2600);camera.position.set(WORLD_SPAWN.x,1.6,WORLD_SPAWN.z);
+const orbLightGroup=new THREE.Group();camera.add(orbLightGroup);orbLightGroup.position.set(0,-.38,-.82);
+const orbLightMesh=new THREE.Mesh(new THREE.SphereGeometry(.105,16,12),new THREE.MeshBasicMaterial({color:0xffe6a6,toneMapped:false}));orbLightGroup.add(orbLightMesh);
+const orbGlow=new THREE.PointLight(0xffd98a,0,30,1.65);orbGlow.position.set(0,0,0);orbGlow.castShadow=false;orbLightGroup.add(orbGlow);
+const orbLightButton=document.getElementById('orbLightToggle');let orbLightOn=false;
+orbLightButton.addEventListener('click',()=>{orbLightOn=!orbLightOn;orbGlow.intensity=orbLightOn?22:0;orbLightMesh.visible=orbLightOn;orbLightButton.textContent=orbLightOn?'✦ Orb light: On':'✦ Orb light: Off';orbLightButton.setAttribute('aria-pressed',String(orbLightOn));});
+orbLightMesh.visible=false;
 const hemi=new THREE.HemisphereLight(0xdcebdc,0x35402a,1.25);scene.add(hemi);
 const sunLight=new THREE.DirectionalLight(0xffedcf,2.2);sunLight.castShadow=true;
 sunLight.shadow.mapSize.set(baseShadowSize,baseShadowSize);
