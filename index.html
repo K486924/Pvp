@@ -272,7 +272,7 @@ const farTerrainMaterial=terrainMaterial.clone();farTerrainMaterial.polygonOffse
 let farTerrainShader=null;
 farTerrainMaterial.onBeforeCompile=shader=>{
  terrainMaterial.onBeforeCompile(shader);
- shader.uniforms.uNearTerrainCenter={value:new THREE.Vector2(0,0)};
+ shader.uniforms.uNearTerrainCenter={value:new THREE.Vector2(camera.position.x,camera.position.z)};
  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nvarying vec2 vFarWorldXZ;');
  shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\\nvFarWorldXZ=(modelMatrix*vec4(transformed,1.0)).xz;');
  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\\nuniform vec2 uNearTerrainCenter;varying vec2 vFarWorldXZ;');
