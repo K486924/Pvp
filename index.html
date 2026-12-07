@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#18231a"><title>Pixelblade — Grass Field Demo</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18231a;font-family:system-ui,sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;left:14px;top:14px;z-index:2;color:#e8eee4;text-shadow:0 2px 8px #000b;pointer-events:none}#hud strong{display:block;font-size:13px;letter-spacing:.13em;text-transform:uppercase}#hud span{display:block;margin-top:5px;font-size:11px;color:#c2d0bd}
+#stats{position:fixed;right:14px;top:14px;z-index:2;color:#e8eee4;background:#111a14b8;border:1px solid #ffffff20;border-radius:9px;padding:8px 10px;font:11px/1.5 ui-monospace,monospace;pointer-events:none}
+#hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2;padding:8px 12px;border-radius:20px;background:#111a14b8;border:1px solid #ffffff20;color:#dce7d7;font-size:11px;white-space:nowrap;pointer-events:none}
+#cross{position:fixed;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#edf5dc;box-shadow:0 0 7px #000;transform:translate(-50%,-50%);pointer-events:none}
+#error{display:none;position:fixed;inset:0;z-index:5;background:#101710;color:#f1e9dc;padding:24px;white-space:pre-wrap;font:13px/1.5 monospace}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+</head><body>
+<div id="hud"><strong>Pixelblade / Grass Study</strong><span>9 test chunks · centre spawn</span></div>
+<div id="stats">THREE r187<br>Preparing field…</div><div id="cross"></div>
+<div id="hint">Drag to look · WASD / arrow keys to move</div><div id="error"></div>
+<script type="module">
+import * as THREE from 'three';
+const errorBox=document.getElementById('error');
+const showError=e=>{errorBox.style.display='block';errorBox.textContent='Grass demo could not start.\n\n'+(e?.stack||e?.message||String(e))};
+try{
+const SIZE=36,GRID=3,HALF=GRID*SIZE/2,BLADES=10500;
+const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<800;
+const renderer=new THREE.WebGLRenderer({antialias:!mobile,alpha:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.35:1.75));renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab0a0);scene.fog=new THREE.FogExp2(0x9ab0a0,.0125);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,180);camera.position.set(0,1.6,0);
+scene.add(new THREE.HemisphereLight(0xdcebdc,0x35402a,1.45));
+const sun=new THREE.DirectionalLight(0xfff0d5,2.1);sun.position.set(-28,42,18);scene.add(sun);
+let seed=918273;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+function terrainY(x,z){return Math.sin(x*.105+1.7)*.17+Math.cos(z*.13-.8)*.13+Math.sin((x+z)*.055)*.12}
+function makeGround(cx,cz){
+ const g=new THREE.PlaneGeometry(SIZE,SIZE,24,24);g.rotateX(-Math.PI/2);const p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i)+cx,z=p.getZ(i)+cz;p.setY(i,terrainY(x,z))}
+ g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x536c3b,roughness:1}));
+ const mesh=new THREE.Mesh(m.geometry,m.material);mesh.position.set(cx,0,cz);scene.add(mesh);
+}
+function bladeGeometry(){
+ const pos=[],uv=[],levels=[0,.34,.69,1],widths=[1,.73,.38,.015];
+ for(let plane=0;plane<2;plane++)for(let s=0;s<3;s++){
+  const y0=levels[s],y1=levels[s+1],w0=widths[s]*.052,w1=widths[s+1]*.052;
+  const a=plane===0?[-w0,y0,0]:[0,y0,-w0],b=plane===0?[w0,y0,0]:[0,y0,w0];
+  const c=plane===0?[w1,y1,0]:[0,y1,w1],d=plane===0?[-w1,y1,0]:[0,y1,-w1];
+  for(const v of [a,b,c,a,c,d]){pos.push(...v);uv.push(v[1],v[0]||v[2])}
+ }
+ const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));return g;
+}
+const baseBlade=bladeGeometry();
+const grassMaterial=new THREE.ShaderMaterial({
+ uniforms:{uTime:{value:0},uWind:{value:new THREE.Vector2(.82,.48)}},
+ vertexShader:String.raw\`
+ attribute vec3 iOffset;attribute vec2 iScale;attribute float iYaw;attribute float iPhase;attribute float iTint;
+ uniform float uTime;uniform vec2 uWind;varying float vHeight;varying float vTint;varying float vLight;
+ void main(){
+  vec3 p=position;p.xz*=iScale.x;p.y*=iScale.y;float h=clamp(position.y,0.0,1.0);
+  float gust=sin(uTime*1.25+iPhase+iOffset.x*.12+iOffset.z*.09)*.105+sin(uTime*.57+iPhase*1.7)*.045;
+  vec2 bend=uWind*gust*h*h;p.x+=bend.x;p.z+=bend.y;
+  float c=cos(iYaw),s=sin(iYaw);p.xz=mat2(c,-s,s,c)*p.xz;
+  vec3 world=iOffset+p;vHeight=h;vTint=iTint;vLight=.82+.18*sin(iYaw*2.0+iPhase);
+  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.0);
+ }\`,
+ fragmentShader:String.raw\`
+ varying float vHeight;varying float vTint;varying float vLight;
+ void main(){
+  vec3 root=vec3(.105,.205,.052),mid=vec3(.205,.365,.085),tip=vec3(.39,.53,.16);
+  vec3 col=mix(root,mid,smoothstep(0.0,.72,vHeight));col=mix(col,tip,smoothstep(.62,1.0,vHeight)*.52);
+  col*=mix(.72,1.28,vTint)*vLight;gl_FragColor=vec4(col,1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+ }\`,side:THREE.DoubleSide
+});
+const chunks=[];
+function buildChunk(gx,gz){
+ const cx=(gx-1)*SIZE,cz=(gz-1)*SIZE;makeGround(cx,cz);
+ const g=baseBlade.clone(),offsets=new Float32Array(BLADES*3),scales=new Float32Array(BLADES*2);
+ const yaws=new Float32Array(BLADES),phases=new Float32Array(BLADES),tints=new Float32Array(BLADES);
+ seed=918273+(gx+1)*92821+(gz+1)*63149;let made=0,tries=0;
+ while(made<BLADES&&tries<BLADES*3){
+  tries++;const x=cx+(rand()-.5)*SIZE,z=cz+(rand()-.5)*SIZE;
+  const density=.72+.28*(.5+.5*Math.sin(x*.19+Math.sin(z*.11)*2.2)*Math.cos(z*.17-x*.07));
+  if(rand()>density)continue;
+  const i=made++,y=terrainY(x,z);offsets.set([x,y-.015,z],i*3);
+  scales.set([.72+rand()*.78,.62+rand()*.9],i*2);yaws[i]=rand()*Math.PI*2;phases[i]=rand()*Math.PI*2;tints[i]=rand();
+ }
+ g.instanceCount=made;g.setAttribute('iOffset',new THREE.InstancedBufferAttribute(offsets,3));
+ g.setAttribute('iScale',new THREE.InstancedBufferAttribute(scales,2));g.setAttribute('iYaw',new THREE.InstancedBufferAttribute(yaws,1));
+ g.setAttribute('iPhase',new THREE.InstancedBufferAttribute(phases,1));g.setAttribute('iTint',new THREE.InstancedBufferAttribute(tints,1));
+ const grass=new THREE.Mesh(g,grassMaterial);grass.frustumCulled=false;scene.add(grass);chunks.push({gx,gz,grass,count:made});
+}
+for(let z=0;z<GRID;z++)for(let x=0;x<GRID;x++)buildChunk(x,z);
+const spawn=new THREE.Group();spawn.position.set(0,terrainY(0,0),0);scene.add(spawn);
+const ring=new THREE.Mesh(new THREE.RingGeometry(.38,.48,48),new THREE.MeshBasicMaterial({color:0xe4d59a,side:THREE.DoubleSide,transparent:true,opacity:.8}));
+ring.rotation.x=-Math.PI/2;ring.position.y=.025;spawn.add(ring);
+const pin=new THREE.Mesh(new THREE.ConeGeometry(.13,.42,8),new THREE.MeshStandardMaterial({color:0xd9c58b,roughness:.7}));pin.position.y=.32;spawn.add(pin);
+let yaw=0,pitch=-.08,dragging=false,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0042;pitch=THREE.MathUtils.clamp(pitch-dy*.0035,-.85,.55)});
+renderer.domElement.addEventListener('pointerup',()=>dragging=false);renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
+const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const clock=new THREE.Clock();let frames=0,stamp=performance.now();
+function animate(){
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);grassMaterial.uniforms.uTime.value=clock.elapsedTime;
+ const f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),speed=7.5*dt;
+ const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ camera.position.addScaledVector(dir,-f*speed);camera.position.addScaledVector(right,s*speed);
+ camera.position.x=THREE.MathUtils.clamp(camera.position.x,-HALF+1,HALF-1);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-HALF+1,HALF-1);
+ camera.position.y=1.58+terrainY(camera.position.x,camera.position.z);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+ renderer.render(scene,camera);frames++;const now=performance.now();
+ if(now-stamp>500){const fps=Math.round(frames*1000/(now-stamp));frames=0;stamp=now;document.getElementById('stats').innerHTML='THREE r187<br>9 chunks · '+chunks.reduce((n,c)=>n+c.count,0).toLocaleString()+' blades<br>'+fps+' FPS · '+(mobile?'mobile profile':'desktop profile')}
+}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.35:1.75))});
+document.getElementById('stats').innerHTML='THREE r187<br>9 chunks · '+(BLADES*9).toLocaleString()+' blades<br>Starting…';animate();
+}catch(e){showError(e)}
+</script></body></html>
