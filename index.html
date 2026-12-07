@@ -1464,12 +1464,13 @@ function buildChunk(cx,cz){
   }
 
   // Stable per-chunk tree placement: six settlements stay open, with woodland around their edges.
-  if(biome==='forest'||biome==='plains'||biome==='island'){
+  if(biome==='forest'||biome==='plains'||biome==='island'||biome==='ruins'){
     const towns=[{id:'central',x:0,z:0,r:58},...KINGDOMS];
     let nearest=null,nearestDist=Infinity;
     for(const town of towns){const d=Math.hypot(ox+CHUNK*.5-town.x,oz+CHUNK*.5-town.z);if(d<nearestDist){nearestDist=d;nearest=town;}}
-    let n=biome==='forest'?12+(rng()*7|0):biome==='plains'?2+(rng()*3|0):3+(rng()*3|0);
-    if(biome==='forest'&&nearest&&nearestDist>nearest.r*1.05&&nearestDist<nearest.r*2.15)n+=5+(rng()*5|0);
+    let n=biome==='forest'?12+(rng()*7|0):biome==='plains'?2+(rng()*3|0):biome==='island'?3+(rng()*3|0):0;
+    // Build a wooded belt around every settlement even when its surrounding biome is normally open or ruined.
+    if(biome!=='island'&&nearest&&nearestDist>nearest.r*1.05&&nearestDist<nearest.r*2.15)n=Math.max(n,11+(rng()*6|0));
     if(TOUCH)n=Math.floor(n*.62);
     for(let i=0;i<n;i++){
       let lx,lz;if(biome==='island'){const a=rng()*6.283,d=Math.sqrt(rng())*CHUNK*.32;lx=Math.cos(a)*d;lz=Math.sin(a)*d;}
