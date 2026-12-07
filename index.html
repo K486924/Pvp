@@ -47,6 +47,19 @@ function makeGround(cx,cz){
  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
  const mesh=new THREE.Mesh(g,mat);mesh.position.set(cx,0,cz);scene.add(mesh);
 }
+// Match the exact piecewise-planar surface rendered by each PlaneGeometry chunk.
+// Sampling getHeight() alone can put roots above or below the visible triangles.
+function getGroundSurfaceHeight(x,z){
+ const gx=THREE.MathUtils.clamp(Math.floor((x+HALF)/SIZE),0,GRID-1);
+ const gz=THREE.MathUtils.clamp(Math.floor((z+HALF)/SIZE),0,GRID-1);
+ const cx=(gx-1)*SIZE,cz=(gz-1)*SIZE,step=SIZE/48;
+ const u=THREE.MathUtils.clamp((x-cx+SIZE/2)/step,0,48);
+ const v=THREE.MathUtils.clamp((z-cz+SIZE/2)/step,0,48);
+ const ix=Math.min(47,Math.floor(u)),iz=Math.min(47,Math.floor(v)),tx=u-ix,tz=v-iz;
+ const x0=cx-SIZE/2+ix*step,z0=cz-SIZE/2+iz*step;
+ const a=getHeight(x0,z0),b=getHeight(x0,z0+step),c=getHeight(x0+step,z0+step),d=getHeight(x0+step,z0);
+ return tx+tz<=1?a*(1-tx-tz)+b*tz+d*tx:b*(1-tx)+c*(tx+tz-1)+d*(1-tz);
+}
 function bladeGeometry(){
  const pos=[],uv=[],levels=[0,.52,1],widths=[1,.48,.012];
  for(let plane=0;plane<2;plane++)for(let s=0;s<2;s++){
@@ -95,8 +108,8 @@ function buildChunk(gx,gz){
   // A close pair forms each tiny tuft; their roots separate just enough to avoid a flat card-like silhouette.
   for(let pair=0;pair<2&&made<BLADES;pair++){
    const i=made++,angle=rand()*Math.PI*2,radius=.018+rand()*.038;
-   const bx=rootX+Math.cos(angle)*radius,bz=rootZ+Math.sin(angle)*radius,y=getHeight(bx,bz);
-   offsets.set([bx,y-.018,bz],i*3);
+   const bx=rootX+Math.cos(angle)*radius,bz=rootZ+Math.sin(angle)*radius,y=getGroundSurfaceHeight(bx,bz);
+   offsets.set([bx,y+.001,bz],i*3);
    const hRoll=rand(),height=hRoll<.22?.28+rand()*.34:hRoll<.72?.62+rand()*.48:1.05+rand()*.62;
    const width=.78+rand()*.78;
    scales.set([width,height],i*2);yaws[i]=rand()*Math.PI*2;phases[i]=rand()*Math.PI*2;tints[i]=rand();
