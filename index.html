@@ -586,11 +586,92 @@ GRASS_MAT.onBeforeCompile=(shader)=>{
     .replace('#include <color_fragment>',`#include <color_fragment>
       diffuseColor.rgb*=vTint;`);
 };
+
+// Parse this simple, single-mesh GLB locally: no external loader or CDN,
+// so the replacement grass remains usable offline once cached.
+let GRASS_GLB_GEO=null, GRASS_GLB_MAT=null;
+function loadBladeGrassGLB(){
+  fetch('assets/nature/bladegrass.glb').then(r=>{
+    if(!r.ok) throw new Error('bladegrass.glb HTTP '+r.status);
+    return r.arrayBuffer();
+  }).then(buffer=>{
+    const view=new DataView(buffer);
+    if(view.getUint32(0,true)!==0x46546c67) throw new Error('Invalid bladegrass GLB');
+    let offset=12, json=null, bin=null;
+    while(offset<buffer.byteLength){
+      const length=view.getUint32(offset,true), type=view.getUint32(offset+4,true);
+      const chunk=buffer.slice(offset+8,offset+8+length);
+      if(type===0x4e4f534a) json=JSON.parse(new TextDecoder().decode(chunk));
+      else if(type===0x004e4942) bin=chunk;
+      offset+=8+length;
+    }
+    if(!json||!bin) throw new Error('Missing GLB data');
+    const primitive=json.meshes[0].primitives[0], geometry=new THREE.BufferGeometry();
+    function floatAttribute(accessorIndex,itemSize){
+      const a=json.accessors[accessorIndex], bv=json.bufferViews[a.bufferView];
+      const start=(bv.byteOffset||0)+(a.byteOffset||0);
+      return new Float32Array(bin.slice(start,start+a.count*itemSize*4));
+    }
+    geometry.setAttribute('position',new THREE.BufferAttribute(floatAttribute(primitive.attributes.POSITION,3),3));
+    geometry.setAttribute('normal',new THREE.BufferAttribute(floatAttribute(primitive.attributes.NORMAL,3),3));
+    geometry.setAttribute('color',new THREE.BufferAttribute(floatAttribute(primitive.attributes.COLOR_0,3),3));
+    const ia=json.accessors[primitive.indices], iv=json.bufferViews[ia.bufferView];
+    const indexStart=(iv.byteOffset||0)+(ia.byteOffset||0);
+    geometry.setIndex(new THREE.BufferAttribute(new Uint16Array(bin.slice(indexStart,indexStart+ia.count*2)),1));
+    geometry.computeBoundingSphere();
+    const material=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide,roughness:0.95,metalness:0});
+    material.onBeforeCompile=(shader)=>{
+      shader.uniforms.uTime=GRASS_TIME;
+      shader.vertexShader=shader.vertexShader
+        .replace('#include <common>',`#include <common>
+          uniform float uTime;
+          varying float vGrassWind;`)
+        .replace('#include <begin_vertex>',`#include <begin_vertex>
+          vec3 grassWorld=(modelMatrix*instanceMatrix*vec4(position,1.0)).xyz;
+          float grassBend=position.y*position.y;
+          float grassWind=sin(uTime*1.8+grassWorld.x*0.24+grassWorld.z*0.2)*0.22
+            +sin(uTime*1.1+grassWorld.x*0.51-grassWorld.z*0.31)*0.1;
+          transformed.x+=grassWind*grassBend;
+          transformed.z+=grassWind*grassBend*0.55;
+          vGrassWind=0.94+0.12*sin(grassWorld.x*2.7+grassWorld.z*3.1);`);
+      shader.fragmentShader=shader.fragmentShader
+        .replace('#include <common>',`#include <common>
+          varying float vGrassWind;`)
+        .replace('#include <color_fragment>',`#include <color_fragment>
+          diffuseColor.rgb*=vGrassWind;`);
+    };
+    GRASS_GLB_GEO=geometry; GRASS_GLB_MAT=material;
+    for(const ch of loadedChunks.values()) ch.group.traverse(o=>{
+      if(o.isInstancedMesh&&o.userData.grassFull){o.geometry=GRASS_GLB_GEO;o.material=GRASS_GLB_MAT;}
+    });
+    console.info('Pixel Blade: uploaded bladegrass GLB loaded');
+  }).catch(err=>console.warn('Pixel Blade: bladegrass GLB unavailable; using built-in grass.',err));
+}
+loadBladeGrassGLB();
+GRASS_MAT.onBeforeCompile=(shader)=>{
+  shader.uniforms.uTime=GRASS_TIME;
+  shader.vertexShader=shader.vertexShader
+    .replace('#include <common>',`#include <common>
+      uniform float uTime;
+      varying float vTint;`)
+    .replace('#include <begin_vertex>',`#include <begin_vertex>
+      vec3 gWorld=(modelMatrix*instanceMatrix*vec4(position,1.0)).xyz;
+      float bendAmt=position.y*position.y*0.25;
+      float wind=sin(uTime*2.0+gWorld.x*0.3+gWorld.z*0.25)*0.35+sin(uTime*1.3+gWorld.x*0.7)*0.15;
+      transformed.x+=wind*bendAmt;
+      transformed.z+=wind*bendAmt*0.6;
+      vTint=0.85+0.3*sin(gWorld.x*3.1+gWorld.z*2.7);`);
+  shader.fragmentShader=shader.fragmentShader
+    .replace('#include <common>',`#include <common>
+      varying float vTint;`)
+    .replace('#include <color_fragment>',`#include <color_fragment>
+      diffuseColor.rgb*=vTint;`);
+};
 function makeGrassChunk(rng,biome,ox,oz){
   if(biome==='water') return null;
   let count=biome==='forest'?650:biome==='plains'?900:biome==='ruins'?150:350;
   if(TOUCH) count=Math.floor(count*0.5);
-  const inst=new THREE.InstancedMesh(GRASS_GEO,GRASS_MAT,count);
+  const inst=new THREE.InstancedMesh(GRASS_GLB_GEO||GRASS_GEO,GRASS_GLB_MAT||GRASS_MAT,count);
   inst.userData.grassFull=count; inst.count=Math.max(1,Math.floor(count*GFX.grass));   // quality scales how many blades are drawn
   inst.castShadow=false; inst.receiveShadow=true; inst.frustumCulled=false; // r128 ignores instance bounds
   const dummy=new THREE.Object3D();
@@ -599,7 +680,7 @@ function makeGrassChunk(rng,biome,ox,oz){
     if(biome==='island'){ const a=rng()*6.283, d=Math.sqrt(rng())*CHUNK*0.36; x=Math.cos(a)*d; z=Math.sin(a)*d; }
     else { x=(rng()-0.5)*CHUNK; z=(rng()-0.5)*CHUNK; }
     dummy.position.set(x,0,z); dummy.rotation.y=rng()*Math.PI*2;
-    const sc=0.6+rng()*0.9; dummy.scale.set(sc,sc*(0.8+rng()*0.4),sc);
+    if(GRASS_GLB_GEO) dummy.scale.set(2.4+rng()*1.8,0.75+rng()*0.55,2.4+rng()*1.8);\n    else { const sc=0.6+rng()*0.9; dummy.scale.set(sc,sc*(0.8+rng()*0.4),sc); }
     if(ox!==undefined&&roadDist(ox+x,oz+z)<ROAD_W*.5+1) dummy.scale.set(0,0,0);   // no grass on the road
     dummy.updateMatrix(); inst.setMatrixAt(i,dummy.matrix);
   }
