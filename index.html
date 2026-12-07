@@ -415,8 +415,8 @@ function prepareTreeTemplate(gltf,name){
   const mats=Array.isArray(obj.material)?obj.material.map(m=>m.clone()):obj.material.clone(),materialList=Array.isArray(mats)?mats:[mats];
   for(const material of materialList){material.onBeforeCompile=shader=>{
    shader.uniforms.uTreeWindTime={value:0};shader.uniforms.uTreeWindStrength={value:1};shader.uniforms.uTreeWindDirection={value:new THREE.Vector2(.82,.48)};
-   shader.vertexShader='uniform float uTreeWindTime;uniform float uTreeWindStrength;uniform vec2 uTreeWindDirection;\\n'+shader.vertexShader;
-   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\nfloat treeH=clamp(transformed.y,0.0,1.0);\\nfloat treeGust=sin(uTreeWindTime*1.05+transformed.x*2.7+transformed.z*1.9)*.62+sin(uTreeWindTime*.53+transformed.x*1.3-transformed.z*2.1)*.38;\\ntransformed.xz+=uTreeWindDirection*(treeGust*.055*treeH*treeH*uTreeWindStrength);');
+   shader.vertexShader='uniform float uTreeWindTime;uniform float uTreeWindStrength;uniform vec2 uTreeWindDirection;\n'+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat treeH=clamp(transformed.y,0.0,1.0);\nfloat treeGust=sin(uTreeWindTime*1.05+transformed.x*2.7+transformed.z*1.9)*.62+sin(uTreeWindTime*.53+transformed.x*1.3-transformed.z*2.1)*.38;\ntransformed.xz+=uTreeWindDirection*(treeGust*.055*treeH*treeH*uTreeWindStrength);');
    material.userData.treeWindUniforms=shader.uniforms;
   };material.customProgramCacheKey=()=> 'pixelblade-tree-wind-v1';}
   parts.push({geometry,material:mats});
