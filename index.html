@@ -231,6 +231,67 @@ function sampleWorld(x,z){
  return out;
 }
 function getHeight(x,z){return sampleWorld(x,z).height}
+
+function buildStonhavenWalls(){
+ // Two defensive curtain walls: an enormous outer circuit and a smaller royal enclosure.
+ const cx=185*WORLD_SCALE,cz=140*WORLD_SCALE;
+ const stone=new THREE.MeshStandardMaterial({color:0x77766f,roughness:.94,metalness:0});
+ const towerStone=new THREE.MeshStandardMaterial({color:0x62625d,roughness:.96});
+ const merlonMat=new THREE.MeshStandardMaterial({color:0x85847b,roughness:.92});
+ const group=new THREE.Group();group.name='Stonhaven · Great Curtain Walls';
+ function circuit({halfX,halfZ,corner,height,thickness,towerSize,towerHeight,spacing,gates=[]}){
+  const pts=[[-halfX+corner,-halfZ],[halfX-corner,-halfZ],[halfX,-halfZ+corner],[halfX,halfZ-corner],[halfX-corner,halfZ],[-halfX+corner,halfZ],[-halfX,halfZ-corner],[-halfX,-halfZ+corner]];
+  const wallGeo=new THREE.BoxGeometry(1,1,1),towerGeo=new THREE.BoxGeometry(1,1,1),merlonGeo=new THREE.BoxGeometry(1,1,1);
+  const wallMatrices=[],towerMatrices=[],merlonMatrices=[];
+  const dummy=new THREE.Object3D();
+  let pathDistance=0;const towerMarks=[];
+  for(let i=0;i<pts.length;i++){
+   const a=pts[i],b=pts[(i+1)%pts.length],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz),angle=Math.atan2(dz,dx);
+   const steps=Math.ceil(len/48),step=len/steps;
+   for(let j=0;j<steps;j++){
+    const t=(j+.5)/steps,lx=a[0]+dx*t,lz=a[1]+dz*t;
+    const gate=gates.some(g=>Math.hypot(lx-g[0],lz-g[1])<g[2]);
+    if(gate)continue;
+    const wx=cx+lx,wz=cz+lz,base=sampleWorld(wx,wz).height;
+    dummy.position.set(wx,base+height*.5,wz);dummy.rotation.set(0,-angle,0);dummy.scale.set(step+2,height,thickness);dummy.updateMatrix();wallMatrices.push(dummy.matrix.clone());
+    const merlons=Math.max(1,Math.floor(step/30));
+    for(let m=0;m<merlons;m++){
+     const mt=(m+.5)/merlons,offset=(mt-.5)*step;
+     dummy.position.set(wx+Math.cos(angle)*offset,base+height+2.5,wz+Math.sin(angle)*offset);
+     dummy.rotation.set(0,-angle,0);dummy.scale.set(11,5,thickness+2);dummy.updateMatrix();merlonMatrices.push(dummy.matrix.clone());
+    }
+   }
+   for(let d=0;d<len;d+=spacing){
+    const t=d/len,lx=a[0]+dx*t,lz=a[1]+dz*t;
+    if(!gates.some(g=>Math.hypot(lx-g[0],lz-g[1])<g[2]+towerSize*.55))towerMarks.push([lx,lz]);
+   }
+   pathDistance+=len;
+  }
+  // Add corner towers independently, then regular interval towers along each curtain.
+  for(const [lx,lz] of towerMarks){
+   const wx=cx+lx,wz=cz+lz,base=sampleWorld(wx,wz).height;
+   dummy.position.set(wx,base+towerHeight*.5,wz);dummy.rotation.set(0,0,0);dummy.scale.set(towerSize,towerHeight,towerSize);dummy.updateMatrix();towerMatrices.push(dummy.matrix.clone());
+  }
+  // Ensure every chamfered corner receives a strong flanking tower.
+  for(const [lx,lz] of pts){
+   const wx=cx+lx,wz=cz+lz,base=sampleWorld(wx,wz).height;
+   dummy.position.set(wx,base+towerHeight*.5,wz);dummy.scale.set(towerSize*1.12,towerHeight+4,towerSize*1.12);dummy.updateMatrix();towerMatrices.push(dummy.matrix.clone());
+  }
+  const walls=new THREE.InstancedMesh(wallGeo,stone,wallMatrices.length);
+  wallMatrices.forEach((m,i)=>walls.setMatrixAt(i,m));walls.instanceMatrix.needsUpdate=true;walls.castShadow=true;walls.receiveShadow=true;group.add(walls);
+  const towers=new THREE.InstancedMesh(towerGeo,towerStone,towerMatrices.length);
+  towerMatrices.forEach((m,i)=>towers.setMatrixAt(i,m));towers.instanceMatrix.needsUpdate=true;towers.castShadow=true;towers.receiveShadow=true;group.add(towers);
+  const merlonsMesh=new THREE.InstancedMesh(merlonGeo,merlonMat,merlonMatrices.length);
+  merlonMatrices.forEach((m,i)=>merlonsMesh.setMatrixAt(i,m));merlonsMesh.instanceMatrix.needsUpdate=true;merlonsMesh.castShadow=true;group.add(merlonsMesh);
+ }
+ // Outer walls enclose the complete 2,800 × 2,500-unit city footprint.
+ circuit({halfX:1400,halfZ:1250,corner:145,height:29,thickness:34,towerSize:62,towerHeight:43,spacing:225,gates:[[-1400,0,105],[0,1250,105]]});
+ // Inner curtain protects the elevated royal and archive quarter.
+ circuit({halfX:590,halfZ:500,corner:85,height:22,thickness:28,towerSize:48,towerHeight:35,spacing:185,gates:[[-590,0,82],[0,500,82]]});
+ scene.add(group);
+ return group;
+}
+const stonhavenWalls=buildStonhavenWalls();
 function kingdomFootprintMetric(x,z,margin=0){
  let nearest=Infinity;
  for(const p of KINGDOM_FOOTPRINTS){
