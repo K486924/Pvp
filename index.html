@@ -13,7 +13,7 @@
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
 </head><body>
-<div id="hud"><strong>Pixelblade / Grass Study</strong><span>9 test chunks · centre spawn</span><span id="treeStatus">Centre tree: loading…</span></div>
+<div id="hud"><strong>Pixelblade / Grass Study</strong><span>16,000 × 16,000 world · streamed terrain & grass</span><span id="treeStatus">Centre tree: loading…</span></div>
 <div id="stats">THREE r187<br>Preparing field…</div><button id="dayNightToggle" type="button">Switch to night</button><button id="fullscreenToggle" type="button" aria-label="Enter fullscreen">⛶ Fullscreen</button><div id="cross"></div>
 <div id="hint">Drag to look · WASD / arrow keys to move</div><div id="error"></div>
 <script type="module">
@@ -23,7 +23,9 @@ import {DRACOLoader} from 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/j
 const errorBox=document.getElementById('error');
 const showError=e=>{errorBox.style.display='block';errorBox.textContent='Grass demo could not start.\n\n'+(e?.stack||e?.message||String(e))};
 try{
-const SIZE=60,GRID=3,HALF=GRID*SIZE/2;
+const WORLD_SIZE=16000,HALF=WORLD_SIZE/2,CHUNK_SIZE=100,CHUNK_SEGMENTS=32,FAR_SIZE=16400;
+const WORLD_SCALE=20,WORLD_SPAWN={x:0,z:520};
+const CITY_C=[[0,26],[-185,-155],[-190,148],[10,-176],[166,-118],[185,140]];
 const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<800;
 // Denser, paired micro-tufts: two blades share a tight root but keep independent height, width and direction.
 const BLADES=mobile?48600:81000; // increased blade instances per chunk, tuned for mobile
@@ -32,8 +34,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.35:1.75));renderer.
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 document.body.appendChild(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab0a0);scene.fog=new THREE.FogExp2(0x9ab0a0,.0125);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,180);camera.position.set(0,1.6,12);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab0a0);scene.fog=new THREE.FogExp2(0x9ab0a0,.00042);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,2600);camera.position.set(WORLD_SPAWN.x,1.6,WORLD_SPAWN.z);
 const hemi=new THREE.HemisphereLight(0xdcebdc,0x35402a,1.25);scene.add(hemi);
 const sunLight=new THREE.DirectionalLight(0xffedcf,2.2);sunLight.castShadow=true;
 sunLight.shadow.mapSize.set(mobile?1024:1536,mobile?1024:1536);
@@ -89,29 +91,112 @@ function getGrassProfile(x,z){
  const edgeHeight=.30+.70*THREE.MathUtils.smoothstep(baseCoverage,.06,.82)*(.48+.52*patch);
  return {density,heightScale:edgeHeight};
 }
-function getHeight(x,z){const land=fbm(x*.01,z*.01)*8;const mountainMask=Math.max(0,fbm(x*.004+50,z*.004+50)-.5)*2;let h=land+mountainMask*mountainMask*120;for(const f of flatZones){const d=Math.hypot(x-f.x,z-f.z);if(d<f.radius+f.blend){const t=smooth01(Math.min(1,Math.max(0,(d-f.radius)/f.blend)));h=f.height+(h-f.height)*t}}return h}
-function makeGround(cx,cz){
- const g=new THREE.PlaneGeometry(SIZE,SIZE,48,48);g.rotateX(-Math.PI/2);const p=g.attributes.position;
- const colors=[],low=new THREE.Color(0x526c39),mid=new THREE.Color(0x77734b),high=new THREE.Color(0x777b76);
- for(let i=0;i<p.count;i++){const x=p.getX(i)+cx,z=p.getZ(i)+cz,y=getHeight(x,z);p.setY(i,y);const t=THREE.MathUtils.clamp(y/48,0,1);const col=low.clone().lerp(mid,THREE.MathUtils.smoothstep(t,0,.55)).lerp(high,THREE.MathUtils.smoothstep(t,.55,1));colors.push(col.r,col.g,col.b)}
- g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.computeVertexNormals();
- const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
- const mesh=new THREE.Mesh(g,mat);mesh.receiveShadow=true;mesh.position.set(cx,0,cz);scene.add(mesh);
+function smoothstep(a,b,x){const t=THREE.MathUtils.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
+const ROAD_SEGMENTS=[
+ [0,28,-56,-16],[-56,-16,-120,-82],[-120,-82,-185,-155],
+ [0,28,-62,68],[-62,68,-128,114],[-128,114,-190,148],
+ [0,28,-12,-54],[-12,-54,14,-124],[14,-124,10,-176],
+ [0,28,66,-18],[66,-18,128,-78],[128,-78,185,-140],
+ [0,28,68,70],[68,70,130,118],[130,118,185,140],
+ [-128,114,-24,138],[-24,138,105,132],[105,132,185,140]
+];
+function distToSegment(x,z,x0,z0,x1,z1){
+ const dx=x1-x0,dz=z1-z0,den=dx*dx+dz*dz;
+ const t=den?THREE.MathUtils.clamp(((x-x0)*dx+(z-z0)*dz)/den,0,1):0;
+ return Math.hypot(x-(x0+dx*t),z-(z0+dz*t));
 }
-// Match the exact piecewise-planar surface rendered by each PlaneGeometry chunk.
-// Sampling getHeight() alone can put roots above or below the visible triangles.
-function getGroundSurfaceHeight(x,z){
- const gx=THREE.MathUtils.clamp(Math.floor((x+HALF)/SIZE),0,GRID-1);
- const gz=THREE.MathUtils.clamp(Math.floor((z+HALF)/SIZE),0,GRID-1);
- const cx=(gx-1)*SIZE,cz=(gz-1)*SIZE,step=SIZE/48;
- const u=THREE.MathUtils.clamp((x-cx+SIZE/2)/step,0,48);
- const v=THREE.MathUtils.clamp((z-cz+SIZE/2)/step,0,48);
- const ix=Math.min(47,Math.floor(u)),iz=Math.min(47,Math.floor(v)),tx=u-ix,tz=v-iz;
- const x0=cx-SIZE/2+ix*step,z0=cz-SIZE/2+iz*step;
- const a=getHeight(x0,z0),b=getHeight(x0,z0+step),c=getHeight(x0+step,z0+step),d=getHeight(x0+step,z0);
- return tx+tz<=1?a*(1-tx-tz)+b*tz+d*tx:b*(1-tx)+c*(tx+tz-1)+d*(1-tz);
+function getRoadDistance(x,z){
+ let minD=Infinity;
+ for(const seg of ROAD_SEGMENTS){
+  const wobble=Math.sin(x*.052+z*.045)*3;
+  minD=Math.min(minD,distToSegment(x+wobble,z-wobble,seg[0],seg[1],seg[2],seg[3]));
+ }
+ return minD;
 }
-function bladeGeometry(){
+function sampleBase(x,z){
+ const angle=Math.atan2(z,x);
+ const coastWarp=Math.sin(angle*3+.5)*22+Math.cos(angle*5-1.1)*15+(fbm(x*.01+3.1,z*.01+7.4,3)-.5)*42;
+ const normDist=Math.hypot(x/1.16,z/.96),shoreDist=262+coastWarp-normDist;
+ const swIsle=44-Math.hypot(x+280,z-220),nwIsle=36-Math.hypot(x+292,z+190),seIsle=34-Math.hypot(x-280,z+190);
+ const landSignal=Math.max(shoreDist,swIsle,nwIsle,seIsle);
+ const wSilvaneth=smoothstep(185,42,Math.hypot(x+180,z+150));
+ const wDunewake=smoothstep(190,44,Math.hypot(x+190,z-144));
+ const wIronhall=smoothstep(172,36,Math.hypot(x-10,z+198));
+ const wMyrrhwood=smoothstep(188,42,Math.hypot(x-185,z+135));
+ const wStonhaven=smoothstep(172,42,Math.hypot(x-185,z-138));
+ const riverCurveX=92+Math.sin(z*.022)*22,riverDist=Math.abs(x-riverCurveX);
+ const isRiver=(z>-110&&z<245)?smoothstep(12,3,riverDist):0;
+ const lake1Dist=Math.hypot((x+165)*.85,(z+114)*1.3),lake2Dist=Math.hypot((x+215)*1.1,(z+128)*.9);
+ const isLake=Math.max(smoothstep(30,17,lake1Dist),smoothstep(22,12,lake2Dist));
+ let h=-6;
+ if(landSignal>-28){
+  const coastRise=smoothstep(-22,22,landSignal),detail=fbm(x*.015+11.2,z*.015+4.8,4);
+  h=-5.5+coastRise*(8+detail*7.5);
+  h+=wSilvaneth*(6.2+smoothstep(.42,.78,detail)*7.8);
+  const duneWave=Math.abs(Math.sin(x*.052+z*.036+fbm(x*.016,z*.016,2)*2.8));
+  h+=wDunewake*(3+Math.pow(duneWave,1.35)*6.8);
+  const distVolcano=Math.hypot(x-10,z+208),volcanoCone=Math.max(0,1-distVolcano/112);
+  const ridgeNoise=Math.abs(fbm(x*.028,z*.028,3)-.5)*2;
+  let volcanoH=Math.pow(volcanoCone,1.4)*44+wIronhall*ridgeNoise*13;
+  if(distVolcano<22)volcanoH-=(22-distVolcano)*1.2;
+  h+=volcanoH;
+  h+=wMyrrhwood*(5.4+fbm(x*.022,z*.022,3)*7.2);
+  h+=wStonhaven*(6.5*coastRise);
+  const harborDist=Math.hypot(x-206,z-172);
+  if(harborDist<34)h-=smoothstep(34,12,harborDist)*7.8;
+  const pads=[[0,26,42,18,5.2],[-185,-155,48,20,11.4],[-190,148,52,22,6.2],[10,-176,40,18,17.5],[166,-118,32,15,8.5],[185,140,48,22,8.2]];
+  for(const p of pads){
+   const wPad=smoothstep(p[2],p[3],Math.hypot(x-p[0],z-p[1]));
+   if(wPad>.001)h=h*(1-wPad*.85)+p[4]*(wPad*.85);
+  }
+  h-=isRiver*9.5*coastRise;h-=isLake*9.8;
+ }
+ const roadDist=getRoadDistance(x,z);
+ const isRoad=(h>.4&&isRiver<.35&&isLake<.35)?smoothstep(4.2,1.5,roadDist):0;
+ if(isRoad>0)h*=1-isRoad*.16;
+ return {height:h,landSignal,wSilvaneth,wDunewake,wIronhall,wMyrrhwood,wStonhaven,isRiver,isLake,isRoad};
+}
+function nearestCity(x,z,k=WORLD_SCALE){
+ let bi=0,bd=Infinity;
+ for(let i=0;i<CITY_C.length;i++){
+  const dx=x-CITY_C[i][0]*k,dz=z-CITY_C[i][1]*k,d=dx*dx+dz*dz;
+  if(d<bd){bd=d;bi=i}
+ }
+ return [bi,Math.sqrt(bd)];
+}
+const WORLD_FIELDS=['landSignal','wSilvaneth','wDunewake','wIronhall','wMyrrhwood','wStonhaven','isRiver','isLake'];
+function sampleWorld(x,z){
+ const [ci,d]=nearestCity(x,z),C=CITY_C[ci];
+ const local=sampleBase(x-(WORLD_SCALE-1)*C[0],z-(WORLD_SCALE-1)*C[1]);
+ const blend=smoothstep(260,460,d);
+ if(blend<=.0005)return local;
+ const broad=sampleBase(x/WORLD_SCALE,z/WORLD_SCALE);
+ let h=broad.height;
+ if(h>0){
+  const up=smoothstep(1,8,h);
+  h=h*2.6+(fbm(x*.0011+5.3,z*.0011+1.7,4)-.5)*70*up+(fbm(x*.006+9.1,z*.006+3.3,3)-.5)*16*up;
+ }
+ const out={height:local.height+(h-local.height)*blend};
+ for(const key of WORLD_FIELDS)out[key]=local[key]+(broad[key]-local[key])*blend;
+ const roadDistance=getRoadDistance(x/WORLD_SCALE,z/WORLD_SCALE)*WORLD_SCALE;
+ const broadRoad=(h>.4&&broad.isRiver<.35&&broad.isLake<.35)?smoothstep(16,6,roadDistance):0;
+ out.isRoad=local.isRoad+(broadRoad-local.isRoad)*blend;
+ return out;
+}
+function getHeight(x,z){return sampleWorld(x,z).height}
+function getGrassProfile(x,z){
+ const terrain=sampleWorld(x,z);
+ if(terrain.height<.65||terrain.isRiver>.18||terrain.isLake>.18)return {density:0,heightScale:.3};
+ const [,cityDistance]=nearestCity(x,z);
+ const townClear=smoothstep(78,185,cityDistance);
+ const roadClear=1-smoothstep(.08,.72,terrain.isRoad);
+ const patchNoise=fbm(x*.004+41,z*.004-29,3),patch=smoothstep(.30,.64,patchNoise);
+ const clearingNoise=fbm(x*.009-23,z*.009+17,3),clearing=1-.42*smoothstep(.67,.84,clearingNoise);
+ const density=townClear*roadClear*(.28+.72*patch)*clearing;
+ return {density,heightScale:.32+.68*smoothstep(.04,.78,density)};
+}
+function getGroundSurfaceHeight(x,z){return getHeight(x,z)}
+function bladeGeometry(){function bladeGeometry(){
  const pos=[],uv=[],levels=[0,.52,1],widths=[1,.48,.012];
  for(let plane=0;plane<2;plane++)for(let s=0;s<2;s++){
   const y0=levels[s],y1=levels[s+1],w0=widths[s]*.072,w1=widths[s+1]*.072;
@@ -161,6 +246,71 @@ const grassMaterial=new THREE.ShaderMaterial({
   #include <colorspace_fragment>
  }`,side:THREE.DoubleSide
 });
+// 16k world: a coarse far mesh plus nearby detailed terrain and streamed grass.
+const terrainMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
+const farTerrainMaterial=terrainMaterial.clone();farTerrainMaterial.polygonOffset=true;farTerrainMaterial.polygonOffsetFactor=2;farTerrainMaterial.polygonOffsetUnits=2;
+function buildTerrainPatch(cx,cz,size,segments,material){
+ const geometry=new THREE.PlaneGeometry(size,size,segments,segments);geometry.rotateX(-Math.PI/2);
+ const positions=geometry.attributes.position,colors=new Float32Array(positions.count*3);
+ const low=new THREE.Color(0x526c39),mid=new THREE.Color(0x77734b),high=new THREE.Color(0x777b76),water=new THREE.Color(0x17384d),color=new THREE.Color();
+ for(let i=0;i<positions.count;i++){
+  const x=positions.getX(i)+cx,z=positions.getZ(i)+cz,sample=sampleWorld(x,z),y=sample.height;
+  positions.setY(i,y);
+  if(y<.25)color.copy(water).lerp(low,THREE.MathUtils.smoothstep(y,-.4,.25));
+  else {const t=THREE.MathUtils.clamp(y/48,0,1);color.copy(low).lerp(mid,THREE.MathUtils.smoothstep(t,0,.55)).lerp(high,THREE.MathUtils.smoothstep(t,.55,1))}
+  colors[i*3]=color.r;colors[i*3+1]=color.g;colors[i*3+2]=color.b;
+ }
+ geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));geometry.computeVertexNormals();geometry.computeBoundingSphere();
+ const mesh=new THREE.Mesh(geometry,material);mesh.position.set(cx,0,cz);mesh.receiveShadow=true;return mesh;
+}
+const farTerrain=buildTerrainPatch(0,0,FAR_SIZE,256,farTerrainMaterial);farTerrain.position.y=-.8;scene.add(farTerrain);
+const oceanGeometry=new THREE.PlaneGeometry(FAR_SIZE,FAR_SIZE,1,1);oceanGeometry.rotateX(-Math.PI/2);
+const ocean=new THREE.Mesh(oceanGeometry,new THREE.MeshStandardMaterial({color:0x24485c,roughness:.48,metalness:.08}));
+ocean.position.y=-.02;ocean.receiveShadow=true;scene.add(ocean);
+const chunks=new Map();
+function buildChunk(ix,iz){
+ const cx=(ix+.5)*CHUNK_SIZE,cz=(iz+.5)*CHUNK_SIZE;
+ const terrain=buildTerrainPatch(cx,cz,CHUNK_SIZE,CHUNK_SEGMENTS,terrainMaterial);scene.add(terrain);
+ const geometry=baseBlade.clone(),offsets=new Float32Array(BLADES*3),scales=new Float32Array(BLADES*2);
+ const yaws=new Float32Array(BLADES),phases=new Float32Array(BLADES),tints=new Float32Array(BLADES);
+ seed=918273+(ix+1000)*92821+(iz+1000)*63149;
+ let made=0;const attempts=Math.ceil(BLADES/2);
+ for(let attempt=0;attempt<attempts;attempt++){
+  const x=cx+(rand()-.5)*CHUNK_SIZE,z=cz+(rand()-.5)*CHUNK_SIZE,profile=getGrassProfile(x,z);
+  if(rand()>profile.density)continue;
+  for(let pair=0;pair<2&&made<BLADES;pair++){
+   const i=made++,angle=rand()*Math.PI*2,radius=.018+rand()*.038;
+   const bx=x+Math.cos(angle)*radius,bz=z+Math.sin(angle)*radius,y=getGroundSurfaceHeight(bx,bz);
+   offsets.set([bx,y+.012,bz],i*3);
+   const hRoll=rand(),height=(hRoll<.22?.28+rand()*.34:hRoll<.72?.62+rand()*.48:1.05+rand()*.62)*profile.heightScale;
+   scales.set([.78+rand()*.78,height],i*2);yaws[i]=rand()*Math.PI*2;phases[i]=rand()*Math.PI*2;tints[i]=rand();
+  }
+ }
+ geometry.instanceCount=made;geometry.setAttribute('iOffset',new THREE.InstancedBufferAttribute(offsets,3));
+ geometry.setAttribute('iScale',new THREE.InstancedBufferAttribute(scales,2));geometry.setAttribute('iYaw',new THREE.InstancedBufferAttribute(yaws,1));
+ geometry.setAttribute('iPhase',new THREE.InstancedBufferAttribute(phases,1));geometry.setAttribute('iTint',new THREE.InstancedBufferAttribute(tints,1));
+ const grass=new THREE.Mesh(geometry,grassMaterial);grass.frustumCulled=false;scene.add(grass);
+ chunks.set(ix+','+iz,{terrain,grass,count:made});
+}
+function updateChunks(budget=2){
+ const cx=Math.floor(camera.position.x/CHUNK_SIZE),cz=Math.floor(camera.position.z/CHUNK_SIZE);
+ chunks.forEach((chunk,key)=>{
+  const [ix,iz]=key.split(',').map(Number);
+  if(Math.abs(ix-cx)>2||Math.abs(iz-cz)>2){
+   scene.remove(chunk.terrain,chunk.grass);chunk.terrain.geometry.dispose();chunk.grass.geometry.dispose();chunks.delete(key);
+  }
+ });
+ const pending=[];
+ for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
+  const ix=cx+dx,iz=cz+dz;
+  if(Math.abs((ix+.5)*CHUNK_SIZE)>HALF||Math.abs((iz+.5)*CHUNK_SIZE)>HALF)continue;
+  const key=ix+','+iz;if(!chunks.has(key))pending.push({ix,iz,d:dx*dx+dz*dz});
+ }
+ pending.sort((a,b)=>a.d-b.d);
+ for(let i=0;i<Math.min(budget,pending.length);i++)buildChunk(pending[i].ix,pending[i].iz);
+}
+updateChunks(1);
+
 // Lightweight procedural sky, drifting cloud cover, stars and silent rain.
 const skyDay=new THREE.Color(0x8eafc1),skyDusk=new THREE.Color(0xd18c70),skyNight=new THREE.Color(0x071225),skyNow=new THREE.Color();
 const fogDay=new THREE.Color(0x9ab0a0),fogNight=new THREE.Color(0x101a2a),fogNow=new THREE.Color();
@@ -262,36 +412,6 @@ function updateWorldAtmosphere(elapsed,dt){
  rain.visible=weatherMode===3;const p=rainGeo.attributes.position.array;
  if(rain.visible){for(let i=0;i<rainCount;i++){let x=p[i*6],y=p[i*6+1],z=p[i*6+2];if(!Number.isFinite(y)||y===0||y<camera.position.y-4||Math.hypot(x-camera.position.x,z-camera.position.z)>42){x=camera.position.x+(rand()-.5)*70;y=camera.position.y+8+rand()*24;z=camera.position.z+(rand()-.5)*70}y-=dt*(23+windStrength*3);x+=dt*windStrength*1.8;p[i*6]=x;p[i*6+1]=y;p[i*6+2]=z;p[i*6+3]=x-.10*windStrength;p[i*6+4]=y+1.15;p[i*6+5]=z}rainGeo.attributes.position.needsUpdate=true;rainGeo.computeBoundingSphere()}
 }
-const chunks=[];
-function buildChunk(gx,gz){
- const cx=(gx-1)*SIZE,cz=(gz-1)*SIZE;makeGround(cx,cz);
- const g=baseBlade.clone(),offsets=new Float32Array(BLADES*3),scales=new Float32Array(BLADES*2);
- const yaws=new Float32Array(BLADES),phases=new Float32Array(BLADES),tints=new Float32Array(BLADES);
- seed=918273+(gx+1)*92821+(gz+1)*63149;let made=0;
- const clusterAttempts=Math.ceil(BLADES/2);
- for(let attempt=0;attempt<clusterAttempts;attempt++){
-  const x=cx+(rand()-.5)*SIZE,z=cz+(rand()-.5)*SIZE;
-  // Fixed candidate budget means paths and settlements genuinely lose blades instead of
-  // forcing the rejected instances to pile up elsewhere in the same chunk.
-  const profile=getGrassProfile(x,z);
-  if(rand()>profile.density)continue;
-  const rootX=x,rootZ=z;
-  // Two close, independently shaped blades form each micro-tuft.
-  for(let pair=0;pair<2&&made<BLADES;pair++){
-   const i=made++,angle=rand()*Math.PI*2,radius=.018+rand()*.038;
-   const bx=rootX+Math.cos(angle)*radius,bz=rootZ+Math.sin(angle)*radius,y=getGroundSurfaceHeight(bx,bz);
-   offsets.set([bx,y+.001,bz],i*3);
-   const hRoll=rand(),height=(hRoll<.22?.28+rand()*.34:hRoll<.72?.62+rand()*.48:1.05+rand()*.62)*profile.heightScale;
-   const width=.78+rand()*.78;
-   scales.set([width,height],i*2);yaws[i]=rand()*Math.PI*2;phases[i]=rand()*Math.PI*2;tints[i]=rand();
-  }
- }
- g.instanceCount=made;g.setAttribute('iOffset',new THREE.InstancedBufferAttribute(offsets,3));
- g.setAttribute('iScale',new THREE.InstancedBufferAttribute(scales,2));g.setAttribute('iYaw',new THREE.InstancedBufferAttribute(yaws,1));
- g.setAttribute('iPhase',new THREE.InstancedBufferAttribute(phases,1));g.setAttribute('iTint',new THREE.InstancedBufferAttribute(tints,1));
- const grass=new THREE.Mesh(g,grassMaterial);grass.frustumCulled=false;scene.add(grass);chunks.push({gx,gz,grass,count:made});
-}
-for(let z=0;z<GRID;z++)for(let x=0;x<GRID;x++)buildChunk(x,z);
 // Centre test tree using Tree+1 with Draco decoding enabled.
 const treeStatus=document.getElementById('treeStatus');
 const dracoLoader=new DRACOLoader();
@@ -313,7 +433,7 @@ treeLoader.load('assets/nature/Tree%2B1.opt.glb',gltf=>{
   tree.traverse(obj=>{if(obj.isMesh){meshCount++;obj.castShadow=true;obj.receiveShadow=true}});
   if(!meshCount)throw new Error('Tree+1 loaded but contains no meshes');
   const treeAnchor=new THREE.Group();
-  treeAnchor.position.set(0,getGroundSurfaceHeight(0,0),0);
+  treeAnchor.position.set(WORLD_SPAWN.x,getGroundSurfaceHeight(WORLD_SPAWN.x,WORLD_SPAWN.z),WORLD_SPAWN.z);
   treeAnchor.add(tree);scene.add(treeAnchor);
   treeStatus.textContent='Centre tree: loaded · '+meshCount+' meshes · 12m';
  }catch(error){
@@ -326,7 +446,7 @@ treeLoader.load('assets/nature/Tree%2B1.opt.glb',gltf=>{
  console.error('Centre Tree+1 failed to load/decode:',error);
  treeStatus.textContent='Centre tree: LOAD/DRACO FAILED · '+(error?.message||'check network / decoder');
 });
-const spawn=new THREE.Group();spawn.position.set(0,getHeight(0,0),0);scene.add(spawn);
+const spawn=new THREE.Group();spawn.position.set(WORLD_SPAWN.x,getHeight(WORLD_SPAWN.x,WORLD_SPAWN.z),WORLD_SPAWN.z);scene.add(spawn);
 const ring=new THREE.Mesh(new THREE.RingGeometry(.38,.48,48),new THREE.MeshBasicMaterial({color:0xe4d59a,side:THREE.DoubleSide,transparent:true,opacity:.8}));
 ring.rotation.x=-Math.PI/2;ring.position.y=.025;spawn.add(ring);
 const pin=new THREE.Mesh(new THREE.ConeGeometry(.13,.42,8),new THREE.MeshStandardMaterial({color:0xd9c58b,roughness:.7}));pin.position.y=.32;spawn.add(pin);
@@ -346,11 +466,11 @@ function animate(){
  const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  camera.position.addScaledVector(dir,-f*speed);camera.position.addScaledVector(right,s*speed);
  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-HALF+1,HALF-1);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-HALF+1,HALF-1);
- camera.position.y=1.58+getHeight(camera.position.x,camera.position.z);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+ updateChunks(2);camera.position.y=1.58+Math.max(0,getHeight(camera.position.x,camera.position.z));camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
  renderer.render(scene,camera);frames++;const now=performance.now();
- if(now-stamp>500){const fps=Math.round(frames*1000/(now-stamp));frames=0;stamp=now;document.getElementById('stats').innerHTML='THREE r187<br>9 chunks · '+chunks.reduce((n,c)=>n+c.count,0).toLocaleString()+' blades<br>'+fps+' FPS · '+(mobile?'mobile profile':'desktop profile')}
+ if(now-stamp>500){const fps=Math.round(frames*1000/(now-stamp));frames=0;stamp=now;document.getElementById('stats').innerHTML='THREE r187<br>'+chunks.size+' streamed chunks · '+Array.from(chunks.values()).reduce((n,c)=>n+c.count,0).toLocaleString()+' blades<br>'+fps+' FPS · '+(mobile?'mobile profile':'desktop profile')}
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.35:1.75))});
-document.getElementById('stats').innerHTML='THREE r187<br>9 chunks · '+(BLADES*9).toLocaleString()+' blades<br>Starting…';animate();
+document.getElementById('stats').innerHTML='THREE r187<br>16k world · loading nearby grass…<br>'+(mobile?'mobile profile':'desktop profile');animate();
 }catch(e){showError(e)}
 </script></body></html>
