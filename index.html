@@ -282,6 +282,20 @@ function buildChunk(ix,iz){
  const terrain=buildTerrainPatch(cx,cz,CHUNK_SIZE,CHUNK_SEGMENTS,terrainMaterial);scene.add(terrain);
  const MASK_RES=16,maskStep=CHUNK_SIZE/MASK_RES,profileGrid=new Array(MASK_RES*MASK_RES);
  for(let mz=0;mz<MASK_RES;mz++)for(let mx=0;mx<MASK_RES;mx++)profileGrid[mz*MASK_RES+mx]=getGrassProfile(cx-CHUNK_SIZE/2+(mx+.5)*maskStep,cz-CHUNK_SIZE/2+(mz+.5)*maskStep);
+ // Keep a small bare-soil ring around every deterministic tree root, including adjacent chunks.
+ const TREE_CLEAR_RADIUS=3.4,TREE_CLEAR_RADIUS2=TREE_CLEAR_RADIUS*TREE_CLEAR_RADIUS,TREE_BUCKET_SIZE=8,treeBuckets=new Map();
+ for(let tz=iz-1;tz<=iz+1;tz++)for(let tx=ix-1;tx<=ix+1;tx++)for(const list of collectTreePlacements(tx,tz))for(const tree of list){
+  const bx=Math.floor(tree.x/TREE_BUCKET_SIZE),bz=Math.floor(tree.z/TREE_BUCKET_SIZE),key=bx+','+bz;
+  if(!treeBuckets.has(key))treeBuckets.set(key,[]);treeBuckets.get(key).push(tree);
+ }
+ const nearTreeRoot=(x,z)=>{
+  const bx=Math.floor(x/TREE_BUCKET_SIZE),bz=Math.floor(z/TREE_BUCKET_SIZE);
+  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
+   const roots=treeBuckets.get((bx+dx)+','+(bz+dz));if(!roots)continue;
+   for(const root of roots){const rx=x-root.x,rz=z-root.z;if(rx*rx+rz*rz<TREE_CLEAR_RADIUS2)return true}
+  }
+  return false;
+ };
  const geometry=baseBlade.clone(),offsets=new Float32Array(BLADES*3),scales=new Float32Array(BLADES*2);
  const yaws=new Float32Array(BLADES),phases=new Float32Array(BLADES),tints=new Float32Array(BLADES);
  seed=918273+(ix+1000)*92821+(iz+1000)*63149;
@@ -291,8 +305,9 @@ function buildChunk(ix,iz){
   const mx=THREE.MathUtils.clamp(Math.floor((x-(cx-CHUNK_SIZE/2))/maskStep),0,MASK_RES-1),mz=THREE.MathUtils.clamp(Math.floor((z-(cz-CHUNK_SIZE/2))/maskStep),0,MASK_RES-1),profile=profileGrid[mz*MASK_RES+mx];
   if(rand()>profile.density)continue;
   for(let pair=0;pair<2&&made<BLADES;pair++){
-   const i=made++,angle=rand()*Math.PI*2,radius=.018+rand()*.038;
-   const bx=x+Math.cos(angle)*radius,bz=z+Math.sin(angle)*radius,y=sampleChunkHeight(bx,bz,cx,cz,CHUNK_SIZE,CHUNK_SEGMENTS,terrain.userData.heightGrid);
+   const angle=rand()*Math.PI*2,radius=.018+rand()*.038,bx=x+Math.cos(angle)*radius,bz=z+Math.sin(angle)*radius;
+   if(nearTreeRoot(bx,bz))continue;
+   const i=made++,y=sampleChunkHeight(bx,bz,cx,cz,CHUNK_SIZE,CHUNK_SEGMENTS,terrain.userData.heightGrid);
    offsets.set([bx,y+.012,bz],i*3);
    const hRoll=rand(),height=(hRoll<.22?.28+rand()*.34:hRoll<.72?.62+rand()*.48:1.05+rand()*.62)*profile.heightScale;
    scales.set([.78+rand()*.78,height],i*2);yaws[i]=rand()*Math.PI*2;phases[i]=rand()*Math.PI*2;tints[i]=rand();
@@ -454,7 +469,7 @@ function prepareTreeTemplate(gltf,name){
  if(!parts.length)throw new Error(name+' contains no renderable meshes');return {name,parts};
 }
 function treeHash(ix,iz,n){return hash(ix*71.31+n*17.17,iz*93.17-n*11.73)}
-function makeTreeChunk(ix,iz){
+function collectTreePlacements(ix,iz){
  const minX=ix*CHUNK_SIZE,minZ=iz*CHUNK_SIZE,entries=[[],[]],attempts=76;
  for(let n=0;n<attempts;n++){
   const x=minX+treeHash(ix,iz,n*3+1)*CHUNK_SIZE,z=minZ+treeHash(ix,iz,n*3+2)*CHUNK_SIZE,field=sampleWorld(x,z);
@@ -466,10 +481,36 @@ function makeTreeChunk(ix,iz){
   const scale=(type===1?8.5:9.5)+treeHash(ix,iz,n*3+5)*(type===1?5.5:7);
   entries[type].push({x,z,y:field.height,yaw:treeHash(ix,iz,n*3+6)*Math.PI*2,scale});
  }
+ return entries;
+}
+function makeTreeChunk(ix,iz){
+ const entries=collectTreePlacements(ix,iz),minX=ix*CHUNK_SIZE,minZ=iz*CHUNK_SIZE;
+ // Match the triangulated terrain surface instead of using only the continuous height sampler.
+ const terrainChunk=chunks.get(ix+','+iz);
+ let heightGrid=terrainChunk?.terrain.userData.heightGrid;
+ if(!heightGrid){
+  heightGrid=new Float32Array((CHUNK_SEGMENTS+1)*(CHUNK_SEGMENTS+1));
+  for(let gz=0;gz<=CHUNK_SEGMENTS;gz++)for(let gx=0;gx<=CHUNK_SEGMENTS;gx++){
+   const x=minX+gx/CHUNK_SEGMENTS*CHUNK_SIZE,z=minZ+gz/CHUNK_SEGMENTS*CHUNK_SIZE;
+   heightGrid[gz*(CHUNK_SEGMENTS+1)+gx]=sampleWorld(x,z).height;
+  }
+ }
+ const cx=minX+CHUNK_SIZE/2,cz=minZ+CHUNK_SIZE/2,up=new THREE.Vector3(0,1,0),normal=new THREE.Vector3();
  const group=new THREE.Group();
  for(let type=0;type<2;type++){const template=treeTemplates[type],instances=entries[type];if(!template||!instances.length)continue;
-  for(const part of template.parts){const mesh=new THREE.InstancedMesh(part.geometry,part.material,instances.length);mesh.name=template.name;mesh.castShadow=false;mesh.receiveShadow=false;const dummy=new THREE.Object3D();
-   for(let i=0;i<instances.length;i++){const t=instances[i];dummy.position.set(t.x,t.y,t.z);dummy.rotation.set(0,t.yaw,0);dummy.scale.setScalar(t.scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)}
+  for(const part of template.parts){
+   const mesh=new THREE.InstancedMesh(part.geometry,part.material,instances.length);mesh.name=template.name;mesh.castShadow=false;mesh.receiveShadow=false;
+   const dummy=new THREE.Object3D(),yawQ=new THREE.Quaternion();
+   for(let i=0;i<instances.length;i++){
+    const t=instances[i],groundY=sampleChunkHeight(t.x,t.z,cx,cz,CHUNK_SIZE,CHUNK_SEGMENTS,heightGrid);
+    const step=2,dx=(getHeight(t.x+step,t.z)-getHeight(t.x-step,t.z))/(step*2),dz=(getHeight(t.x,t.z+step)-getHeight(t.x,t.z-step))/(step*2);
+    // Follow gentle slopes but cap extreme leaning on steep terrain.
+    const slope=Math.hypot(dx,dz),maxSlope=Math.tan(22*Math.PI/180),factor=slope>maxSlope?maxSlope/slope:1;
+    normal.set(-dx*factor,1,-dz*factor).normalize();
+    dummy.position.set(t.x,groundY,t.z);dummy.quaternion.setFromUnitVectors(up,normal);
+    yawQ.setFromAxisAngle(up,t.yaw);dummy.quaternion.multiply(yawQ);
+    dummy.scale.setScalar(t.scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+   }
    mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();group.add(mesh);
   }
  }
