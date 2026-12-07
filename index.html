@@ -664,8 +664,8 @@ function adaptQuality(fps){
  if(changed){renderer.setPixelRatio(currentPixelRatio);renderer.setSize(innerWidth,innerHeight)}
 }
 function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);grassMaterial.uniforms.uTime.value=clock.elapsedTime;if(riverMaterial.userData.shader)riverMaterial.userData.shader.uniforms.uRiverTime.value=clock.elapsedTime;updateWaterRipples(dt,clock.elapsedTime,moving);updateWorldAtmosphere(clock.elapsedTime,dt);updateTreeWind(clock.elapsedTime);
- let f=teleporting?0:(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=teleporting?0:(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);if(joy&&Math.hypot(joy.dx,joy.dy)>8){s=joy.dx/50;f=-joy.dy/50}const mag=Math.hypot(f,s);if(mag>1){f/=mag;s/=mag}const moving=mag>.08,speed=7.5*dt;
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);grassMaterial.uniforms.uTime.value=clock.elapsedTime;if(riverMaterial.userData.shader)riverMaterial.userData.shader.uniforms.uRiverTime.value=clock.elapsedTime;updateWorldAtmosphere(clock.elapsedTime,dt);updateTreeWind(clock.elapsedTime);
+ let f=teleporting?0:(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=teleporting?0:(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);if(joy&&Math.hypot(joy.dx,joy.dy)>8){s=joy.dx/50;f=-joy.dy/50}const mag=Math.hypot(f,s);if(mag>1){f/=mag;s/=mag}const moving=mag>.08,speed=7.5*dt;updateWaterRipples(dt,clock.elapsedTime,moving);
  const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  camera.position.addScaledVector(dir,-f*speed);camera.position.addScaledVector(right,s*speed);
  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-HALF+1,HALF-1);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-HALF+1,HALF-1);
