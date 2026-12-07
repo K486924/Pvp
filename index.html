@@ -10,11 +10,31 @@
 #fullscreenToggle{position:fixed;right:14px;top:132px;z-index:3;border:1px solid #ffffff55;border-radius:22px;padding:9px 13px;background:#152033df;color:#f3f0dc;font:600 12px system-ui;box-shadow:0 3px 14px #0006;touch-action:manipulation}\n#hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2;padding:8px 12px;border-radius:20px;background:#111a14b8;border:1px solid #ffffff20;color:#dce7d7;font-size:11px;white-space:nowrap;pointer-events:none}
 #cross{position:fixed;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#edf5dc;box-shadow:0 0 7px #000;transform:translate(-50%,-50%);pointer-events:none}
 #joyBase{position:fixed;width:120px;height:120px;border-radius:50%;border:3px solid #ffffff44;background:#ffffff13;display:none;pointer-events:none;z-index:4;touch-action:none}#joyKnob{position:fixed;width:52px;height:52px;border-radius:50%;background:#ffffff66;border:3px solid #ffffffaa;display:none;pointer-events:none;z-index:4}#error{display:none;position:fixed;inset:0;z-index:5;background:#101710;color:#f1e9dc;padding:24px;white-space:pre-wrap;font:13px/1.5 monospace}
+
+#travelButton{position:fixed;right:14px;top:178px;z-index:6;border:1px solid #d9c58b88;border-radius:22px;padding:9px 15px;background:#18251ddd;color:#f4e8c8;font:650 12px system-ui;box-shadow:0 3px 14px #0007;touch-action:manipulation}
+#travelPanel{display:none;position:fixed;right:14px;top:222px;z-index:7;width:min(260px,calc(100vw - 28px));padding:13px;border:1px solid #d9c58b66;border-radius:13px;background:#101811f2;color:#eee8d8;box-shadow:0 12px 35px #000a;backdrop-filter:blur(12px)}
+#travelPanel.open{display:block}#travelPanel strong{display:block;margin:0 0 9px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#d9c58b}
+.travelChoice{display:block;width:100%;margin:5px 0;padding:10px 11px;text-align:left;border:1px solid #ffffff20;border-radius:8px;background:#ffffff09;color:#e8eee4;font:600 13px system-ui;touch-action:manipulation}
+.travelChoice:active{background:#d9c58b25;border-color:#d9c58b88}
+#travelLoading{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#050706;color:#e8e2d4;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility .22s}
+#travelLoading.show{opacity:1;visibility:visible;pointer-events:auto}
+#travelLoading strong{font:600 14px system-ui;letter-spacing:.22em;text-transform:uppercase}
+#travelLoading span{margin-top:9px;color:#aab2a6;font:11px system-ui;letter-spacing:.12em}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
 </head><body>
 <div id="hud"><strong>Pixelblade / Forest Study</strong><span>16,000 × 16,000 world · streamed forest & grass</span><span id="treeStatus">Forest: loading…</span></div>
-<div id="stats">THREE r187<br>Preparing field…</div><button id="dayNightToggle" type="button">Switch to night</button><button id="fullscreenToggle" type="button" aria-label="Enter fullscreen">⛶ Fullscreen</button><div id="cross"></div>
+<div id="stats">THREE r187<br>Preparing field…</div><button id="dayNightToggle" type="button">Switch to night</button><button id="fullscreenToggle" type="button" aria-label="Enter fullscreen">⛶ Fullscreen</button><div id="cross"></div><button id="travelButton" type="button">⌖ Travel</button>
+<div id="travelPanel" aria-label="Choose travel destination"><strong>Choose destination</strong>
+<button class="travelChoice" data-destination="hub">Hearthstone · Central Hub</button>
+<button class="travelChoice" data-destination="silvaneth">Silvaneth · Green Kingdom</button>
+<button class="travelChoice" data-destination="dunewake">Dunewake · Desert Kingdom</button>
+<button class="travelChoice" data-destination="ironhall">Ironhall · Furnace Kingdom</button>
+<button class="travelChoice" data-destination="myrrhwood">Myrrhwood · Deep Forest</button>
+<button class="travelChoice" data-destination="stonhaven">Stonhaven · Coastal Kingdom</button>
+</div>
+<div id="travelLoading"><strong>Loading destination</strong><span id="travelLoadingName">Preparing the road…</span></div>
+
 <div id="hint">Drag to look · WASD / arrow keys to move</div><div id="error"></div>
 <script type="module">
 import * as THREE from 'three';
@@ -471,6 +491,60 @@ const spawn=new THREE.Group();spawn.position.set(WORLD_SPAWN.x,getHeight(WORLD_S
 const ring=new THREE.Mesh(new THREE.RingGeometry(.38,.48,48),new THREE.MeshBasicMaterial({color:0xe4d59a,side:THREE.DoubleSide,transparent:true,opacity:.8}));
 ring.rotation.x=-Math.PI/2;ring.position.y=.025;spawn.add(ring);
 const pin=new THREE.Mesh(new THREE.ConeGeometry(.13,.42,8),new THREE.MeshStandardMaterial({color:0xd9c58b,roughness:.7}));pin.position.y=.32;spawn.add(pin);
+
+const travelButton=document.getElementById('travelButton'),travelPanel=document.getElementById('travelPanel');
+const travelLoading=document.getElementById('travelLoading'),travelLoadingName=document.getElementById('travelLoadingName');
+const destinations={
+ hub:{name:'Hearthstone · Central Hub',x:0,z:26*WORLD_SCALE+92},
+ silvaneth:{name:'Silvaneth · Green Kingdom',x:-185*WORLD_SCALE+72,z:-155*WORLD_SCALE+55},
+ dunewake:{name:'Dunewake · Desert Kingdom',x:-190*WORLD_SCALE+72,z:148*WORLD_SCALE+55},
+ ironhall:{name:'Ironhall · Furnace Kingdom',x:10*WORLD_SCALE+72,z:-176*WORLD_SCALE+55},
+ myrrhwood:{name:'Myrrhwood · Deep Forest',x:166*WORLD_SCALE+72,z:-118*WORLD_SCALE+55},
+ stonhaven:{name:'Stonhaven · Coastal Kingdom',x:185*WORLD_SCALE+72,z:140*WORLD_SCALE+55}
+};
+let teleporting=false;
+travelButton.addEventListener('click',()=>{if(!teleporting)travelPanel.classList.toggle('open')});
+travelPanel.addEventListener('click',e=>{
+ const button=e.target.closest('[data-destination]');if(!button||teleporting)return;
+ const destination=destinations[button.dataset.destination];if(destination)teleportTo(destination);
+});
+document.addEventListener('pointerdown',e=>{
+ if(!travelPanel.contains(e.target)&&e.target!==travelButton)travelPanel.classList.remove('open');
+});
+function nextFrame(){return new Promise(resolve=>requestAnimationFrame(resolve))}
+async function teleportTo(destination){
+ if(teleporting)return;teleporting=true;travelPanel.classList.remove('open');
+ travelLoadingName.textContent=destination.name+' · preparing area';
+ travelLoading.classList.add('show');
+ await new Promise(resolve=>setTimeout(resolve,240));
+ camera.position.set(destination.x,1.6,destination.z);
+ yaw=0;pitch=-.08;joy=null;look=null;
+ joyBase.style.display=joyKnob.style.display='none';
+ lastChunkX=NaN;lastChunkZ=NaN;
+ // Remove old nearby chunks immediately; the normal streamer rebuilds the destination first.
+ chunks.forEach(chunk=>{scene.remove(chunk.terrain,chunk.grass);chunk.terrain.geometry.dispose();chunk.grass.geometry.dispose()});chunks.clear();
+ treeChunks.forEach(chunk=>scene.remove(chunk.group));treeChunks.clear();
+ updateChunks(2);
+ const targetX=Math.floor(destination.x/CHUNK_SIZE),targetZ=Math.floor(destination.z/CHUNK_SIZE);
+ const required=[];
+ for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)required.push((targetX+dx)+','+(targetZ+dz));
+ let framesWaited=0;
+ while(framesWaited<100){
+  await nextFrame();framesWaited++;
+  const terrainReady=required.every(key=>chunks.has(key));
+  const treesReady=!treeModelsReady||required.every(key=>treeChunks.has(key));
+  if(terrainReady&&treesReady)break;
+  if(framesWaited===35)travelLoadingName.textContent=destination.name+' · building nearby terrain';
+  if(framesWaited===70)travelLoadingName.textContent=destination.name+' · finishing the forest';
+ }
+ camera.position.y=1.58+Math.max(0,getHeight(destination.x,destination.z));
+ travelLoadingName.textContent=destination.name;
+ await new Promise(resolve=>setTimeout(resolve,100));
+ travelLoading.classList.remove('show');
+ await new Promise(resolve=>setTimeout(resolve,260));
+ teleporting=false;
+}
+
 let yaw=0,pitch=-.08,joy=null,look=null;
 const joyBase=document.createElement('div');joyBase.id='joyBase';document.body.appendChild(joyBase);
 const joyKnob=document.createElement('div');joyKnob.id='joyKnob';document.body.appendChild(joyKnob);
@@ -491,7 +565,7 @@ function adaptQuality(fps){
 }
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);grassMaterial.uniforms.uTime.value=clock.elapsedTime;updateWorldAtmosphere(clock.elapsedTime,dt);updateTreeWind(clock.elapsedTime);
- let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);if(joy&&Math.hypot(joy.dx,joy.dy)>8){s=joy.dx/50;f=-joy.dy/50}const mag=Math.hypot(f,s);if(mag>1){f/=mag;s/=mag}const speed=7.5*dt;
+ let f=teleporting?0:(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=teleporting?0:(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);if(joy&&Math.hypot(joy.dx,joy.dy)>8){s=joy.dx/50;f=-joy.dy/50}const mag=Math.hypot(f,s);if(mag>1){f/=mag;s/=mag}const speed=7.5*dt;
  const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  camera.position.addScaledVector(dir,-f*speed);camera.position.addScaledVector(right,s*speed);
  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-HALF+1,HALF-1);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-HALF+1,HALF-1);
