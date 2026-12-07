@@ -1478,8 +1478,10 @@ function buildChunk(cx,cz){
       let town=null,townDist=Infinity;
       for(const candidate of towns){const d=Math.hypot(wx-candidate.x,wz-candidate.z);if(d<townDist){townDist=d;town=candidate;}}
       if(town&&town.id==='central'&&townDist<29)continue;
-      if(town&&townDist<town.r*.62&&rng()>.045)continue;
-      if(town&&town.id!=='central'&&townDist<town.r*.92&&rng()>.13)continue;
+      if(town&&town.id!=='central'){
+        if(townDist<town.r*.38&&rng()>.10)continue; // a few trees in the inner green pockets
+        if(townDist>=town.r*.38&&townDist<town.r*.92)continue; // protect the house and market ring
+      }
       if(town&&town.id==='central'&&townDist<58&&rng()>.16)continue;
       if(Math.abs(wx-47)<12&&Math.abs(wz)<110)continue;
       if(roadDist(wx,wz)<ROAD_W)continue;
