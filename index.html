@@ -17,6 +17,7 @@
 <div id="hint">Drag to look · WASD / arrow keys to move</div><div id="error"></div>
 <script type="module">
 import * as THREE from 'three';
+import { RGBELoader } from 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/RGBELoader.js';
 const errorBox=document.getElementById('error');
 const showError=e=>{errorBox.style.display='block';errorBox.textContent='Grass demo could not start.\n\n'+(e?.stack||e?.message||String(e))};
 try{
@@ -30,6 +31,27 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab0a0);scene.fog=new THREE.FogExp2(0x9ab0a0,.0125);
+// Blend the uploaded 2K HDR panoramas on an inward-facing sky dome.
+const hdrSkyUniforms={uDay:{value:null},uNight:{value:null},uNightMix:{value:0}};
+const hdrSkyMaterial=new THREE.ShaderMaterial({
+ uniforms:hdrSkyUniforms,side:THREE.BackSide,depthWrite:false,depthTest:false,
+ vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+ fragmentShader:`uniform sampler2D uDay;uniform sampler2D uNight;uniform float uNightMix;varying vec2 vUv;
+ void main(){vec3 day=texture2D(uDay,vUv).rgb;vec3 night=texture2D(uNight,vUv).rgb;gl_FragColor=vec4(mix(day,night,uNightMix),1.0);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ }`
+});
+const hdrSky=new THREE.Mesh(new THREE.SphereGeometry(168,48,32),hdrSkyMaterial);hdrSky.frustumCulled=false;hdrSky.renderOrder=-1000;hdrSky.visible=false;scene.add(hdrSky);
+const hdrLoader=new RGBELoader();let hdrSkyReady=false;
+Promise.all([
+ new Promise((resolve,reject)=>hdrLoader.load('wasteland_clouds_puresky_2k.hdr',resolve,undefined,reject)),
+ new Promise((resolve,reject)=>hdrLoader.load('satara_night_no_lamps_2k.hdr',resolve,undefined,reject))
+]).then(([dayTex,nightTex])=>{
+ dayTex.colorSpace=THREE.LinearSRGBColorSpace;nightTex.colorSpace=THREE.LinearSRGBColorSpace;
+ dayTex.flipY=false;nightTex.flipY=false;
+ hdrSkyUniforms.uDay.value=dayTex;hdrSkyUniforms.uNight.value=nightTex;hdrSkyReady=true;hdrSky.visible=true;
+}).catch(err=>console.warn('HDR skies unavailable; using procedural sky fallback.',err));
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,180);camera.position.set(0,1.6,0);
 const hemi=new THREE.HemisphereLight(0xdcebdc,0x35402a,1.25);scene.add(hemi);
 const sunLight=new THREE.DirectionalLight(0xffedcf,2.2);sunLight.castShadow=true;
@@ -39,7 +61,8 @@ sunLight.shadow.camera.near=1;sunLight.shadow.camera.far=220;sunLight.shadow.bia
 const celestial=new THREE.Group();scene.add(celestial);
 const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(3.2,20,14),new THREE.MeshBasicMaterial({color:0xffe2a3}));celestial.add(sunDisc);
 const sunGlow=new THREE.Mesh(new THREE.SphereGeometry(5.2,16,12),new THREE.MeshBasicMaterial({color:0xffd18a,transparent:true,opacity:.16,depthWrite:false}));celestial.add(sunGlow);
-const moonDisc=new THREE.Mesh(new THREE.SphereGeometry(2.25,20,14),new THREE.MeshBasicMaterial({color:0xdce7f3}));celestial.add(moonDisc);
+const moonTexture=new THREE.TextureLoader().load('assets/nature/lroc_color_2k.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;});
+const moonDisc=new THREE.Mesh(new THREE.SphereGeometry(2.25,32,24),new THREE.MeshBasicMaterial({color:0xffffff,map:moonTexture}));celestial.add(moonDisc);
 const moonLight=new THREE.DirectionalLight(0x9db7e8,.22);moonLight.position.set(0,-25,0);scene.add(moonLight);
 let seed=918273;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 function hash(x,z){const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)}
@@ -166,6 +189,7 @@ function updateWorldAtmosphere(elapsed,dt){
  grassMaterial.uniforms.uAmbientIntensity.value=hemi.intensity*.34;
  skyNow.copy(skyNight).lerp(skyDusk,THREE.MathUtils.smoothstep(daylight,.02,.34)).lerp(skyDay,THREE.MathUtils.smoothstep(daylight,.3,.8));
  if(daylight<.04)skyNow.copy(skyNight);scene.background.copy(skyNow);
+ hdrSkyUniforms.uNightMix.value=1-daylight;hdrSky.position.copy(camera.position);hdrSky.visible=hdrSkyReady;
  fogNow.copy(fogNight).lerp(fogDay,daylight);scene.fog.color.copy(fogNow);scene.fog.density=.0105+(1-daylight)*.004;
  starMat.opacity=(1-daylight)*.92;stars.position.x=camera.position.x;stars.position.z=camera.position.z;
  const nextWeather=weatherOrder[Math.floor(elapsed/48)%weatherOrder.length];if(nextWeather!==weatherMode){weatherMode=nextWeather;weatherLabel.textContent=weatherNames[weatherMode]==='Rain'?'Rain · quiet weather':weatherNames[weatherMode]+' skies'}
