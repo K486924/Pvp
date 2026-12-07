@@ -2,17 +2,27 @@
    Bump CACHE_VERSION whenever the app shell/cache strategy changes. */
 'use strict';
 
-const CACHE_VERSION = 'pixelblade-pvp-v6';
+const CACHE_VERSION = 'pixelblade-pvp-v7';
 const APP_CACHE = CACHE_VERSION + '-app';
 const RUNTIME_CACHE = CACHE_VERSION + '-runtime';
 const PEER_CACHE = CACHE_VERSION + '-peer';
 const PEER_URL = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+const TREE_RUNTIME_URLS = ["https://unpkg.com/three@0.128.0/examples/js/loaders/DRACOLoader.js","https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js","https://unpkg.com/three@0.128.0/examples/js/libs/draco/gltf/draco_decoder.js","https://unpkg.com/three@0.128.0/examples/js/libs/draco/gltf/draco_wasm_wrapper.js","https://unpkg.com/three@0.128.0/examples/js/libs/draco/gltf/draco_decoder.wasm"];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(APP_CACHE);
     const base = self.registration.scope;
     await cache.addAll([base, base + 'index.html', base + 'pixelblade-physics.js', base + 'assets/nature/bladegrass.glb', base + 'assets/nature/ConiferTree001_LOD2.opt.glb', base + 'assets/nature/Tree+1.opt.glb', base + 'assets/nature/Tree.opt.glb']);
+    // Cache the matching r128 GLTF/Draco runtime so compressed tree assets also work offline.
+    for (const url of TREE_RUNTIME_URLS) {
+      try {
+        const response = await fetch(url, { mode: 'cors', cache: 'reload' });
+        if (response && response.ok) await cache.put(url, response);
+      } catch (_) {
+        // Keep installation available if the CDN is temporarily unreachable.
+      }
+    }
     // PeerJS is an optional enhancement for multiplayer. Cache an opaque
     // no-cors response too, so its classic script can still load offline.
     try {
@@ -70,6 +80,19 @@ self.addEventListener('fetch', event => {
           status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' }
         });
       }
+    })());
+    return;
+  }
+
+  // The GLTF/Draco runtime is explicitly cached for offline tree decoding.
+  if (TREE_RUNTIME_URLS.includes(url.href)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(APP_CACHE);
+      const cached = await cache.match(url.href);
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response && response.ok) await cache.put(url.href, response.clone());
+      return response;
     })());
     return;
   }
