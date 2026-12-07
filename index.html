@@ -659,6 +659,23 @@ function updateWorldAtmosphere(elapsed,dt){
 const treeStatus=document.getElementById('treeStatus');
 const dracoLoader=new DRACOLoader();dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');dracoLoader.setDecoderConfig({type:'js'});dracoLoader.preload();
 const treeLoader=new GLTFLoader();treeLoader.setDRACOLoader(dracoLoader);
+// Load the uploaded warrior as the playable third-person avatar.
+const playerRoot=new THREE.Group();playerRoot.name='Player · Warrior';scene.add(playerRoot);
+let playerModel=null,playerMixer=null;
+const playerPosition=new THREE.Vector3(WORLD_SPAWN.x,getGroundSurfaceHeight(WORLD_SPAWN.x,WORLD_SPAWN.z),WORLD_SPAWN.z);
+playerRoot.position.copy(playerPosition);
+const playerLoader=new GLTFLoader();playerLoader.setDRACOLoader(dracoLoader);
+playerLoader.load('assets/warrior.glb',gltf=>{
+ playerModel=gltf.scene;playerModel.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(playerModel),size=bounds.getSize(new THREE.Vector3());
+ if(!Number.isFinite(size.y)||size.y<=0)throw new Error('warrior.glb has no usable model height');
+ const centre=bounds.getCenter(new THREE.Vector3());
+ playerModel.position.set(-centre.x,-bounds.min.y,-centre.z);
+ playerModel.scale.setScalar(1.85/size.y);
+ playerModel.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ playerRoot.add(playerModel);
+ if(gltf.animations?.length){playerMixer=new THREE.AnimationMixer(playerModel);const idle=gltf.animations.find(a=>/idle|stand/i.test(a.name))||gltf.animations[0];playerMixer.clipAction(idle).play();}
+},undefined,error=>{console.error('Warrior model failed to load:',error);treeStatus.textContent='Forest loaded · warrior model failed to load';});
 function prepareTreeTemplate(gltf,name){
  const root=gltf.scene;root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3());
  if(!Number.isFinite(size.y)||size.y<=0)throw new Error(name+' has no usable vertical geometry');
@@ -785,7 +802,7 @@ function makeDragon(){
 }
 function summonDragon(){
  if(dragonMountState)return;
- dragonGroup=makeDragon();dragonGroup.position.set(camera.position.x,camera.position.y-1.1,camera.position.z);
+ dragonGroup=makeDragon();dragonGroup.position.set(playerPosition.x,playerPosition.y+1.1,playerPosition.z);
  dragonGroup.rotation.y=yaw;
  dragonMountState={altitude:0,landed:true};
  dragonCallButton.textContent='🐉 Dragon Ready · Hold to Dismiss';dragonCallButton.classList.add('mounted');
@@ -796,7 +813,7 @@ function dismissDragon(){
  scene.remove(dragonGroup);dragonGroup.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});
  dragonGroup=null;dragonMountState=null;dragonUpHeld=false;dragonDownHeld=false;dragonSpeed=0;
  dragonCallButton.textContent='🐉 Call Dragon';dragonCallButton.classList.remove('mounted');dragonFlightPad.style.display='none';
- camera.position.y=getGroundSurfaceHeight(camera.position.x,camera.position.z)+1.62;
+ playerPosition.set(dragonGroup.position.x,getGroundSurfaceHeight(dragonGroup.position.x,dragonGroup.position.z),dragonGroup.position.z);playerRoot.position.copy(playerPosition);
 }
 let dragonHoldTimer=null,dragonHoldTriggered=false;
 dragonCallButton.addEventListener('pointerdown',e=>{
@@ -868,7 +885,7 @@ async function teleportTo(destination){
  travelLoadingName.textContent=destination.name+' · preparing area';
  travelLoading.classList.add('show');
  await new Promise(resolve=>setTimeout(resolve,240));
- camera.position.set(destination.x,1.6,destination.z);
+ playerPosition.set(destination.x,getGroundSurfaceHeight(destination.x,destination.z),destination.z);playerRoot.position.copy(playerPosition);camera.position.set(destination.x,playerPosition.y+2.55,destination.z+5);
  yaw=0;pitch=-.08;joy=null;look=null;
  joyBase.style.display=joyKnob.style.display='none';
  lastChunkX=NaN;lastChunkZ=NaN;
@@ -888,7 +905,7 @@ async function teleportTo(destination){
   if(framesWaited===35)travelLoadingName.textContent=destination.name+' · building nearby terrain';
   if(framesWaited===70)travelLoadingName.textContent=destination.name+' · finishing the forest';
  }
- camera.position.y=getGroundSurfaceHeight(destination.x,destination.z)+1.62;
+ playerPosition.y=getGroundSurfaceHeight(destination.x,destination.z);playerRoot.position.copy(playerPosition);
  travelLoadingName.textContent=destination.name;
  await new Promise(resolve=>setTimeout(resolve,100));
  travelLoading.classList.remove('show');
@@ -920,9 +937,14 @@ function animate(){
  const mounted=updateDragonFlight(dt,f,s);
  if(!mounted){
   const speed=7.5*dt,dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-  camera.position.addScaledVector(dir,-f*speed);camera.position.addScaledVector(right,s*speed);
-  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-HALF+1,HALF-1);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-HALF+1,HALF-1);
-  updateChunks(1);camera.position.y=getGroundSurfaceHeight(camera.position.x,camera.position.z)+1.62;camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+  playerPosition.addScaledVector(dir,-f*speed);playerPosition.addScaledVector(right,s*speed);
+  playerPosition.x=THREE.MathUtils.clamp(playerPosition.x,-HALF+1,HALF-1);playerPosition.z=THREE.MathUtils.clamp(playerPosition.z,-HALF+1,HALF-1);
+  playerPosition.y=getGroundSurfaceHeight(playerPosition.x,playerPosition.z);playerRoot.position.copy(playerPosition);playerRoot.rotation.y=yaw;
+  if(playerMixer)playerMixer.update(dt);
+  updateChunks(1);
+  const behind=new THREE.Vector3(Math.sin(yaw)*5,0,Math.cos(yaw)*5);
+  camera.position.set(playerPosition.x+behind.x,playerPosition.y+2.55+pitch*1.5,playerPosition.z+behind.z);
+  camera.lookAt(playerPosition.x,playerPosition.y+1.15,playerPosition.z);
  }else{updateChunks(1)}
 
  renderer.render(scene,camera);frames++;const now=performance.now();
