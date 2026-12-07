@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#18231a"><title>Pixelblade — Grass Field Demo</title>
+<meta name="theme-color" content="#18231a"><title>Pixelblade — Forest World</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18231a;font-family:system-ui,sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none}
 #hud{position:fixed;left:14px;top:14px;z-index:2;color:#e8eee4;text-shadow:0 2px 8px #000b;pointer-events:none}#hud strong{display:block;font-size:13px;letter-spacing:.13em;text-transform:uppercase}#hud span{display:block;margin-top:5px;font-size:11px;color:#c2d0bd}
@@ -13,7 +13,7 @@
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
 </head><body>
-<div id="hud"><strong>Pixelblade / Grass Study</strong><span>16,000 × 16,000 world · streamed terrain & grass</span><span id="treeStatus">Centre tree: loading…</span></div>
+<div id="hud"><strong>Pixelblade / Forest Study</strong><span>16,000 × 16,000 world · streamed forest & grass</span><span id="treeStatus">Forest: loading…</span></div>
 <div id="stats">THREE r187<br>Preparing field…</div><button id="dayNightToggle" type="button">Switch to night</button><button id="fullscreenToggle" type="button" aria-label="Enter fullscreen">⛶ Fullscreen</button><div id="cross"></div>
 <div id="hint">Drag to look · WASD / arrow keys to move</div><div id="error"></div>
 <script type="module">
@@ -245,6 +245,7 @@ const oceanGeometry=new THREE.PlaneGeometry(FAR_SIZE,FAR_SIZE,1,1);oceanGeometry
 const ocean=new THREE.Mesh(oceanGeometry,new THREE.MeshStandardMaterial({color:0x24485c,roughness:.48,metalness:.08}));
 ocean.position.y=-.02;ocean.receiveShadow=true;scene.add(ocean);
 const chunks=new Map();
+const treeChunks=new Map();let treeTemplates=[];let treeModelsReady=false;
 function sampleChunkHeight(x,z,cx,cz,size,segments,heights){
  const gx=THREE.MathUtils.clamp((x-(cx-size/2))/size*segments,0,segments),gz=THREE.MathUtils.clamp((z-(cz-size/2))/size*segments,0,segments);
  const ix=Math.min(segments-1,Math.floor(gx)),iz=Math.min(segments-1,Math.floor(gz)),tx=gx-ix,tz=gz-iz,row=segments+1;
@@ -294,6 +295,7 @@ function updateChunks(budget=2){
  }
  pending.sort((a,b)=>a.d-b.d);
  for(let i=0;i<Math.min(budget,pending.length);i++)buildChunk(pending[i].ix,pending[i].iz);
+ updateTreeChunks(cx,cz);
 }
 updateChunks(1);
 
@@ -398,40 +400,63 @@ function updateWorldAtmosphere(elapsed,dt){
  rain.visible=weatherMode===3;const p=rainGeo.attributes.position.array;
  if(rain.visible){for(let i=0;i<rainCount;i++){let x=p[i*6],y=p[i*6+1],z=p[i*6+2];if(!Number.isFinite(y)||y===0||y<camera.position.y-4||Math.hypot(x-camera.position.x,z-camera.position.z)>42){x=camera.position.x+(rand()-.5)*70;y=camera.position.y+8+rand()*24;z=camera.position.z+(rand()-.5)*70}y-=dt*(23+windStrength*3);x+=dt*windStrength*1.8;p[i*6]=x;p[i*6+1]=y;p[i*6+2]=z;p[i*6+3]=x-.10*windStrength;p[i*6+4]=y+1.15;p[i*6+5]=z}rainGeo.attributes.position.needsUpdate=true;rainGeo.computeBoundingSphere()}
 }
-// Centre test tree using Tree+1 with Draco decoding enabled.
+// Two-model streamed forest. Normalised GLBs are instanced per nearby chunk.
 const treeStatus=document.getElementById('treeStatus');
-const dracoLoader=new DRACOLoader();
-dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
-dracoLoader.setDecoderConfig({type:'js'});
-dracoLoader.preload();
-const treeLoader=new GLTFLoader();
-treeLoader.setDRACOLoader(dracoLoader);
-treeLoader.load('assets/nature/Tree%2B1.opt.glb',gltf=>{
- try{
-  const tree=gltf.scene;
-  tree.updateMatrixWorld(true);
-  const bounds=new THREE.Box3().setFromObject(tree),size=bounds.getSize(new THREE.Vector3());
-  if(!Number.isFinite(size.y)||size.y<=0)throw new Error('Tree+1 loaded but has no usable vertical geometry');
-  const targetHeight=12,scale=targetHeight/size.y;
-  tree.scale.setScalar(scale);
-  tree.position.y=-bounds.min.y*scale;
-  let meshCount=0;
-  tree.traverse(obj=>{if(obj.isMesh){meshCount++;obj.castShadow=true;obj.receiveShadow=true}});
-  if(!meshCount)throw new Error('Tree+1 loaded but contains no meshes');
-  const treeAnchor=new THREE.Group();
-  treeAnchor.position.set(WORLD_SPAWN.x,getGroundSurfaceHeight(WORLD_SPAWN.x,WORLD_SPAWN.z),WORLD_SPAWN.z);
-  treeAnchor.add(tree);scene.add(treeAnchor);
-  treeStatus.textContent='Centre tree: loaded · '+meshCount+' meshes · 12m';
- }catch(error){
-  console.error('Centre Tree+1 setup failed:',error);
-  treeStatus.textContent='Centre tree: SETUP FAILED · '+(error?.message||'invalid model');
+const dracoLoader=new DRACOLoader();dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');dracoLoader.setDecoderConfig({type:'js'});dracoLoader.preload();
+const treeLoader=new GLTFLoader();treeLoader.setDRACOLoader(dracoLoader);
+function prepareTreeTemplate(gltf,name){
+ const root=gltf.scene;root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3());
+ if(!Number.isFinite(size.y)||size.y<=0)throw new Error(name+' has no usable vertical geometry');
+ const centre=bounds.getCenter(new THREE.Vector3()),normalise=new THREE.Matrix4().makeTranslation(-centre.x,-bounds.min.y,-centre.z);
+ normalise.multiply(new THREE.Matrix4().makeScale(1/size.y,1/size.y,1/size.y));
+ const parts=[];
+ root.traverse(obj=>{if(!obj.isMesh||!obj.geometry)return;
+  const geometry=obj.geometry.clone();geometry.applyMatrix4(obj.matrixWorld);geometry.applyMatrix4(normalise);geometry.computeBoundingSphere();
+  const mats=Array.isArray(obj.material)?obj.material.map(m=>m.clone()):obj.material.clone(),materialList=Array.isArray(mats)?mats:[mats];
+  for(const material of materialList){material.onBeforeCompile=shader=>{
+   shader.uniforms.uTreeWindTime={value:0};shader.uniforms.uTreeWindStrength={value:1};shader.uniforms.uTreeWindDirection={value:new THREE.Vector2(.82,.48)};
+   shader.vertexShader='uniform float uTreeWindTime;uniform float uTreeWindStrength;uniform vec2 uTreeWindDirection;\\n'+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\nfloat treeH=clamp(transformed.y,0.0,1.0);\\nfloat treeGust=sin(uTreeWindTime*1.05+transformed.x*2.7+transformed.z*1.9)*.62+sin(uTreeWindTime*.53+transformed.x*1.3-transformed.z*2.1)*.38;\\ntransformed.xz+=uTreeWindDirection*(treeGust*.055*treeH*treeH*uTreeWindStrength);');
+   material.userData.treeWindUniforms=shader.uniforms;
+  };material.customProgramCacheKey=()=> 'pixelblade-tree-wind-v1';}
+  parts.push({geometry,material:mats});
+ });
+ if(!parts.length)throw new Error(name+' contains no renderable meshes');return {name,parts};
+}
+function treeHash(ix,iz,n){return hash(ix*71.31+n*17.17,iz*93.17-n*11.73)}
+function makeTreeChunk(ix,iz){
+ const minX=ix*CHUNK_SIZE,minZ=iz*CHUNK_SIZE,entries=[[],[]],attempts=76;
+ for(let n=0;n<attempts;n++){
+  const x=minX+treeHash(ix,iz,n*3+1)*CHUNK_SIZE,z=minZ+treeHash(ix,iz,n*3+2)*CHUNK_SIZE,field=sampleWorld(x,z);
+  if(field.height<2.2||field.isRiver>.12||field.isLake>.12||field.isRoad>.12)continue;
+  const [,cityDistance]=nearestCity(x,z);if(cityDistance<112||getRoadDistance(x/WORLD_SCALE,z/WORLD_SCALE)*WORLD_SCALE<15)continue;
+  const forest=Math.max(field.wMyrrhwood*.98,field.wSilvaneth*.72,field.wIronhall*.68,field.wDunewake*.20,field.wStonhaven*.24),patch=fbm(x*.0028+71,z*.0028-33,3);
+  const chance=THREE.MathUtils.clamp(.13+forest*.62+(patch-.48)*.38,.08,.88);if(treeHash(ix,iz,n*3+3)>chance)continue;
+  const coniferBias=THREE.MathUtils.clamp(.28+field.wIronhall*.48+field.wSilvaneth*.12-field.wMyrrhwood*.22,.12,.82),type=treeHash(ix,iz,n*3+4)<coniferBias?1:0;
+  const scale=(type===1?8.5:9.5)+treeHash(ix,iz,n*3+5)*(type===1?5.5:7);
+  entries[type].push({x,z,y:field.height,yaw:treeHash(ix,iz,n*3+6)*Math.PI*2,scale});
  }
-},event=>{
- if(event.total)treeStatus.textContent='Centre tree: loading · '+Math.round(event.loaded/event.total*100)+'%';
-},error=>{
- console.error('Centre Tree+1 failed to load/decode:',error);
- treeStatus.textContent='Centre tree: LOAD/DRACO FAILED · '+(error?.message||'check network / decoder');
-});
+ const group=new THREE.Group();
+ for(let type=0;type<2;type++){const template=treeTemplates[type],instances=entries[type];if(!template||!instances.length)continue;
+  for(const part of template.parts){const mesh=new THREE.InstancedMesh(part.geometry,part.material,instances.length);mesh.name=template.name;mesh.castShadow=false;mesh.receiveShadow=false;const dummy=new THREE.Object3D();
+   for(let i=0;i<instances.length;i++){const t=instances[i];dummy.position.set(t.x,t.y,t.z);dummy.rotation.set(0,t.yaw,0);dummy.scale.setScalar(t.scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)}
+   mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();group.add(mesh);
+  }
+ }
+ scene.add(group);treeChunks.set(ix+','+iz,{group,count:entries[0].length+entries[1].length});
+}
+function updateTreeChunks(cx=Math.floor(camera.position.x/CHUNK_SIZE),cz=Math.floor(camera.position.z/CHUNK_SIZE)){
+ if(!treeModelsReady)return;
+ treeChunks.forEach((chunk,key)=>{const [ix,iz]=key.split(',').map(Number);if(Math.abs(ix-cx)>1||Math.abs(iz-cz)>1){scene.remove(chunk.group);treeChunks.delete(key)}});
+ for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ix=cx+dx,iz=cz+dz;if(Math.abs((ix+.5)*CHUNK_SIZE)>HALF||Math.abs((iz+.5)*CHUNK_SIZE)>HALF)continue;const key=ix+','+iz;if(!treeChunks.has(key))makeTreeChunk(ix,iz)}
+}
+function updateTreeWind(elapsed){
+ for(const template of treeTemplates)for(const part of template.parts){const mats=Array.isArray(part.material)?part.material:[part.material];for(const material of mats){const u=material.userData.treeWindUniforms;if(u){u.uTreeWindTime.value=elapsed;u.uTreeWindStrength.value=windStrength;u.uTreeWindDirection.value.set(.82,.48)}}}
+}
+Promise.all([
+ treeLoader.loadAsync('assets/nature/Tree%2B1.opt.glb').then(g=>prepareTreeTemplate(g,'Tree+1')),
+ treeLoader.loadAsync('assets/nature/ConiferTree001_LOD2.opt.glb').then(g=>prepareTreeTemplate(g,'ConiferTree001'))
+]).then(templates=>{treeTemplates=templates;treeModelsReady=true;updateTreeChunks();const count=Array.from(treeChunks.values()).reduce((n,c)=>n+c.count,0);treeStatus.textContent='Forest: loaded · 2 models · '+count+' trees nearby'}).catch(error=>{console.error('Forest model load failed:',error);treeStatus.textContent='Forest: LOAD FAILED · '+(error?.message||'check GLB / Draco')});
 const spawn=new THREE.Group();spawn.position.set(WORLD_SPAWN.x,getHeight(WORLD_SPAWN.x,WORLD_SPAWN.z),WORLD_SPAWN.z);scene.add(spawn);
 const ring=new THREE.Mesh(new THREE.RingGeometry(.38,.48,48),new THREE.MeshBasicMaterial({color:0xe4d59a,side:THREE.DoubleSide,transparent:true,opacity:.8}));
 ring.rotation.x=-Math.PI/2;ring.position.y=.025;spawn.add(ring);
@@ -447,7 +472,7 @@ addEventListener('pointerup',endPointer);addEventListener('pointercancel',endPoi
 const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 const clock=new THREE.Clock();let frames=0,stamp=performance.now();
 function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);grassMaterial.uniforms.uTime.value=clock.elapsedTime;updateWorldAtmosphere(clock.elapsedTime,dt);
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);grassMaterial.uniforms.uTime.value=clock.elapsedTime;updateWorldAtmosphere(clock.elapsedTime,dt);updateTreeWind(clock.elapsedTime);
  let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);if(joy&&Math.hypot(joy.dx,joy.dy)>8){s=joy.dx/50;f=-joy.dy/50}const mag=Math.hypot(f,s);if(mag>1){f/=mag;s/=mag}const speed=7.5*dt;
  const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  camera.position.addScaledVector(dir,-f*speed);camera.position.addScaledVector(right,s*speed);
