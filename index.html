@@ -358,20 +358,23 @@ updateChunks(1);
 // Lightweight procedural sky, drifting cloud cover, stars and silent rain.
 const skyDay=new THREE.Color(0x8eafc1),skyDusk=new THREE.Color(0xd18c70),skyNight=new THREE.Color(0x071225),skyNow=new THREE.Color();
 const fogDay=new THREE.Color(0x9ab0a0),fogNight=new THREE.Color(0x101a2a),fogNow=new THREE.Color();
-const skyUniforms={uDaylight:{value:1},uDusk:{value:0},uSunDirection:{value:new THREE.Vector3(0,1,0)}};
+const skyPanorama=new THREE.TextureLoader().load('assets/nature/skydome01flat.webp');
+skyPanorama.colorSpace=THREE.SRGBColorSpace;
+skyPanorama.wrapS=THREE.RepeatWrapping;skyPanorama.wrapT=THREE.ClampToEdgeWrapping;
+skyPanorama.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+const skyUniforms={uDaylight:{value:1},uDusk:{value:0},uSunDirection:{value:new THREE.Vector3(0,1,0)},uSkyTexture:{value:skyPanorama}};
 const skyDome=new THREE.Mesh(new THREE.SphereGeometry(165,48,32),new THREE.ShaderMaterial({
  uniforms:skyUniforms,side:THREE.BackSide,depthWrite:false,depthTest:false,
- vertexShader:'varying vec3 vSkyDir;void main(){vSkyDir=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
- fragmentShader:`uniform float uDaylight;uniform float uDusk;uniform vec3 uSunDirection;varying vec3 vSkyDir;
+ vertexShader:'varying vec3 vSkyDir;varying vec2 vSkyUv;void main(){vSkyDir=normalize(position);vSkyUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+ fragmentShader:`uniform float uDaylight;uniform float uDusk;uniform vec3 uSunDirection;uniform sampler2D uSkyTexture;varying vec3 vSkyDir;varying vec2 vSkyUv;
  void main(){
   float h=smoothstep(-.12,.78,normalize(vSkyDir).y);
-  vec3 day=mix(vec3(.62,.76,.81),vec3(.105,.31,.57),h);
-  vec3 dusk=mix(vec3(1.0,.34,.16),vec3(.20,.22,.40),h);
-  vec3 night=mix(vec3(.025,.045,.085),vec3(.003,.008,.025),h);
+  vec3 day=texture2D(uSkyTexture,vSkyUv).rgb;
+  vec3 dusk=mix(day,vec3(1.0,.34,.20),.30+(.12*h));
+  vec3 night=mix(vec3(.012,.022,.045),vec3(.002,.006,.018),h);
   vec3 color=mix(night,mix(day,dusk,uDusk),uDaylight);
-  float sunDisc=pow(max(dot(normalize(vSkyDir),normalize(uSunDirection)),0.0),180.0);
   float warmHaze=pow(max(dot(normalize(vSkyDir),normalize(uSunDirection)),0.0),5.0)*uDusk;
-  color+=vec3(1.0,.43,.19)*warmHaze*.22+vec3(1.0,.82,.58)*sunDisc*.12;
+  color+=vec3(1.0,.43,.19)*warmHaze*.12;
   gl_FragColor=vec4(color,1.0);
  }`
 }));skyDome.renderOrder=-100;scene.add(skyDome);
