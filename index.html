@@ -168,7 +168,8 @@ function buildChunk(gx,gz){
   const x=cx+(rand()-.5)*SIZE,z=cz+(rand()-.5)*SIZE;
   // Fixed candidate budget means paths and settlements genuinely lose blades instead of
   // forcing the rejected instances to pile up elsewhere in the same chunk.
-  const profile=getGrassProfile(x,z);\n  if(rand()>profile.density)continue;
+  const profile=getGrassProfile(x,z);
+  if(rand()>profile.density)continue;
   const rootX=x,rootZ=z;
   // Two close, independently shaped blades form each micro-tuft.
   for(let pair=0;pair<2&&made<BLADES;pair++){
