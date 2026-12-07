@@ -51,7 +51,7 @@ function bladeGeometry(){
 const baseBlade=bladeGeometry();
 const grassMaterial=new THREE.ShaderMaterial({
  uniforms:{uTime:{value:0},uWind:{value:new THREE.Vector2(.82,.48)}},
- vertexShader:String.raw\`
+ vertexShader:String.raw`
  attribute vec3 iOffset;attribute vec2 iScale;attribute float iYaw;attribute float iPhase;attribute float iTint;
  uniform float uTime;uniform vec2 uWind;varying float vHeight;varying float vTint;varying float vLight;
  void main(){
@@ -61,8 +61,8 @@ const grassMaterial=new THREE.ShaderMaterial({
   float c=cos(iYaw),s=sin(iYaw);p.xz=mat2(c,-s,s,c)*p.xz;
   vec3 world=iOffset+p;vHeight=h;vTint=iTint;vLight=.82+.18*sin(iYaw*2.0+iPhase);
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.0);
- }\`,
- fragmentShader:String.raw\`
+ }`,
+ fragmentShader:String.raw`
  varying float vHeight;varying float vTint;varying float vLight;
  void main(){
   vec3 root=vec3(.105,.205,.052),mid=vec3(.205,.365,.085),tip=vec3(.39,.53,.16);
@@ -70,7 +70,7 @@ const grassMaterial=new THREE.ShaderMaterial({
   col*=mix(.72,1.28,vTint)*vLight;gl_FragColor=vec4(col,1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
- }\`,side:THREE.DoubleSide
+ }`,side:THREE.DoubleSide
 });
 const chunks=[];
 function buildChunk(gx,gz){
