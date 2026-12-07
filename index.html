@@ -27,10 +27,15 @@ const WORLD_SIZE=16000,HALF=WORLD_SIZE/2,CHUNK_SIZE=100,CHUNK_SEGMENTS=32,FAR_SI
 const WORLD_SCALE=20,WORLD_SPAWN={x:0,z:520};
 const CITY_C=[[0,26],[-185,-155],[-190,148],[10,-176],[166,-118],[185,140]];
 const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<800;
-// Denser, paired micro-tufts: two blades share a tight root but keep independent height, width and direction.
-const BLADES=mobile?48600:81000; // increased blade instances per chunk, tuned for mobile
+const deviceMemoryGB=navigator.deviceMemory||4,cpuCores=navigator.hardwareConcurrency||4;
+const lowEnd=mobile&&(deviceMemoryGB<=4||cpuCores<=4);
+const qualityTier=lowEnd?'low':mobile?'balanced':'high';
+const basePixelRatio=mobile?(lowEnd?1.0:1.2):1.65;
+const baseShadowSize=lowEnd?512:mobile?1024:1536;
+// Keep the full grass silhouette on balanced/high devices; low-end phones use fewer blades, not shorter draw distance.
+const BLADES=mobile?(lowEnd?30000:48600):81000;
 const renderer=new THREE.WebGLRenderer({antialias:!mobile,alpha:false,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.35:1.75));renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,basePixelRatio));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 document.body.appendChild(renderer.domElement);
@@ -38,7 +43,7 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ab0a0);scene.f
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,2600);camera.position.set(WORLD_SPAWN.x,1.6,WORLD_SPAWN.z);
 const hemi=new THREE.HemisphereLight(0xdcebdc,0x35402a,1.25);scene.add(hemi);
 const sunLight=new THREE.DirectionalLight(0xffedcf,2.2);sunLight.castShadow=true;
-sunLight.shadow.mapSize.set(mobile?1024:1536,mobile?1024:1536);
+sunLight.shadow.mapSize.set(baseShadowSize,baseShadowSize);
 sunLight.shadow.camera.left=-85;sunLight.shadow.camera.right=85;sunLight.shadow.camera.top=85;sunLight.shadow.camera.bottom=-85;
 sunLight.shadow.camera.near=1;sunLight.shadow.camera.far=220;sunLight.shadow.bias=-.00018;sunLight.shadow.normalBias=.025;scene.add(sunLight);scene.add(sunLight.target);
 const celestial=new THREE.Group();scene.add(celestial);
@@ -61,7 +66,7 @@ const sunHalo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,color:0
 sunHalo.scale.set(34,34,1);celestial.add(sunHalo);
 const moonHalo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,color:0xb9d4ff,transparent:true,opacity:.52,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
 moonHalo.scale.set(19,19,1);celestial.add(moonHalo);
-const moonLight=new THREE.DirectionalLight(0x9db7e8,.16);moonLight.castShadow=true;moonLight.shadow.mapSize.set(mobile?512:1024,mobile?512:1024);moonLight.shadow.camera.left=-45;moonLight.shadow.camera.right=45;moonLight.shadow.camera.top=45;moonLight.shadow.camera.bottom=-45;moonLight.shadow.camera.near=1;moonLight.shadow.camera.far=150;moonLight.shadow.bias=-.00025;moonLight.shadow.normalBias=.035;scene.add(moonLight);scene.add(moonLight.target);
+const moonLight=new THREE.DirectionalLight(0x9db7e8,.16);moonLight.castShadow=false;moonLight.shadow.mapSize.set(512,512);moonLight.shadow.camera.left=-45;moonLight.shadow.camera.right=45;moonLight.shadow.camera.top=45;moonLight.shadow.camera.bottom=-45;moonLight.shadow.camera.near=1;moonLight.shadow.camera.far=150;moonLight.shadow.bias=-.00025;moonLight.shadow.normalBias=.035;scene.add(moonLight);scene.add(moonLight.target);
 let seed=918273;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 function hash(x,z){const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)}
 function smooth01(t){return t*t*(3-2*t)}
@@ -279,8 +284,11 @@ function buildChunk(ix,iz){
  const grass=new THREE.Mesh(geometry,grassMaterial);grass.frustumCulled=false;scene.add(grass);
  chunks.set(ix+','+iz,{terrain,grass,count:made});
 }
+let lastChunkX=NaN,lastChunkZ=NaN;
 function updateChunks(budget=2){
  const cx=Math.floor(camera.position.x/CHUNK_SIZE),cz=Math.floor(camera.position.z/CHUNK_SIZE);
+ if(cx===lastChunkX&&cz===lastChunkZ)return;
+ lastChunkX=cx;lastChunkZ=cz;
  chunks.forEach((chunk,key)=>{
   const [ix,iz]=key.split(',').map(Number);
   if(Math.abs(ix-cx)>1||Math.abs(iz-cz)>1){
@@ -471,6 +479,14 @@ const endPointer=e=>{if(joy&&e.pointerId===joy.id){joy=null;joyBase.style.displa
 addEventListener('pointerup',endPointer);addEventListener('pointercancel',endPointer);
 const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 const clock=new THREE.Clock();let frames=0,stamp=performance.now();
+let currentPixelRatio=Math.min(devicePixelRatio||1,basePixelRatio),fpsWindowStart=performance.now(),fpsWindowFrames=0,slowWindows=0,fastWindows=0;
+function adaptQuality(fps){
+ if(fps<32){slowWindows++;fastWindows=0}else if(fps>52){fastWindows++;slowWindows=0}else{slowWindows=0;fastWindows=0}
+ let changed=false;
+ if(slowWindows>=3&&currentPixelRatio>.78){currentPixelRatio=Math.max(.78,currentPixelRatio-.12);slowWindows=0;changed=true}
+ else if(fastWindows>=6&&currentPixelRatio<Math.min(devicePixelRatio||1,basePixelRatio)){currentPixelRatio=Math.min(devicePixelRatio||1,basePixelRatio,currentPixelRatio+.08);fastWindows=0;changed=true}
+ if(changed){renderer.setPixelRatio(currentPixelRatio);renderer.setSize(innerWidth,innerHeight)}
+}
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);grassMaterial.uniforms.uTime.value=clock.elapsedTime;updateWorldAtmosphere(clock.elapsedTime,dt);updateTreeWind(clock.elapsedTime);
  let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);if(joy&&Math.hypot(joy.dx,joy.dy)>8){s=joy.dx/50;f=-joy.dy/50}const mag=Math.hypot(f,s);if(mag>1){f/=mag;s/=mag}const speed=7.5*dt;
@@ -479,9 +495,9 @@ function animate(){
  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-HALF+1,HALF-1);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-HALF+1,HALF-1);
  updateChunks(1);camera.position.y=1.58+Math.max(0,getHeight(camera.position.x,camera.position.z));camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
  renderer.render(scene,camera);frames++;const now=performance.now();
- if(now-stamp>500){const fps=Math.round(frames*1000/(now-stamp));frames=0;stamp=now;document.getElementById('stats').innerHTML='THREE r187<br>'+chunks.size+' streamed chunks · '+Array.from(chunks.values()).reduce((n,c)=>n+c.count,0).toLocaleString()+' blades<br>'+Array.from(treeChunks.values()).reduce((n,c)=>n+c.count,0)+' trees nearby · '+fps+' FPS · '+(mobile?'mobile profile':'desktop profile')}
+ if(now-stamp>500){const fps=Math.round(frames*1000/(now-stamp));frames=0;stamp=now;fpsWindowFrames+=fps;const windowElapsed=now-fpsWindowStart;if(windowElapsed>=2000){adaptQuality(fpsWindowFrames/Math.max(1,Math.round(windowElapsed/500)));fpsWindowFrames=0;fpsWindowStart=now}document.getElementById('stats').innerHTML='THREE r187<br>'+chunks.size+' streamed chunks · '+Array.from(chunks.values()).reduce((n,c)=>n+c.count,0).toLocaleString()+' blades<br>'+Array.from(treeChunks.values()).reduce((n,c)=>n+c.count,0)+' trees nearby · '+fps+' FPS · '+qualityTier+' profile'}
 }
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.35:1.75))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,currentPixelRatio));renderer.setSize(innerWidth,innerHeight)});
 document.getElementById('stats').innerHTML='THREE r187<br>16k world · loading nearby grass…<br>'+(mobile?'mobile profile':'desktop profile');animate();
 }catch(e){showError(e)}
 </script></body></html>
