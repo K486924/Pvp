@@ -2,7 +2,7 @@
    Bump CACHE_VERSION whenever the app shell/cache strategy changes. */
 'use strict';
 
-const CACHE_VERSION = 'pixelblade-pvp-v8';
+const CACHE_VERSION = 'pixelblade-pvp-v7';
 const APP_CACHE = CACHE_VERSION + '-app';
 const RUNTIME_CACHE = CACHE_VERSION + '-runtime';
 const PEER_CACHE = CACHE_VERSION + '-peer';
@@ -13,7 +13,7 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(APP_CACHE);
     const base = self.registration.scope;
-    await cache.addAll([base, base + 'index.html', base + 'pixelblade-physics.js', base + 'assets/nature/bladegrass.glb', base + 'assets/nature/ConiferTree001_LOD2.opt.glb', base + 'assets/nature/Tree+1.opt.glb', base + 'assets/nature/Tree.opt.glb', base + 'assets/nature/lroc_color_2k.jpg', base + 'wasteland_clouds_puresky_2k.hdr', base + 'satara_night_no_lamps_2k.hdr']);
+    await cache.addAll([base, base + 'index.html', base + 'pixelblade-physics.js', base + 'assets/nature/bladegrass.glb', base + 'assets/nature/ConiferTree001_LOD2.opt.glb', base + 'assets/nature/Tree+1.opt.glb', base + 'assets/nature/Tree.opt.glb']);
     // Cache the matching r128 GLTF/Draco runtime so compressed tree assets also work offline.
     for (const url of TREE_RUNTIME_URLS) {
       try {
