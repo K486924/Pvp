@@ -661,7 +661,8 @@ function makeGrassChunk(rng,biome,ox,oz){
     if(biome==='island'){ const a=rng()*6.283, d=Math.sqrt(rng())*CHUNK*0.36; x=Math.cos(a)*d; z=Math.sin(a)*d; }
     else { x=(rng()-0.5)*CHUNK; z=(rng()-0.5)*CHUNK; }
     dummy.position.set(x,0,z); dummy.rotation.y=rng()*Math.PI*2;
-    if(GRASS_GLB_GEO) dummy.scale.set(2.4+rng()*1.8,0.75+rng()*0.55,2.4+rng()*1.8);\n    else { const sc=0.6+rng()*0.9; dummy.scale.set(sc,sc*(0.8+rng()*0.4),sc); }
+    if(GRASS_GLB_GEO) dummy.scale.set(2.4+rng()*1.8,0.75+rng()*0.55,2.4+rng()*1.8);
+    else { const sc=0.6+rng()*0.9; dummy.scale.set(sc,sc*(0.8+rng()*0.4),sc); }
     if(ox!==undefined&&roadDist(ox+x,oz+z)<ROAD_W*.5+1) dummy.scale.set(0,0,0);   // no grass on the road
     dummy.updateMatrix(); inst.setMatrixAt(i,dummy.matrix);
   }
