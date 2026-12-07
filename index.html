@@ -45,13 +45,21 @@ const footpaths=[
  [[-96,53],[-68,43],[-42,30],[-18,14],[0,0],[20,-16],[45,-30],[70,-39],[96,-45]]
 ];
 function pointSegmentDistance(x,z,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],den=dx*dx+dz*dz;const t=den?THREE.MathUtils.clamp(((x-a[0])*dx+(z-a[1])*dz)/den,0,1):0;return Math.hypot(x-(a[0]+dx*t),z-(a[1]+dz*t))}
-function getGrassDensity(x,z){
+function getGrassProfile(x,z){
  const town=THREE.MathUtils.smoothstep(Math.hypot(x,z),14,23);
  let pathDistance=Infinity;for(const line of footpaths)for(let i=0;i<line.length-1;i++)pathDistance=Math.min(pathDistance,pointSegmentDistance(x,z,line[i],line[i+1]));
  const path=THREE.MathUtils.smoothstep(pathDistance,1.15,3.5);
  const clearingNoise=fbm(x*.055+23,z*.055-17,3);
  const clearing=1-.62*THREE.MathUtils.smoothstep(clearingNoise,.66,.82);
- return town*path*clearing;
+ const baseCoverage=town*path*clearing;
+ // Broad, irregular vegetation islands create soft natural boundaries and occasional stray tufts.
+ const patchNoise=fbm(x*.115+41,z*.115-29,3);
+ const patch=THREE.MathUtils.smoothstep(patchNoise,.34,.61);
+ const patchCoverage=.16+.84*patch;
+ const density=baseCoverage*patchCoverage;
+ // As vegetation thins toward a path, clearing or patch edge, the remaining blades taper down.
+ const edgeHeight=.30+.70*THREE.MathUtils.smoothstep(baseCoverage,.06,.82)*(.48+.52*patch);
+ return {density,heightScale:edgeHeight};
 }
 function getHeight(x,z){const land=fbm(x*.01,z*.01)*8;const mountainMask=Math.max(0,fbm(x*.004+50,z*.004+50)-.5)*2;let h=land+mountainMask*mountainMask*120;for(const f of flatZones){const d=Math.hypot(x-f.x,z-f.z);if(d<f.radius+f.blend){const t=smooth01(Math.min(1,Math.max(0,(d-f.radius)/f.blend)));h=f.height+(h-f.height)*t}}return h}
 function makeGround(cx,cz){
@@ -120,14 +128,14 @@ function buildChunk(gx,gz){
   const x=cx+(rand()-.5)*SIZE,z=cz+(rand()-.5)*SIZE;
   // Fixed candidate budget means paths and settlements genuinely lose blades instead of
   // forcing the rejected instances to pile up elsewhere in the same chunk.
-  if(rand()>getGrassDensity(x,z))continue;
+  const profile=getGrassProfile(x,z);\n  if(rand()>profile.density)continue;
   const rootX=x,rootZ=z;
   // Two close, independently shaped blades form each micro-tuft.
   for(let pair=0;pair<2&&made<BLADES;pair++){
    const i=made++,angle=rand()*Math.PI*2,radius=.018+rand()*.038;
    const bx=rootX+Math.cos(angle)*radius,bz=rootZ+Math.sin(angle)*radius,y=getGroundSurfaceHeight(bx,bz);
    offsets.set([bx,y+.001,bz],i*3);
-   const hRoll=rand(),height=hRoll<.22?.28+rand()*.34:hRoll<.72?.62+rand()*.48:1.05+rand()*.62;
+   const hRoll=rand(),height=(hRoll<.22?.28+rand()*.34:hRoll<.72?.62+rand()*.48:1.05+rand()*.62)*profile.heightScale;
    const width=.78+rand()*.78;
    scales.set([width,height],i*2);yaws[i]=rand()*Math.PI*2;phases[i]=rand()*Math.PI*2;tints[i]=rand();
   }
