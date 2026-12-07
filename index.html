@@ -67,30 +67,7 @@ function hash(x,z){const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.fl
 function smooth01(t){return t*t*(3-2*t)}
 function vnoise(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=smooth01(x-ix),fz=smooth01(z-iz);const a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);const ab=a+(b-a)*fx,cd=c+(d-c)*fx;return ab+(cd-ab)*fz}
 function fbm(x,z,oct=4){let v=0,amp=1,tot=0;for(let i=0;i<oct;i++){v+=vnoise(x,z)*amp;tot+=amp;x*=2;z*=2;amp*=.5}return v/tot}
-const flatZones=[{x:0,z:0,radius:25,blend:20,height:2},{x:150,z:-80,radius:40,blend:30,height:5}];
-// World-space vegetation masks: a cleared village, winding footpaths and softer natural openings.
-const footpaths=[
- [[-96,3],[-68,1],[-42,-2],[-18,-1],[0,0],[22,3],[48,7],[72,5],[96,2]],
- [[-3,-96],[-1,-68],[2,-42],[0,-18],[0,0],[3,20],[7,46],[4,72],[1,96]],
- [[-96,53],[-68,43],[-42,30],[-18,14],[0,0],[20,-16],[45,-30],[70,-39],[96,-45]]
-];
-function pointSegmentDistance(x,z,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],den=dx*dx+dz*dz;const t=den?THREE.MathUtils.clamp(((x-a[0])*dx+(z-a[1])*dz)/den,0,1):0;return Math.hypot(x-(a[0]+dx*t),z-(a[1]+dz*t))}
-function getGrassProfile(x,z){
- const town=THREE.MathUtils.smoothstep(Math.hypot(x,z),14,23);
- let pathDistance=Infinity;for(const line of footpaths)for(let i=0;i<line.length-1;i++)pathDistance=Math.min(pathDistance,pointSegmentDistance(x,z,line[i],line[i+1]));
- const path=THREE.MathUtils.smoothstep(pathDistance,1.15,3.5);
- const clearingNoise=fbm(x*.055+23,z*.055-17,3);
- const clearing=1-.62*THREE.MathUtils.smoothstep(clearingNoise,.66,.82);
- const baseCoverage=town*path*clearing;
- // Broad, irregular vegetation islands create soft natural boundaries and occasional stray tufts.
- const patchNoise=fbm(x*.115+41,z*.115-29,3);
- const patch=THREE.MathUtils.smoothstep(patchNoise,.34,.61);
- const patchCoverage=.24+.76*patch;
- const density=baseCoverage*patchCoverage;
- // As vegetation thins toward a path, clearing or patch edge, the remaining blades taper down.
- const edgeHeight=.30+.70*THREE.MathUtils.smoothstep(baseCoverage,.06,.82)*(.48+.52*patch);
- return {density,heightScale:edgeHeight};
-}
+// Reference-map expansion sampler follows.
 function smoothstep(a,b,x){const t=THREE.MathUtils.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 const ROAD_SEGMENTS=[
  [0,28,-56,-16],[-56,-16,-120,-82],[-120,-82,-185,-155],
@@ -196,7 +173,7 @@ function getGrassProfile(x,z){
  return {density,heightScale:.32+.68*smoothstep(.04,.78,density)};
 }
 function getGroundSurfaceHeight(x,z){return getHeight(x,z)}
-function bladeGeometry(){function bladeGeometry(){
+function bladeGeometry(){
  const pos=[],uv=[],levels=[0,.52,1],widths=[1,.48,.012];
  for(let plane=0;plane<2;plane++)for(let s=0;s<2;s++){
   const y0=levels[s],y1=levels[s+1],w0=widths[s]*.072,w1=widths[s+1]*.072;
