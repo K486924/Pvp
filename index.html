@@ -283,11 +283,11 @@ ocean.position.y=-.02;ocean.receiveShadow=true;scene.add(ocean);
 // Separate flowing water surface above the starter-region riverbed.
 const riverGeometry=new THREE.BufferGeometry(),riverPositions=[],riverUvs=[],riverIndices=[];
 const RIVER_LOCAL_Z0=-110,RIVER_LOCAL_Z1=245,RIVER_STEPS=180,RIVER_HALF_WIDTH=9,HUB_LOCAL_Z_OFFSET=26*(WORLD_SCALE-1);
-function getRiverSurfaceHeight(x,z){const localZ=z-HUB_LOCAL_Z_OFFSET;if(localZ<RIVER_LOCAL_Z0||localZ>RIVER_LOCAL_Z1)return -Infinity;const centerX=92+Math.sin(localZ*.022)*22;if(Math.abs(x-centerX)>RIVER_HALF_WIDTH)return -Infinity;return getHeight(centerX,z)+4.4;}
+function getRiverSurfaceHeight(x,z){const localZ=z-HUB_LOCAL_Z_OFFSET;if(localZ<RIVER_LOCAL_Z0||localZ>RIVER_LOCAL_Z1)return -Infinity;const centerX=92+Math.sin(localZ*.022)*22;if(Math.abs(x-centerX)>RIVER_HALF_WIDTH)return -Infinity;const bankLevel=(getHeight(centerX-13,z)+getHeight(centerX+13,z))*.5;return bankLevel-.25;}
 for(let i=0;i<=RIVER_STEPS;i++){
  const localZ=RIVER_LOCAL_Z0+(RIVER_LOCAL_Z1-RIVER_LOCAL_Z0)*i/RIVER_STEPS;
  const worldZ=localZ+HUB_LOCAL_Z_OFFSET,centerX=92+Math.sin(localZ*.022)*22;
- const surfaceY=getHeight(centerX,worldZ)+4.4;
+ const surfaceY=(getHeight(centerX-13,worldZ)+getHeight(centerX+13,worldZ))*.5-.25;
  riverPositions.push(centerX-RIVER_HALF_WIDTH,surfaceY,worldZ,centerX+RIVER_HALF_WIDTH,surfaceY,worldZ);
  riverUvs.push(0,i/RIVER_STEPS,1,i/RIVER_STEPS);
  if(i<RIVER_STEPS){const a=i*2,b=a+1,c=a+2,d=a+3;riverIndices.push(a,c,b,b,c,d)}
