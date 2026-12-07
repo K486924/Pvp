@@ -282,7 +282,7 @@ function buildTerrainPatch(cx,cz,size,segments,material){
  const low=new THREE.Color(0xe6efcf),mid=new THREE.Color(0xe9dfbf),high=new THREE.Color(0xe2e5df),water=new THREE.Color(0xc5e0e8),color=new THREE.Color();
  for(let i=0;i<positions.count;i++){
   const x=positions.getX(i)+cx,z=positions.getZ(i)+cz,sample=sampleWorld(x,z),y=sample.height;
-  positions.setY(i,y);heightGrid[i]=y;uvs.setXY(i,(positions.getX(i)+size/2)/18,(positions.getZ(i)+size/2)/18);roadMasks[i]=THREE.MathUtils.smoothstep(sample.isRoad,.08,.72);
+  positions.setY(i,y);heightGrid[i]=y;uvs.setXY(i,(positions.getX(i)+size/2)/6,(positions.getZ(i)+size/2)/6);roadMasks[i]=THREE.MathUtils.smoothstep(sample.isRoad,.08,.72);
   if(y<.25)color.copy(water).lerp(low,THREE.MathUtils.smoothstep(y,-.4,.25));
   else {const t=THREE.MathUtils.clamp(y/48,0,1);color.copy(low).lerp(mid,THREE.MathUtils.smoothstep(t,0,.55)).lerp(high,THREE.MathUtils.smoothstep(t,.55,1))}
   colors[i*3]=color.r;colors[i*3+1]=color.g;colors[i*3+2]=color.b;
