@@ -7,14 +7,14 @@
 #hud{position:fixed;left:14px;top:14px;z-index:2;color:#e8eee4;text-shadow:0 2px 8px #000b;pointer-events:none}#hud strong{display:block;font-size:13px;letter-spacing:.13em;text-transform:uppercase}#hud span{display:block;margin-top:5px;font-size:11px;color:#c2d0bd}
 #stats{position:fixed;right:14px;top:14px;z-index:2;color:#e8eee4;background:#111a14b8;border:1px solid #ffffff20;border-radius:9px;padding:8px 10px;font:11px/1.5 ui-monospace,monospace;pointer-events:none}
 #dayNightToggle{position:fixed;right:14px;top:86px;z-index:3;border:1px solid #ffffff55;border-radius:22px;padding:9px 13px;background:#152033df;color:#f3f0dc;font:600 12px system-ui;box-shadow:0 3px 14px #0006;touch-action:manipulation}
-#hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2;padding:8px 12px;border-radius:20px;background:#111a14b8;border:1px solid #ffffff20;color:#dce7d7;font-size:11px;white-space:nowrap;pointer-events:none}
+#fullscreenToggle{position:fixed;right:14px;top:132px;z-index:3;border:1px solid #ffffff55;border-radius:22px;padding:9px 13px;background:#152033df;color:#f3f0dc;font:600 12px system-ui;box-shadow:0 3px 14px #0006;touch-action:manipulation}\n#hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2;padding:8px 12px;border-radius:20px;background:#111a14b8;border:1px solid #ffffff20;color:#dce7d7;font-size:11px;white-space:nowrap;pointer-events:none}
 #cross{position:fixed;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#edf5dc;box-shadow:0 0 7px #000;transform:translate(-50%,-50%);pointer-events:none}
 #joyBase{position:fixed;width:120px;height:120px;border-radius:50%;border:3px solid #ffffff44;background:#ffffff13;display:none;pointer-events:none;z-index:4;touch-action:none}#joyKnob{position:fixed;width:52px;height:52px;border-radius:50%;background:#ffffff66;border:3px solid #ffffffaa;display:none;pointer-events:none;z-index:4}#error{display:none;position:fixed;inset:0;z-index:5;background:#101710;color:#f1e9dc;padding:24px;white-space:pre-wrap;font:13px/1.5 monospace}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
 </head><body>
 <div id="hud"><strong>Pixelblade / Grass Study</strong><span>9 test chunks · centre spawn</span></div>
-<div id="stats">THREE r187<br>Preparing field…</div><button id="dayNightToggle" type="button">Switch to night</button><div id="cross"></div>
+<div id="stats">THREE r187<br>Preparing field…</div><button id="dayNightToggle" type="button">Switch to night</button><button id="fullscreenToggle" type="button" aria-label="Enter fullscreen">⛶ Fullscreen</button><div id="cross"></div>
 <div id="hint">Drag to look · WASD / arrow keys to move</div><div id="error"></div>
 <script type="module">
 import * as THREE from 'three';
@@ -202,6 +202,20 @@ const rainMat=new THREE.LineBasicMaterial({color:0xc7d8e7,transparent:true,opaci
 const weatherNames=['Clear','Cloudy','Breezy','Rain'];const weatherOrder=[0,0,1,2,1,3,0,2];let weatherMode=0,weatherBlend=0,windStrength=.82;
 const weatherLabel=document.createElement('div');weatherLabel.id='weatherLabel';weatherLabel.textContent='Clear skies';weatherLabel.style.cssText='position:fixed;left:14px;top:65px;z-index:2;color:#e8eee4;background:#111a1480;border:1px solid #ffffff20;border-radius:8px;padding:6px 9px;font:11px system-ui;pointer-events:none';document.body.appendChild(weatherLabel);
 let displayedDaylight=1,manualDayTarget=null,transitionFrom=1,transitionElapsed=0;
+const fullscreenButton=document.getElementById('fullscreenToggle');
+function syncFullscreenButton(){
+ const active=!!document.fullscreenElement;
+ fullscreenButton.textContent=active?'⛶ Exit fullscreen':'⛶ Fullscreen';
+ fullscreenButton.setAttribute('aria-label',active?'Exit fullscreen':'Enter fullscreen');
+}
+fullscreenButton.addEventListener('click',async()=>{
+ try{
+  if(document.fullscreenElement) await document.exitFullscreen();
+  else if(document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+  else {fullscreenButton.textContent='Fullscreen unavailable';}
+ }catch(e){fullscreenButton.textContent='Fullscreen unavailable';}
+});
+document.addEventListener('fullscreenchange',syncFullscreenButton);
 const dayNightButton=document.getElementById('dayNightToggle');
 dayNightButton.addEventListener('click',()=>{
  transitionFrom=displayedDaylight;manualDayTarget=displayedDaylight<.5?1:0;transitionElapsed=0;
