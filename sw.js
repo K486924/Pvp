@@ -2,7 +2,7 @@
    Bump CACHE_VERSION whenever the app shell/cache strategy changes. */
 'use strict';
 
-const CACHE_VERSION = 'pixelblade-pvp-v5';
+const CACHE_VERSION = 'pixelblade-pvp-v6';
 const APP_CACHE = CACHE_VERSION + '-app';
 const RUNTIME_CACHE = CACHE_VERSION + '-runtime';
 const PEER_CACHE = CACHE_VERSION + '-peer';
@@ -12,7 +12,7 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(APP_CACHE);
     const base = self.registration.scope;
-    await cache.addAll([base, base + 'index.html', base + 'pixelblade-physics.js', base + 'assets/nature/bladegrass.glb']);
+    await cache.addAll([base, base + 'index.html', base + 'pixelblade-physics.js', base + 'assets/nature/bladegrass.glb', base + 'assets/nature/ConiferTree001_LOD2.opt.glb', base + 'assets/nature/Tree+1.opt.glb', base + 'assets/nature/Tree.opt.glb']);
     // PeerJS is an optional enhancement for multiplayer. Cache an opaque
     // no-cors response too, so its classic script can still load offline.
     try {
