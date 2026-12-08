@@ -30,6 +30,64 @@
 #treeLabButton{position:fixed;right:14px;top:270px;z-index:8;border:1px solid #b5d19a99;border-radius:22px;padding:9px 14px;background:#18251ddd;color:#e8f1df;font:700 12px system-ui;box-shadow:0 3px 14px #0007;touch-action:manipulation}
 #treeLabPanel{display:none;position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:12;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:14px;border:1px solid #b5d19a66;border-radius:14px;background:#101811ed;color:#edf1e7;box-shadow:0 14px 40px #000b;backdrop-filter:blur(12px)}
 #treeLabPanel.open{display:block}#treeLabPanel h2{margin:0 0 5px;font:700 15px system-ui;letter-spacing:.1em;text-transform:uppercase;color:#d9e7c7}#treeLabPanel p{margin:5px 0 10px;color:#c0cbb8;font:12px/1.45 system-ui}#treeLabPanel .labMeta{font:11px/1.5 ui-monospace,monospace;color:#c9d6bf}#treeLabClose{float:right;border:1px solid #ffffff33;border-radius:18px;background:#ffffff12;color:#fff;padding:7px 11px}#treeLabStatus{color:#e0c98f!important}
+
+/* Mobile-first interface layout: controls stay inside safe areas and remain independently tappable. */
+button,.travelChoice{min-height:42px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
+button:focus-visible,.travelChoice:focus-visible{outline:2px solid #e5d1a4;outline-offset:2px}
+@media (max-width: 700px){
+ html,body{height:100%;height:100dvh;overscroll-behavior:none}
+ #hud{left:max(9px,env(safe-area-inset-left));top:max(9px,env(safe-area-inset-top));max-width:46vw}
+ #hud strong{font-size:10px;letter-spacing:.08em}
+ #hud span{font-size:9px;margin-top:3px;line-height:1.25}
+ #stats{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));max-width:42vw;padding:5px 7px;font-size:9px;line-height:1.35;border-radius:8px}
+ #dayNightToggle,#fullscreenToggle,#orbLightToggle,#travelButton,#treeLabButton{
+  right:max(9px,env(safe-area-inset-right));width:clamp(112px,34vw,142px);min-height:38px;padding:7px 9px;
+  border-radius:12px;font-size:10px;line-height:1.1;text-align:center;white-space:nowrap
+ }
+ #dayNightToggle{top:60px}
+ #fullscreenToggle{top:102px}
+ #orbLightToggle{top:144px}
+ #travelButton{top:186px}
+ #treeLabButton{top:228px}
+ #travelPanel{top:230px;right:max(9px,env(safe-area-inset-right));width:min(230px,calc(100vw - 18px));max-height:calc(100dvh - 250px);overflow-y:auto;padding:10px}
+ .travelChoice{min-height:42px;margin:4px 0;padding:9px;font-size:12px}
+ #treeLabPanel{top:max(7px,env(safe-area-inset-top));width:calc(100vw - 14px);max-height:calc(100dvh - 14px);padding:12px;border-radius:12px}
+ #treeLabPanel h2{font-size:14px}
+ #treeLabPanel p{font-size:11px;line-height:1.4}
+ #treeLabPanel .labMeta{font-size:10px}
+ #treeLabClose{min-height:38px;padding:7px 13px}
+ #hint{display:none}
+ #cross{width:5px;height:5px}
+ #joyBase{width:116px;height:116px}
+ #joyKnob{width:50px;height:50px}
+ #dragonCall{right:max(10px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));min-height:48px;min-width:124px;padding:10px 12px;font-size:11px;border-radius:15px}
+ #dragonMount{bottom:max(12px,env(safe-area-inset-bottom));min-height:48px;padding:10px 16px;font-size:12px}
+ #dragonFlight{right:max(10px,env(safe-area-inset-right));bottom:72px;gap:7px}
+ #dragonFlight button{width:62px;height:48px;min-height:48px;padding:5px;font-size:10px;border-radius:12px}
+ #error{padding:max(16px,env(safe-area-inset-top)) 16px;overflow:auto}
+}
+@media (max-width: 380px){
+ #hud{max-width:43vw}
+ #hud strong{font-size:9px}
+ #stats{max-width:43vw;font-size:8px}
+ #dayNightToggle,#fullscreenToggle,#orbLightToggle,#travelButton,#treeLabButton{width:108px;min-height:36px;font-size:9px}
+ #dayNightToggle{top:57px}#fullscreenToggle{top:96px}#orbLightToggle{top:135px}#travelButton{top:174px}#treeLabButton{top:213px}
+ #travelPanel{top:215px;max-height:calc(100dvh - 230px)}
+ #dragonFlight{bottom:68px}
+}
+@media (max-height: 560px) and (orientation:landscape){
+ #hud span:not(#treeStatus){display:none}
+ #dayNightToggle{top:8px;right:150px}
+ #fullscreenToggle{top:8px;right:8px}
+ #orbLightToggle{top:50px;right:150px}
+ #travelButton{top:50px;right:8px}
+ #treeLabButton{top:92px;right:8px}
+ #travelPanel{top:94px;right:8px;max-height:calc(100dvh - 104px)}
+ #hint{display:none}
+ #dragonCall{bottom:8px}
+ #dragonFlight{bottom:62px}
+}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
 </head><body>
@@ -996,7 +1054,7 @@ let yaw=0,pitch=-.08,joy=null,look=null;
 const joyBase=document.createElement('div');joyBase.id='joyBase';document.body.appendChild(joyBase);
 const joyKnob=document.createElement('div');joyKnob.id='joyKnob';document.body.appendChild(joyKnob);
 const isTouch=matchMedia('(pointer:coarse)').matches;
-addEventListener('pointerdown',e=>{if(e.target.closest?.('#dragonCall,#dragonFlight,#dragonMount'))return;if(isTouch&&e.clientX<innerWidth*.45){if(!joy){joy={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};joyBase.style.display=joyKnob.style.display='block';joyBase.style.left=(e.clientX-60)+'px';joyBase.style.top=(e.clientY-60)+'px';joyKnob.style.left=(e.clientX-26)+'px';joyKnob.style.top=(e.clientY-26)+'px'}}else if(!look&&!dragonMountState)look={id:e.pointerId,x:e.clientX,y:e.clientY}});
+addEventListener('pointerdown',e=>{if(e.target.closest?.('button,a,input,select,textarea,#travelPanel,#treeLabPanel'))return;if(isTouch&&e.clientX<innerWidth*.45){if(!joy){joy={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};joyBase.style.display=joyKnob.style.display='block';joyBase.style.left=(e.clientX-60)+'px';joyBase.style.top=(e.clientY-60)+'px';joyKnob.style.left=(e.clientX-26)+'px';joyKnob.style.top=(e.clientY-26)+'px'}}else if(!look&&!dragonMountState)look={id:e.pointerId,x:e.clientX,y:e.clientY}});
 addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){let dx=e.clientX-joy.x,dy=e.clientY-joy.y,m=Math.hypot(dx,dy);if(m>50){dx*=50/m;dy*=50/m}joy.dx=dx;joy.dy=dy;joyKnob.style.left=(joy.x+dx-26)+'px';joyKnob.style.top=(joy.y+dy-26)+'px'}if(look&&e.pointerId===look.id&&!dragonMountState){yaw-=(e.clientX-look.x)*.0042;pitch=THREE.MathUtils.clamp(pitch-(e.clientY-look.y)*.0035,-.85,.55);look.x=e.clientX;look.y=e.clientY}});
 const endPointer=e=>{if(joy&&e.pointerId===joy.id){joy=null;joyBase.style.display=joyKnob.style.display='none'}if(look&&e.pointerId===look.id)look=null};
 addEventListener('pointerup',endPointer);addEventListener('pointercancel',endPointer);
