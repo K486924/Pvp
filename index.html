@@ -27,7 +27,7 @@
 #travelLoading strong{font:600 14px system-ui;letter-spacing:.22em;text-transform:uppercase}
 #travelLoading span{margin-top:9px;color:#aab2a6;font:11px system-ui;letter-spacing:.12em}
 
-#treeLabButton{position:fixed;right:14px;top:270px;z-index:8;border:1px solid #b5d19a99;border-radius:22px;padding:9px 14px;background:#18251ddd;color:#e8f1df;font:700 12px system-ui;box-shadow:0 3px 14px #0007;touch-action:manipulation}
+#treeLabButton{display:none!important;position:fixed;right:14px;top:270px;z-index:8;border:1px solid #b5d19a99;border-radius:22px;padding:9px 14px;background:#18251ddd;color:#e8f1df;font:700 12px system-ui;box-shadow:0 3px 14px #0007;touch-action:manipulation}
 #treeLabPanel{display:none;position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:12;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:14px;border:1px solid #b5d19a66;border-radius:14px;background:#101811ed;color:#edf1e7;box-shadow:0 14px 40px #000b;backdrop-filter:blur(12px)}
 #treeLabPanel.open{display:block}#treeLabPanel h2{margin:0 0 5px;font:700 15px system-ui;letter-spacing:.1em;text-transform:uppercase;color:#d9e7c7}#treeLabPanel p{margin:5px 0 10px;color:#c0cbb8;font:12px/1.45 system-ui}#treeLabPanel .labMeta{font:11px/1.5 ui-monospace,monospace;color:#c9d6bf}#treeLabClose{float:right;border:1px solid #ffffff33;border-radius:18px;background:#ffffff12;color:#fff;padding:7px 11px}#treeLabStatus{color:#e0c98f!important}
 
@@ -609,7 +609,7 @@ function buildChunk(ix,iz){
  const MASK_RES=16,maskStep=CHUNK_SIZE/MASK_RES,profileGrid=new Array(MASK_RES*MASK_RES);
  for(let mz=0;mz<MASK_RES;mz++)for(let mx=0;mx<MASK_RES;mx++)profileGrid[mz*MASK_RES+mx]=getGrassProfile(cx-CHUNK_SIZE/2+(mx+.5)*maskStep,cz-CHUNK_SIZE/2+(mz+.5)*maskStep);
  // Keep a small bare-soil ring around every deterministic tree root, including adjacent chunks.
- const TREE_CLEAR_RADIUS=3.4,TREE_BUCKET_SIZE=8,treeBuckets=new Map();
+ const TREE_CLEAR_RADIUS=0,TREE_BUCKET_SIZE=8,treeBuckets=new Map();
  for(let tz=iz-1;tz<=iz+1;tz++)for(let tx=ix-1;tx<=ix+1;tx++)for(const list of collectTreePlacements(tx,tz))for(const tree of list){
   const bx=Math.floor(tree.x/TREE_BUCKET_SIZE),bz=Math.floor(tree.z/TREE_BUCKET_SIZE),key=bx+','+bz;
   if(!treeBuckets.has(key))treeBuckets.set(key,[]);treeBuckets.get(key).push(tree);
@@ -904,10 +904,9 @@ function makeTreeChunk(ix,iz){
  }
  scene.add(group);treeChunks.set(ix+','+iz,{group,count:entries[0].length+entries[1].length});
 }
-function updateTreeChunks(cx=Math.floor(camera.position.x/CHUNK_SIZE),cz=Math.floor(camera.position.z/CHUNK_SIZE)){
- if(!treeModelsReady)return;
- treeChunks.forEach((chunk,key)=>{const [ix,iz]=key.split(',').map(Number);if(Math.abs(ix-cx)>1||Math.abs(iz-cz)>1){scene.remove(chunk.group);treeChunks.delete(key)}});
- for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ix=cx+dx,iz=cz+dz;if(Math.abs((ix+.5)*CHUNK_SIZE)>HALF||Math.abs((iz+.5)*CHUNK_SIZE)>HALF)continue;const key=ix+','+iz;if(!treeChunks.has(key))makeTreeChunk(ix,iz)}
+function updateTreeChunks(){
+ // All tree rendering is intentionally disabled while the tree assets are being corrected.
+ treeChunks.forEach(chunk=>scene.remove(chunk.group));treeChunks.clear();
 }
 function updateTreeWind(elapsed){
  for(const template of treeTemplates)for(const part of template.parts){const mats=Array.isArray(part.material)?part.material:[part.material];for(const material of mats){const u=material.userData.treeWindUniforms;if(u){u.uTreeWindTime.value=elapsed;u.uTreeWindStrength.value=windStrength;u.uTreeWindDirection.value.set(.82,.48)}}}
@@ -963,10 +962,7 @@ async function treeLabLoad(){
 treeLabButton.addEventListener('click',()=>{treeLabStatus.textContent='Loading all 256 tree combinations…';treeLabActive=true;treeLabPanel.classList.add('open');treeLabButton.style.display='none';if(!treeLabBuilt)treeLabLoad();else{const sx=WORLD_SPAWN.x+260,sz=WORLD_SPAWN.z+260+8.5*13.5;playerPosition.set(sx,getGroundSurfaceHeight(sx,sz),sz);playerRoot.position.copy(playerPosition);yaw=0;pitch=-.08;lastChunkX=NaN;lastChunkZ=NaN;treeLabPanel.classList.remove('open');treeLabButton.style.display='block';}});
 document.getElementById('treeLabClose').addEventListener('click',()=>{treeLabPanel.classList.remove('open');treeLabButton.style.display='block';});
 
-Promise.all([
- treeLoader.loadAsync('assets/nature/Tree%2B1.opt.glb').then(g=>prepareTreeTemplate(g,'Tree+1')),
- treeLoader.loadAsync('assets/nature/ConiferTree001_LOD2.opt.glb').then(g=>prepareTreeTemplate(g,'ConiferTree001'))
-]).then(templates=>{treeTemplates=templates;treeModelsReady=true;updateTreeChunks();const count=Array.from(treeChunks.values()).reduce((n,c)=>n+c.count,0);treeStatus.textContent='Forest: loaded · 2 models · '+count+' trees nearby'}).catch(error=>{console.error('Forest model load failed:',error);treeStatus.textContent='Forest: LOAD FAILED · '+(error?.message||'check GLB / Draco')});
+treeModelsReady=false;treeStatus.textContent='Forest: trees temporarily disabled';
 
 let dragonMountState=null,dragonGroup=null,dragonWings=[],dragonUpHeld=false,dragonDownHeld=false,dragonSpeed=0;
 const dragonCallButton=document.getElementById('dragonCall'),dragonFlightPad=document.getElementById('dragonFlight');
