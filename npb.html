@@ -310,9 +310,9 @@ function updatePlayer(dt){
       const fx=-sy*cp,fy=sp,fz=-cy*cp;
       moveVector.set(cy,0,-sy);
       playerForward.set(fx,fy,fz);
-      const right=new THREE.Vector3(cy,0,-sy);
+      playerRight.set(cy,0,-sy);
       flyPosition.addScaledVector(playerForward,-flyDirection.z*200*dt);
-      flyPosition.addScaledVector(right,flyDirection.x*200*dt);
+      flyPosition.addScaledVector(playerRight,flyDirection.x*200*dt);
       flyPosition.y+=flyDirection.y*200*dt;
     }
     camera.position.copy(flyPosition);
