@@ -114,6 +114,8 @@ button:focus-visible,.travelChoice:focus-visible{outline:2px solid #e5d1a4;outli
 #downloadStatus{font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .menuSmall{font:13px/1.5 system-ui;color:#bbb}
 @media(max-width:600px){#menuBeta{left:-24px;top:22px;padding:11px 28px;font-size:17px}#menuCore{gap:18px;margin-top:10px}#menuTitle{font-size:48px}.menuAction{font-size:24px}#menuPlay{font-size:32px;min-width:180px}#menuDownload{font-size:23px}#menuSettings{right:14px;bottom:12px;font-size:18px}#menuSettingsIcon{width:58px;height:58px;font-size:39px}}
+/* World-building mode: render only the environment, mage and dragon. */
+#mainMenu,#hud,#stats,#dayNightToggle,#fullscreenToggle,#cross,#focusToggle,#dragonCall,#dragonMount,#dragonFlight,#orbLightToggle,#travelButton,#travelPanel,#travelLoading,#treeLabPanel,#error,#joyBase,#joyKnob{display:none!important}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
 </head><body>
@@ -1407,7 +1409,7 @@ focusButton.addEventListener('click',()=>{focusMode=!focusMode;focusButton.class
 const joyBase=document.createElement('div');joyBase.id='joyBase';document.body.appendChild(joyBase);
 const joyKnob=document.createElement('div');joyKnob.id='joyKnob';document.body.appendChild(joyKnob);
 const isTouch=matchMedia('(pointer:coarse)').matches;
-addEventListener('pointerdown',e=>{if(e.target.closest?.('button,a,input,select,textarea,#travelPanel,#treeLabPanel'))return;if(isTouch&&e.clientX<innerWidth*.45){if(!joy){joy={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};joyBase.style.display=joyKnob.style.display='block';joyBase.style.left=(e.clientX-60)+'px';joyBase.style.top=(e.clientY-60)+'px';joyKnob.style.left=(e.clientX-26)+'px';joyKnob.style.top=(e.clientY-26)+'px'}}else if(!look&&!dragonMountState)look={id:e.pointerId,x:e.clientX,y:e.clientY}});
+addEventListener('pointerdown',e=>{if(e.target.closest?.('button,a,input,select,textarea,#travelPanel,#treeLabPanel'))return;if(isTouch&&e.clientX<innerWidth*.45){if(!joy){joy={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};joyBase.style.display=joyKnob.style.display='block';joyBase.style.left=(e.clientX-60)+'px';joyBase.style.top=(e.clientY-60)+'px';joyKnob.style.left=(e.clientX-26)+'px';joyKnob.style.top=(e.clientY-26)+'px'}}else if(false)look={id:e.pointerId,x:e.clientX,y:e.clientY}});
 addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){let dx=e.clientX-joy.x,dy=e.clientY-joy.y,m=Math.hypot(dx,dy);if(m>50){dx*=50/m;dy*=50/m}joy.dx=dx;joy.dy=dy;joyKnob.style.left=(joy.x+dx-26)+'px';joyKnob.style.top=(joy.y+dy-26)+'px'}if(look&&e.pointerId===look.id&&!dragonMountState){cameraYaw-=(e.clientX-look.x)*.0042;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-look.y)*.0035,-.72,.68);look.x=e.clientX;look.y=e.clientY}});
 const endPointer=e=>{if(joy&&e.pointerId===joy.id){joy=null;joyBase.style.display=joyKnob.style.display='none'}if(look&&e.pointerId===look.id)look=null};
 addEventListener('pointerup',endPointer);addEventListener('pointercancel',endPointer);
@@ -1423,7 +1425,7 @@ function adaptQuality(fps){
 }
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(farTerrainShader)farTerrainShader.uniforms.uNearTerrainCenter.value.set((Math.floor(camera.position.x/CHUNK_SIZE)+.5)*CHUNK_SIZE,(Math.floor(camera.position.z/CHUNK_SIZE)+.5)*CHUNK_SIZE);grassMaterial.uniforms.uTime.value=clock.elapsedTime;if(riverMaterial.userData.shader)riverMaterial.userData.shader.uniforms.uRiverTime.value=clock.elapsedTime;updateWorldAtmosphere(clock.elapsedTime,dt);updateTreeWind(clock.elapsedTime);
- let f=teleporting?0:(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=teleporting?0:(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);if(joy&&Math.hypot(joy.dx,joy.dy)>8){s=joy.dx/50;f=-joy.dy/50}const mag=Math.hypot(f,s);if(mag>1){f/=mag;s/=mag}const moving=mag>.08;updateWaterRipples(dt,clock.elapsedTime,moving);
+ let f=0,s=0;const mag=Math.hypot(f,s);if(mag>1){f/=mag;s/=mag}const moving=mag>.08;updateWaterRipples(dt,clock.elapsedTime,moving);
  const mounted=updateDragonFlight(dt,f,s);
  if(dragonGroup&&!dragonMountState?.mounted){const distance=Math.hypot(playerPosition.x-dragonGroup.position.x,playerPosition.z-dragonGroup.position.z);dragonMountButton.style.display=distance<8?'block':'none';dragonGroup.position.y=getGroundSurfaceHeight(dragonGroup.position.x,dragonGroup.position.z)+1.15;dragonGroup.rotation.y=dragonGroup.rotation.y;}
  if(!mounted){
@@ -1435,17 +1437,19 @@ function animate(){
   playerPosition.y=getGroundSurfaceHeight(playerPosition.x,playerPosition.z);playerRoot.position.copy(playerPosition);playerRoot.rotation.y=yaw;
   updateMageOperatorRig(mageRig,dt,{moving,f,s,sprinting:false});
   updateChunks(1);
-  const cameraDistance=focusMode?3.35:5.4;
+  const cameraDistance=8.6;
   const horizontalDistance=cameraDistance*Math.cos(pitch);
   const cameraOffset=new THREE.Vector3(Math.sin(cameraYaw)*horizontalDistance,Math.sin(pitch)*cameraDistance,Math.cos(cameraYaw)*horizontalDistance);
   camera.position.set(playerPosition.x+cameraOffset.x,playerPosition.y+1.35+cameraOffset.y,playerPosition.z+cameraOffset.z);
-  camera.lookAt(playerPosition.x,playerPosition.y+(focusMode?1.22:1.15),playerPosition.z);
+  camera.lookAt(playerPosition.x+1.65,playerPosition.y+1.15,playerPosition.z+.35);
  }else{updateChunks(1)}
 
  renderer.render(scene,camera);frames++;const now=performance.now();
  if(now-stamp>500){const fps=Math.round(frames*1000/(now-stamp));frames=0;stamp=now;fpsWindowFrames+=fps;const windowElapsed=now-fpsWindowStart;if(windowElapsed>=2000){adaptQuality(fpsWindowFrames/Math.max(1,Math.round(windowElapsed/500)));fpsWindowFrames=0;fpsWindowStart=now}document.getElementById('stats').innerHTML='THREE r187<br>'+chunks.size+' streamed chunks · '+Array.from(chunks.values()).reduce((n,c)=>n+c.count,0).toLocaleString()+' blades<br>'+Array.from(treeChunks.values()).reduce((n,c)=>n+c.count,0)+' trees nearby · '+fps+' FPS · '+qualityTier+' profile'}
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,currentPixelRatio));renderer.setSize(innerWidth,innerHeight)});
-document.getElementById('stats').innerHTML='THREE r187<br>16k world · loading nearby grass…<br>'+(mobile?'mobile profile':'desktop profile');animate();
+summonDragon();
+if(dragonGroup){const dx=playerPosition.x+3.8,dz=playerPosition.z+1.5;dragonGroup.position.set(dx,getGroundSurfaceHeight(dx,dz)+1.15,dz);dragonGroup.rotation.y=-.35;}
+document.getElementById('stats').innerHTML='';animate();
 }catch(e){showError(e)}
 </script></body></html>
