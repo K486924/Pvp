@@ -780,6 +780,7 @@ function treeLabBuild(templates){
    for(const mat of list){mat.map=treeLabLeafMaps[leafIndex];mat.color.set(0xffffff);mat.transparent=true;mat.alphaTest=.18;mat.side=THREE.DoubleSide;mat.needsUpdate=true;}
    const mesh=new THREE.Mesh(part.geometry,mats);mesh.position.set(x,y+4.35,z);mesh.scale.setScalar(5.15);mesh.rotation.y=(n%4)*.55;mesh.castShadow=true;mesh.receiveShadow=true;treeLabGroup.add(mesh);
   }
+  const labelCanvas=document.createElement('canvas');labelCanvas.width=512;labelCanvas.height=112;const labelCtx=labelCanvas.getContext('2d');labelCtx.fillStyle='rgba(15,22,16,.82)';labelCtx.fillRect(0,0,512,112);labelCtx.fillStyle='#e5edda';labelCtx.font='bold 34px system-ui';labelCtx.textAlign='center';labelCtx.fillText('F'+(Math.floor(n/4)%4+1)+'  /  '+treeLabBarkNames[barkIndex].replace('bark_','').toUpperCase()+'  /  '+treeLabLeafPaths[leafIndex].split('/').pop().replace('leaf_','').replace('.png','').toUpperCase(),256,70);const labelTexture=new THREE.CanvasTexture(labelCanvas);labelTexture.colorSpace=THREE.SRGBColorSpace;const label=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTexture,transparent:true,depthWrite:false}));label.position.set(x,y+10.3,z);label.scale.set(5.8,1.27,1);treeLabGroup.add(label);
  }
  treeLabStatus.textContent='Ready · 16 platform trees · 4 foliage GLBs · 8 bark PNGs · 8 leaf PNGs';
 }
