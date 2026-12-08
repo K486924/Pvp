@@ -156,7 +156,7 @@ document.getElementById('menuSettings').addEventListener('click',()=>{
  const p=document.createElement('p');p.className='menuSmall';p.textContent='Current device: '+(matchMedia('(pointer:coarse)').matches?'Touch / mobile':'Mouse / desktop');document.getElementById('menuDialogCard').appendChild(p);
 });
 const coreAssets=[
-'assets/nature/Tree%2B1.opt.glb','assets/nature/ConiferTree001_LOD2.opt.glb',
+'assets/nature/Tree%2B1.opt.glb','assets/nature/ConiferTree001_LOD2.opt.glb',\n 'assets/nature/t222.glb','assets/nature/t3.glb','assets/nature/t4.glb',
  'assets/nature/lroc_color_2k.jpg','assets/nature/grassy.png','assets/nature/path.png',
  'assets/nature/f1.glb','assets/nature/f2.glb','assets/nature/f3.glb','assets/nature/f4.glb',
  'assets/nature/bark_birch.png','assets/nature/bark_oak.png','assets/nature/bark_pine.png','assets/nature/bark_beech.png',
@@ -1154,14 +1154,60 @@ function makeTreeChunk(ix,iz){
  scene.add(group);treeChunks.set(ix+','+iz,{group,count:entries[0].length+entries[1].length});
 }
 function updateTreeChunks(){
- // All tree rendering is intentionally disabled while the tree assets are being corrected.
+ // Procedural forest streaming stays disabled during this focused spawn-area tree test.
  treeChunks.forEach(chunk=>scene.remove(chunk.group));treeChunks.clear();
 }
 function updateTreeWind(elapsed){
  for(const template of treeTemplates)for(const part of template.parts){const mats=Array.isArray(part.material)?part.material:[part.material];for(const material of mats){const u=material.userData.treeWindUniforms;if(u){u.uTreeWindTime.value=elapsed;u.uTreeWindStrength.value=windStrength;u.uTreeWindDirection.value.set(.82,.48)}}}
 }
-// Tree Lab showcase removed; no dedicated test grove remains.
-treeModelsReady=false;treeStatus.textContent='Forest: trees temporarily disabled';
+// Temporary spawn grove: every wood model is paired with every foliage model.
+// Each foliage canopy is deliberately sunk into the upper branches to prevent floating leaves.
+const spawnTreeTestGroup=new THREE.Group();spawnTreeTestGroup.name='Spawn Tree Combination Test';scene.add(spawnTreeTestGroup);
+async function loadSpawnTreeTestGrove(){
+ const woodPaths=['assets/nature/t222.glb','assets/nature/t3.glb','assets/nature/t4.glb'];
+ const leafPaths=['assets/nature/f1.glb','assets/nature/f2.glb','assets/nature/f3.glb','assets/nature/f4.glb'];
+ const barkPaths=['assets/nature/bark_ash.png','assets/nature/bark_beech.png','assets/nature/bark_birch.png','assets/nature/bark_cedar.png','assets/nature/bark_elder.png','assets/nature/bark_maple.png','assets/nature/bark_oak.png','assets/nature/bark_pine.png'];
+ const leafTexturePaths=['assets/nature/leaf_beech.png','assets/nature/leaf_birch.png','assets/nature/leaf_holly.png','assets/nature/leaf_maple.png','assets/nature/leaf_rowan.png','assets/nature/leaf_silverheart.png','assets/nature/leaf_willow.png','assets/leaf_ash.png'];
+ try{
+  treeStatus.textContent='Forest: loading 12 tree combinations…';
+  const textureLoader=new THREE.TextureLoader();
+  const [woodFiles,leafFiles,barkMaps,leafMaps]=await Promise.all([
+   Promise.all(woodPaths.map(path=>treeLoader.loadAsync(path))),
+   Promise.all(leafPaths.map(path=>treeLoader.loadAsync(path))),
+   Promise.all(barkPaths.map(path=>textureLoader.loadAsync(path))),
+   Promise.all(leafTexturePaths.map(path=>textureLoader.loadAsync(path)))
+  ]);
+  const woods=woodFiles.map((g,i)=>prepareTreeTemplate(g,woodPaths[i]));
+  const foliage=leafFiles.map((g,i)=>prepareTreeTemplate(g,leafPaths[i]));
+  for(const tex of [...barkMaps,...leafMaps]){tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());}
+  const up=new THREE.Vector3(0,1,0),count=woodPaths.length*leafPaths.length;
+  for(let i=0;i<count;i++){
+   const woodIndex=Math.floor(i/leafPaths.length),leafIndex=i%leafPaths.length;
+   const angle=(i/count)*Math.PI*2-Math.PI/2,radius=34;
+   const x=WORLD_SPAWN.x+Math.cos(angle)*radius,z=WORLD_SPAWN.z+Math.sin(angle)*radius;
+   const y=getGroundSurfaceHeight(x,z),tree=new THREE.Group();tree.name='Tree combo '+(woodIndex+1)+'-'+(leafIndex+1);
+   tree.position.set(x,y,z);tree.rotation.y=(i*2.399)% (Math.PI*2);
+   const woodRoot=new THREE.Group();woodRoot.scale.setScalar(9.5);tree.add(woodRoot);
+   for(const part of woods[woodIndex].parts){
+    const source=Array.isArray(part.material)?part.material[0]:part.material;
+    const mat=new THREE.MeshStandardMaterial({map:barkMaps[i%barkMaps.length],color:0xffffff,roughness:1,metalness:0,side:THREE.DoubleSide});
+    const mesh=new THREE.Mesh(part.geometry,mat);mesh.castShadow=true;mesh.receiveShadow=true;woodRoot.add(mesh);
+   }
+   const leafRoot=new THREE.Group();leafRoot.position.y=9.5*.36;leafRoot.scale.setScalar(.74);tree.add(leafRoot);
+   for(const part of foliage[leafIndex].parts){
+    const hasColors=!!part.geometry.attributes.color;
+    const mat=new THREE.MeshStandardMaterial({map:leafMaps[i%leafMaps.length],color:0xffffff,vertexColors:hasColors,roughness:1,metalness:0,side:THREE.DoubleSide,alphaTest:.22});
+    const mesh=new THREE.Mesh(part.geometry,mat);mesh.castShadow=true;mesh.receiveShadow=true;leafRoot.add(mesh);
+   }
+   spawnTreeTestGroup.add(tree);
+  }
+  treeModelsReady=true;treeStatus.textContent='Forest test: 12 combinations around spawn';
+ }catch(error){
+  treeStatus.textContent='Forest test failed: '+(error?.message||String(error));
+  console.error('Spawn tree test failed:',error);
+ }
+}
+loadSpawnTreeTestGrove();
 
 let dragonMountState=null,dragonGroup=null,dragonWings=[],dragonUpHeld=false,dragonDownHeld=false,dragonSpeed=0;
 const dragonCallButton=document.getElementById('dragonCall'),dragonFlightPad=document.getElementById('dragonFlight');
