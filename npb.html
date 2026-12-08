@@ -385,6 +385,7 @@ function applyQuality(name){
   CFG.OBJECT_RADIUS=p.OBJECT_RADIUS;
   if(p.GRASS_RADIUS!==undefined)CFG.GRASS_RADIUS=p.GRASS_RADIUS;
   camera.far=p.FAR;
+  if(scene.fog){scene.fog.near=p.FAR*.42;scene.fog.far=p.FAR;}
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,p.PIXEL_RATIO??1.25,1.5));
   if(chunkManager)chunkManager.invalidate();
