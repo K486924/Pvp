@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Game</title>
+<style>
+:root{color-scheme:dark;--white:#f5f5f5;--muted:#999;--line:rgba(255,255,255,.82)}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:var(--white)}
+body{font-family:"Segoe Script","Brush Script MT","Apple Chancery",cursive}
+button{font:inherit;color:inherit}
+#app{position:relative;width:100%;height:100%;min-height:100svh;background:#000;overflow:hidden}
+#menu{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:28px}
+.menu-stack{width:min(340px,82vw);display:flex;flex-direction:column;gap:18px;transform:translateY(-2vh)}
+.menu-button{width:100%;min-height:66px;border:1px solid var(--line);border-radius:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .18s,color .18s}
+.menu-button span{font-family:Arial,Helvetica,sans-serif;font-size:clamp(17px,4vw,21px);font-weight:800;letter-spacing:.24em}
+.menu-button:active,.menu-button:hover{background:var(--white);color:#000}
+.menu-button:focus-visible,.settings-button:focus-visible,.back-button:focus-visible{outline:2px solid white;outline-offset:5px}
+.settings-button{position:absolute;right:max(22px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));border:1px solid var(--line);background:#000;padding:13px 20px;min-width:132px;cursor:pointer}
+.settings-button span{font:800 13px Arial,Helvetica,sans-serif;letter-spacing:.2em}
+.settings-button:active,.settings-button:hover{background:#fff;color:#000}
+.panel{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:28px}
+.panel.active{display:flex}
+.panel-inner{width:min(560px,88vw);border:1px solid var(--line);padding:clamp(24px,6vw,42px);text-align:center}
+.panel-title{font-size:clamp(30px,7vw,44px);font-weight:400;margin:0 0 28px}
+.panel-copy{font-size:clamp(18px,4vw,23px);line-height:1.5;color:#ddd;margin:0 0 26px}
+.panel-label{font:800 12px Arial,Helvetica,sans-serif;letter-spacing:.2em;color:var(--muted);margin:0 0 22px}
+.panel-actions{display:flex;flex-direction:column;gap:12px}
+.panel-action{border:1px solid var(--line);background:transparent;padding:16px 12px;cursor:pointer}
+.panel-action strong{font:800 13px Arial,Helvetica,sans-serif;letter-spacing:.2em}
+.panel-action:active,.panel-action:hover{background:#fff;color:#000}
+.panel-action:disabled{opacity:.38;cursor:not-allowed;background:transparent;color:#fff}
+.back-button{position:absolute;left:max(22px,env(safe-area-inset-left));top:max(22px,env(safe-area-inset-top));border:0;background:transparent;padding:12px 4px;cursor:pointer;font-size:22px}
+.back-button span{font:800 12px Arial,Helvetica,sans-serif;letter-spacing:.2em}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:20px;border-top:1px solid #555;padding:18px 0;text-align:left;font-size:19px}
+.setting-row:last-of-type{border-bottom:1px solid #555}
+.setting-row input{accent-color:#fff;width:18px;height:18px}
+#notice{min-height:24px;margin-top:18px;color:#bbb;font-size:16px}
+@media(max-height:460px){.menu-stack{gap:10px;width:min(300px,72vw)}.menu-button{min-height:48px}.panel-inner{padding:18px}.panel-title{margin-bottom:14px}}
+</style>
+</head>
+<body>
+<main id="app" aria-label="Game menu">
+  <section id="menu" aria-label="Main menu">
+    <div class="menu-stack">
+      <button class="menu-button" data-open="player"><span>PLAYER</span></button>
+      <button class="menu-button" data-open="assets"><span>ASSETS</span></button>
+    </div>
+    <button class="settings-button" data-open="settings"><span>SETTINGS</span></button>
+  </section>
+
+  <section class="panel" id="player" aria-label="Player">
+    <button class="back-button" data-back><span>← BACK</span></button>
+    <div class="panel-inner">
+      <h1 class="panel-title">Player</h1>
+      <p class="panel-copy">Player profile and character selection will be added here.</p>
+      <p class="panel-label">PLAYER SECTION</p>
+    </div>
+  </section>
+
+  <section class="panel" id="assets" aria-label="Assets">
+    <button class="back-button" data-back><span>← BACK</span></button>
+    <div class="panel-inner">
+      <h1 class="panel-title">Assets</h1>
+      <p class="panel-copy">Download the complete map and game assets for offline play.</p>
+      <p class="panel-label">FULL MAP + ASSET PACKAGE</p>
+      <div class="panel-actions">
+        <button class="panel-action" id="download-all" disabled><strong>DOWNLOAD ALL</strong></button>
+      </div>
+      <div id="notice" role="status">THE MAP AND ASSET PACKAGE ARE NOT BUILT YET.</div>
+    </div>
+  </section>
+
+  <section class="panel" id="settings" aria-label="Settings">
+    <button class="back-button" data-back><span>← BACK</span></button>
+    <div class="panel-inner">
+      <h1 class="panel-title">Settings</h1>
+      <p class="panel-copy">Basic settings</p>
+      <label class="setting-row"><span>Show interface text</span><input type="checkbox" checked></label>
+      <label class="setting-row"><span>Vibration</span><input type="checkbox" checked></label>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  const menu = document.getElementById('menu');
+  const panels = [...document.querySelectorAll('.panel')];
+  function showPanel(id) {
+    menu.style.display = 'none';
+    panels.forEach(panel => panel.classList.toggle('active', panel.id === id));
+  }
+  function showMenu() {
+    panels.forEach(panel => panel.classList.remove('active'));
+    menu.style.display = 'flex';
+  }
+  document.querySelectorAll('[data-open]').forEach(button => {
+    button.addEventListener('click', () => showPanel(button.dataset.open));
+  });
+  document.querySelectorAll('[data-back]').forEach(button => {
+    button.addEventListener('click', showMenu);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') showMenu();
+  });
+})();
+</script>
+</body>
+</html>
