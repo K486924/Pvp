@@ -241,9 +241,130 @@ function debugWorldMap(){
 }
 // ===== END: WORLD =====
 
+// ===== SECTION: CHUNKS =====
+function chunkKey(cx,cz){return cx+','+cz;}
+function worldToChunk(x,z){
+  return {cx:clamp(Math.floor((x+CFG.HALF)/CFG.CHUNK),0,CFG.CHUNKS_PER_SIDE-1),cz:clamp(Math.floor((z+CFG.HALF)/CFG.CHUNK),0,CFG.CHUNKS_PER_SIDE-1)};
+}
+class ChunkManager{
+  constructor(scene){
+    this.scene=scene;this.activeChunks=new Map();this.pending=[];this.pendingKeys=new Set();this.lastCenterKey=null;this.gridVisible=false;this.gridMesh=null;this.desired=new Map();
+    this.gridMaterial=new THREE.LineBasicMaterial({color:0x303438,transparent:true,opacity:.72,depthTest:true,depthWrite:false});
+  }
+  invalidate(){this.lastCenterKey=null;}
+  update(playerX,playerZ){
+    const center=worldToChunk(playerX,playerZ),key=chunkKey(center.cx,center.cz);
+    if(key!==this.lastCenterKey){this.lastCenterKey=key;this._rebuildDesired(center.cx,center.cz);}
+    if(this.pending.length){
+      const item=this.pending.shift();this.pendingKeys.delete(item.key);
+      if(this.desired.has(item.key)&&!this.activeChunks.has(item.key)){
+        const mesh=buildTerrainChunk(item.cx,item.cz,item.lod);
+        mesh.userData.lod=item.lod;this.scene.add(mesh);this.activeChunks.set(item.key,mesh);
+      }
+    }
+  }
+  _rebuildDesired(centerX,centerZ){
+    const radius=Math.max(0,Math.floor(CFG.TERRAIN_RADIUS)),next=new Map(),candidates=[];
+    for(let dz=-radius;dz<=radius;dz++)for(let dx=-radius;dx<=radius;dx++){
+      const cx=centerX+dx,cz=centerZ+dz;
+      if(cx<0||cz<0||cx>=CFG.CHUNKS_PER_SIDE||cz>=CFG.CHUNKS_PER_SIDE)continue;
+      const ring=Math.max(Math.abs(dx),Math.abs(dz));
+      const lod=ring<=1?0:(ring===2?1:(ring===3?2:3)),key=chunkKey(cx,cz);
+      next.set(key,{cx,cz,lod});candidates.push({key,cx,cz,lod,ring,distSq:dx*dx+dz*dz});
+    }
+    for(const [key,mesh] of this.activeChunks){
+      const wanted=next.get(key);
+      if(!wanted||mesh.userData.lod!==wanted.lod){
+        this.scene.remove(mesh);mesh.geometry.dispose();this.activeChunks.delete(key);
+      }
+    }
+    this.desired=next;candidates.sort((a,b)=>a.distSq-b.distSq||a.ring-b.ring);
+    this.pending=[];this.pendingKeys.clear();
+    for(const item of candidates)if(!this.activeChunks.has(item.key)&&!this.pendingKeys.has(item.key)){this.pending.push(item);this.pendingKeys.add(item.key);}
+    if(this.gridVisible)this._rebuildGrid();
+  }
+  setGridVisible(visible){
+    this.gridVisible=!!visible;
+    if(this.gridVisible)this._rebuildGrid();
+    else if(this.gridMesh){this.scene.remove(this.gridMesh);this.gridMesh.geometry.dispose();this.gridMesh=null;}
+  }
+  _rebuildGrid(){
+    if(!this.gridVisible)return;
+    if(this.gridMesh){this.scene.remove(this.gridMesh);this.gridMesh.geometry.dispose();this.gridMesh=null;}
+    const positions=[],samples=8;
+    for(const item of this.desired.values()){
+      const x0=-CFG.HALF+item.cx*CFG.CHUNK,z0=-CFG.HALF+item.cz*CFG.CHUNK,x1=x0+CFG.CHUNK,z1=z0+CFG.CHUNK;
+      for(let i=0;i<samples;i++){
+        const t=i/samples,tn=(i+1)/samples;
+        let a=x0+t*CFG.CHUNK,b=x0+tn*CFG.CHUNK;
+        positions.push(a,getHeight(a,z0)+.35,z0,b,getHeight(b,z0)+.35,z0);
+        positions.push(a,getHeight(a,z1)+.35,z1,b,getHeight(b,z1)+.35,z1);
+        a=z0+t*CFG.CHUNK;b=z0+tn*CFG.CHUNK;
+        positions.push(x0,getHeight(x0,a)+.35,a,x0,getHeight(x0,b)+.35,b);
+        positions.push(x1,getHeight(x1,a)+.35,a,x1,getHeight(x1,b)+.35,b);
+      }
+    }
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.computeBoundingSphere();
+    this.gridMesh=new THREE.LineSegments(geometry,this.gridMaterial);this.scene.add(this.gridMesh);
+  }
+  disposeAll(){
+    for(const mesh of this.activeChunks.values()){this.scene.remove(mesh);mesh.geometry.dispose();}
+    this.activeChunks.clear();this.pending.length=0;this.pendingKeys.clear();this.desired.clear();
+    if(this.gridMesh){this.scene.remove(this.gridMesh);this.gridMesh.geometry.dispose();this.gridMesh=null;}
+    this.gridMaterial.dispose();this.lastCenterKey=null;
+  }
+}
+// ===== END: CHUNKS =====
+
+// ===== SECTION: TERRAIN =====
+const TERRAIN_MATERIAL=new THREE.MeshLambertMaterial({vertexColors:true,flatShading:false});
+const TERRAIN_LOD_SEGMENTS=[64,32,16,8];
+function buildTerrainChunk(cx,cz,lod){
+  const segments=TERRAIN_LOD_SEGMENTS[clamp(lod|0,0,3)],columns=segments+1,baseCount=columns*columns,skirtCount=columns*4,vertexCount=baseCount+skirtCount;
+  const x0=-CFG.HALF+cx*CFG.CHUNK,z0=-CFG.HALF+cz*CFG.CHUNK,step=CFG.CHUNK/segments;
+  const positions=new Float32Array(vertexCount*3),colours=new Float32Array(vertexCount*3),indices=[];
+  for(let iz=0;iz<=segments;iz++){
+    const z=z0+iz*step;
+    for(let ix=0;ix<=segments;ix++){
+      const x=x0+ix*step,index=iz*columns+ix,p=index*3;
+      positions[p]=x;positions[p+1]=getHeight(x,z);positions[p+2]=z;
+      const c=debugBiomeColor(x,z);colours[p]=c.r;colours[p+1]=c.g;colours[p+2]=c.b;
+    }
+  }
+  for(let iz=0;iz<segments;iz++)for(let ix=0;ix<segments;ix++){
+    const a=iz*columns+ix,b=a+columns,c=a+1,d=b+1;
+    indices.push(a,b,c,c,b,d);
+  }
+  let skirtOffset=baseCount;
+  const addSkirt=edge=>{
+    const start=skirtOffset;
+    for(let i=0;i<edge.length;i++){
+      const source=edge[i],p=source*3,q=skirtOffset*3;
+      positions[q]=positions[p];positions[q+1]=positions[p+1]-8;positions[q+2]=positions[p+2];
+      colours[q]=colours[p];colours[q+1]=colours[p+1];colours[q+2]=colours[p+2];skirtOffset++;
+    }
+    for(let i=0;i<edge.length-1;i++){
+      const topA=edge[i],topB=edge[i+1],lowA=start+i,lowB=start+i+1;
+      indices.push(topA,lowA,topB,topB,lowA,lowB);
+    }
+  };
+  const north=[],south=[],west=[],east=[];
+  for(let i=0;i<=segments;i++){north.push(i);south.push(segments*columns+i);west.push(i*columns);east.push(i*columns+segments);}
+  addSkirt(north);addSkirt(south);addSkirt(west);addSkirt(east);
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+  geometry.setAttribute('color',new THREE.BufferAttribute(colours,3));
+  geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();
+  const mesh=new THREE.Mesh(geometry,TERRAIN_MATERIAL);
+  mesh.name='TerrainChunk_'+cx+'_'+cz+'_LOD'+lod;mesh.frustumCulled=true;mesh.userData={cx,cz,lod};
+  return mesh;
+}
+// ===== END: TERRAIN =====
+
 // ===== SECTION: MAIN =====
 let scene,camera,renderer,clock;
-let ground,groundMaterial;
+let chunkManager,chunkGridButton;
 let qualityName=CFG.QUALITY,qualityTimer=0,fpsAverage=60;
 let frameCount=0,fpsElapsed=0,lastDebugUpdate=0;
 let debugElement,flyButton;
@@ -251,7 +372,6 @@ let resizeObserver;
 const fogColor=0xc7c9ca;
 const cameraTarget=new THREE.Vector3();
 const cameraOffset=new THREE.Vector3();
-const tempColor=new THREE.Color();
 const playerForward=new THREE.Vector3();
 const playerRight=new THREE.Vector3();
 const moveVector=new THREE.Vector3();
@@ -263,10 +383,11 @@ function applyQuality(name){
   const p=QUALITY_PRESETS[name];
   CFG.TERRAIN_RADIUS=p.TERRAIN_RADIUS;
   CFG.OBJECT_RADIUS=p.OBJECT_RADIUS;
-  CFG.GRASS_RADIUS=p.GRASS_RADIUS;
+  if(p.GRASS_RADIUS!==undefined)CFG.GRASS_RADIUS=p.GRASS_RADIUS;
   camera.far=p.FAR;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,p.PIXEL_RATIO,1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,p.PIXEL_RATIO??1.25,1.5));
+  if(chunkManager)chunkManager.invalidate();
   renderer.setSize(window.innerWidth,window.innerHeight,false);
 }
 function init(){
@@ -284,51 +405,25 @@ function init(){
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.NoToneMapping;
   clock=new THREE.Clock();
-  createGround();
-  createPlayer();
+  const ambient=new THREE.HemisphereLight(0xffffff,0x77797a,1.55);scene.add(ambient);
+  const sun=new THREE.DirectionalLight(0xffffff,1.05);sun.position.set(-100,180,80);scene.add(sun);
+  createPlayer();chunkManager=new ChunkManager(scene);createChunkGridToggle();debugWorldMap();
   setupInput();
   applyQuality(CFG.QUALITY);
   window.addEventListener('resize',onResize,{passive:true});
   flyButton.addEventListener('click',toggleDebugCamera);
   updateCamera(0);
+  chunkManager.update(player.position.x,player.position.z);
   animate();
 }
-function createGround(){
-  const size=512,divisions=64;
-  const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=1024;
-  const ctx=canvas.getContext('2d');
-  ctx.fillStyle='#96999b';ctx.fillRect(0,0,1024,1024);
-  ctx.strokeStyle='#85898b';ctx.lineWidth=2;
-  const step=1024/divisions;
-  for(let i=0;i<=divisions;i++){
-    const p=i*step;
-    ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,1024);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(1024,p);ctx.stroke();
-  }
-  ctx.strokeStyle='#74797b';ctx.lineWidth=3;
-  for(let i=0;i<=8;i++){
-    const p=i*128;
-    ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,1024);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(1024,p);ctx.stroke();
-  }
-  const texture=new THREE.CanvasTexture(canvas);
-  texture.colorSpace=THREE.SRGBColorSpace;
-  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
-  texture.repeat.set(8,8);
-  texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-  groundMaterial=new THREE.MeshLambertMaterial({color:0xb8babc,map:texture});
-  const geometry=new THREE.PlaneGeometry(4000,4000,1,1);
-  ground=new THREE.Mesh(geometry,groundMaterial);
-  ground.rotation.x=-Math.PI/2;
-  ground.position.y=-.025;
-  ground.frustumCulled=true;
-  scene.add(ground);
-  const ambient=new THREE.HemisphereLight(0xffffff,0x77797a,1.65);
-  scene.add(ambient);
-  const sun=new THREE.DirectionalLight(0xffffff,1.1);
-  sun.position.set(-100,180,80);
-  scene.add(sun);
+function createChunkGridToggle(){
+  chunkGridButton=document.createElement('button');chunkGridButton.type='button';chunkGridButton.textContent='CHUNK GRID: OFF';
+  chunkGridButton.style.cssText='position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 54px);z-index:8;border:1px solid #777;border-radius:6px;background:#e5e6e6e8;color:#202224;padding:8px 10px;font:600 11px system-ui,sans-serif';
+  chunkGridButton.addEventListener('click',()=>{
+    const visible=!chunkManager.gridVisible;chunkManager.setGridVisible(visible);
+    chunkGridButton.textContent=visible?'CHUNK GRID: ON':'CHUNK GRID: OFF';
+  });
+  document.body.appendChild(chunkGridButton);
 }
 function onResize(){
   if(!camera||!renderer)return;
@@ -342,6 +437,7 @@ function animate(){
   const dt=Math.min(clock.getDelta(),.05);
   updateQuality(dt);
   updatePlayer(dt);
+  chunkManager.update(debugFly?camera.position.x:player.position.x,debugFly?camera.position.z:player.position.z);
   updateCamera(dt);
   renderer.render(scene,camera);
   updateDebug(dt);
