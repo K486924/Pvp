@@ -8,7 +8,10 @@
 #stats{position:fixed;right:14px;top:14px;z-index:2;color:#e8eee4;background:#111a14b8;border:1px solid #ffffff20;border-radius:9px;padding:8px 10px;font:11px/1.5 ui-monospace,monospace;pointer-events:none}
 #dayNightToggle{position:fixed;right:14px;top:86px;z-index:3;border:1px solid #ffffff55;border-radius:22px;padding:9px 13px;background:#152033df;color:#f3f0dc;font:600 12px system-ui;box-shadow:0 3px 14px #0006;touch-action:manipulation}
 #fullscreenToggle{position:fixed;right:14px;top:132px;z-index:3;border:1px solid #ffffff55;border-radius:22px;padding:9px 13px;background:#152033df;color:#f3f0dc;font:600 12px system-ui;box-shadow:0 3px 14px #0006;touch-action:manipulation}\n#hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2;padding:8px 12px;border-radius:20px;background:#111a14b8;border:1px solid #ffffff20;color:#dce7d7;font-size:11px;white-space:nowrap;pointer-events:none}
-#cross{position:fixed;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#edf5dc;box-shadow:0 0 7px #000;transform:translate(-50%,-50%);pointer-events:none}
+#cross{display:none;position:fixed;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#edf5dc;box-shadow:0 0 7px #000,0 0 2px 1px #000;transform:translate(-50%,-50%);pointer-events:none;z-index:5}
+#focusToggle{position:fixed;right:14px;bottom:22px;z-index:9;min-width:76px;min-height:48px;padding:10px 15px;border:1px solid #d9c58b99;border-radius:16px;background:#18251de8;color:#f4e8c8;font:700 12px system-ui;box-shadow:0 4px 16px #0008;touch-action:manipulation}
+#focusToggle.active{background:#80613a;color:#fff;border-color:#f0d9a0}
+@media(max-width:700px){#focusToggle{right:max(10px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));min-width:82px;min-height:48px}}
 #joyBase{position:fixed;width:120px;height:120px;border-radius:50%;border:3px solid #ffffff44;background:#ffffff13;display:none;pointer-events:none;z-index:4;touch-action:none}#joyKnob{position:fixed;width:52px;height:52px;border-radius:50%;background:#ffffff66;border:3px solid #ffffffaa;display:none;pointer-events:none;z-index:4}#dragonCall{position:fixed;right:14px;bottom:22px;z-index:8;border:1px solid #d9c58b99;border-radius:24px;padding:12px 16px;background:#1c251cE8;color:#f4e8c8;font:700 12px system-ui;box-shadow:0 4px 16px #0008;touch-action:none}
 #dragonMount{display:none;position:fixed;left:50%;bottom:82px;transform:translateX(-50%);z-index:9;padding:13px 22px;border:1px solid #e5d1a4;border-radius:24px;background:#18251df2;color:#f7edda;font:800 13px system-ui;letter-spacing:.08em;box-shadow:0 4px 18px #0009;touch-action:manipulation}#dragonMount:active{background:#8a633c}#dragonFlight{display:none;position:fixed;right:14px;bottom:88px;z-index:8;gap:9px;flex-direction:column}
 #dragonFlight button{width:66px;height:52px;border:1px solid #e5d1a477;border-radius:15px;background:#18251de8;color:#f7edda;font:700 12px system-ui;box-shadow:0 3px 14px #0007;touch-action:none}
@@ -121,7 +124,7 @@ button:focus-visible,.travelChoice:focus-visible{outline:2px solid #e5d1a4;outli
  <div id="menuDialog"><div id="menuDialogCard"><button id="menuDialogClose" type="button">Close</button><h2 id="menuDialogTitle">Downloads</h2><p id="menuDialogDescription"></p><div id="downloadProgress"><span></span></div><div id="downloadStatus">Ready.</div><p class="menuSmall" id="menuDialogFoot"></p></div></div>
 </div>
 <div id="hud"><strong>Pixelblade / Forest Study</strong><span>16,000 × 16,000 world · streamed forest & grass</span><span id="treeStatus">Forest: loading…</span></div>
-<div id="stats">THREE r187<br>Preparing field…</div><button id="dayNightToggle" type="button">Switch to night</button><button id="fullscreenToggle" type="button" aria-label="Enter fullscreen">⛶ Fullscreen</button><div id="cross"></div><button id="dragonCall" type="button">🐉 Call Dragon</button><button id="dragonMount" type="button">MOUNT DRAGON</button><div id="dragonFlight"><button id="dragonUp" type="button">▲ FLY UP</button><button id="dragonDown" type="button">▼ LAND</button><button id="dragonDismount" type="button">DISMOUNT</button></div><button id="orbLightToggle" type="button" aria-pressed="false">✦ Orb light: Off</button><button id="travelButton" type="button">⌖ Travel</button>
+<div id="stats">THREE r187<br>Preparing field…</div><button id="dayNightToggle" type="button">Switch to night</button><button id="fullscreenToggle" type="button" aria-label="Enter fullscreen">⛶ Fullscreen</button><div id="cross"></div><button id="focusToggle" type="button" aria-pressed="false">◎ Focus</button><button id="dragonCall" type="button">🐉 Call Dragon</button><button id="dragonMount" type="button">MOUNT DRAGON</button><div id="dragonFlight"><button id="dragonUp" type="button">▲ FLY UP</button><button id="dragonDown" type="button">▼ LAND</button><button id="dragonDismount" type="button">DISMOUNT</button></div><button id="orbLightToggle" type="button" aria-pressed="false">✦ Orb light: Off</button><button id="travelButton" type="button">⌖ Travel</button>
 <div id="travelPanel" aria-label="Choose travel destination"><strong>Choose destination</strong>
 <button class="travelChoice" data-destination="hub">Hearthstone · Central Hub</button>
 <button class="travelChoice" data-destination="silvaneth">Silvaneth · Green Kingdom</button>
@@ -1298,7 +1301,7 @@ async function teleportTo(destination){
  travelLoading.classList.add('show');
  await new Promise(resolve=>setTimeout(resolve,240));
  playerPosition.set(destination.x,getGroundSurfaceHeight(destination.x,destination.z),destination.z);playerRoot.position.copy(playerPosition);camera.position.set(destination.x,playerPosition.y+2.55,destination.z+5);
- yaw=0;pitch=-.08;joy=null;look=null;
+ yaw=0;cameraYaw=0;pitch=-.08;joy=null;look=null;
  joyBase.style.display=joyKnob.style.display='none';
  lastChunkX=NaN;lastChunkZ=NaN;
  // Remove old nearby chunks immediately; the normal streamer rebuilds the destination first.
@@ -1325,12 +1328,14 @@ async function teleportTo(destination){
  teleporting=false;
 }
 
-let yaw=0,pitch=-.08,joy=null,look=null;
+let yaw=0,cameraYaw=0,pitch=-.08,joy=null,look=null,focusMode=false;
+const focusButton=document.getElementById('focusToggle'),crosshair=document.getElementById('cross');
+focusButton.addEventListener('click',()=>{focusMode=!focusMode;focusButton.classList.toggle('active',focusMode);focusButton.setAttribute('aria-pressed',String(focusMode));focusButton.textContent=focusMode?'◎ Focus: On':'◎ Focus';crosshair.style.display=focusMode?'block':'none';camera.fov=focusMode?60:72;camera.updateProjectionMatrix()});
 const joyBase=document.createElement('div');joyBase.id='joyBase';document.body.appendChild(joyBase);
 const joyKnob=document.createElement('div');joyKnob.id='joyKnob';document.body.appendChild(joyKnob);
 const isTouch=matchMedia('(pointer:coarse)').matches;
 addEventListener('pointerdown',e=>{if(e.target.closest?.('button,a,input,select,textarea,#travelPanel,#treeLabPanel'))return;if(isTouch&&e.clientX<innerWidth*.45){if(!joy){joy={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0};joyBase.style.display=joyKnob.style.display='block';joyBase.style.left=(e.clientX-60)+'px';joyBase.style.top=(e.clientY-60)+'px';joyKnob.style.left=(e.clientX-26)+'px';joyKnob.style.top=(e.clientY-26)+'px'}}else if(!look&&!dragonMountState)look={id:e.pointerId,x:e.clientX,y:e.clientY}});
-addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){let dx=e.clientX-joy.x,dy=e.clientY-joy.y,m=Math.hypot(dx,dy);if(m>50){dx*=50/m;dy*=50/m}joy.dx=dx;joy.dy=dy;joyKnob.style.left=(joy.x+dx-26)+'px';joyKnob.style.top=(joy.y+dy-26)+'px'}if(look&&e.pointerId===look.id&&!dragonMountState){yaw-=(e.clientX-look.x)*.0042;pitch=THREE.MathUtils.clamp(pitch-(e.clientY-look.y)*.0035,-.85,.55);look.x=e.clientX;look.y=e.clientY}});
+addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){let dx=e.clientX-joy.x,dy=e.clientY-joy.y,m=Math.hypot(dx,dy);if(m>50){dx*=50/m;dy*=50/m}joy.dx=dx;joy.dy=dy;joyKnob.style.left=(joy.x+dx-26)+'px';joyKnob.style.top=(joy.y+dy-26)+'px'}if(look&&e.pointerId===look.id&&!dragonMountState){cameraYaw-=(e.clientX-look.x)*.0042;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-look.y)*.0035,-.72,.68);look.x=e.clientX;look.y=e.clientY}});
 const endPointer=e=>{if(joy&&e.pointerId===joy.id){joy=null;joyBase.style.display=joyKnob.style.display='none'}if(look&&e.pointerId===look.id)look=null};
 addEventListener('pointerup',endPointer);addEventListener('pointercancel',endPointer);
 const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
@@ -1355,9 +1360,11 @@ function animate(){
   playerPosition.y=getGroundSurfaceHeight(playerPosition.x,playerPosition.z);playerRoot.position.copy(playerPosition);playerRoot.rotation.y=yaw+Math.PI;
   updateMageOperatorRig(mageRig,dt,{moving,f,s,sprinting:false});
   updateChunks(1);
-  const behind=new THREE.Vector3(Math.sin(yaw)*5,0,Math.cos(yaw)*5);
-  camera.position.set(playerPosition.x+behind.x,playerPosition.y+2.55+pitch*1.5,playerPosition.z+behind.z);
-  camera.lookAt(playerPosition.x,playerPosition.y+1.15,playerPosition.z);
+  const cameraDistance=focusMode?3.35:5.4;
+  const horizontalDistance=cameraDistance*Math.cos(pitch);
+  const cameraOffset=new THREE.Vector3(Math.sin(cameraYaw)*horizontalDistance,Math.sin(pitch)*cameraDistance,Math.cos(cameraYaw)*horizontalDistance);
+  camera.position.set(playerPosition.x+cameraOffset.x,playerPosition.y+1.35+cameraOffset.y,playerPosition.z+cameraOffset.z);
+  camera.lookAt(playerPosition.x,playerPosition.y+(focusMode?1.22:1.15),playerPosition.z);
  }else{updateChunks(1)}
 
  renderer.render(scene,camera);frames++;const now=performance.now();
