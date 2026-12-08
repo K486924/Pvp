@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#c7c9ca">
+<title>Pixel Blade — New World Prototype</title>
+<style>
+  *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#c7c9ca;font-family:system-ui,sans-serif;touch-action:none}
+  #game{position:fixed;inset:0;display:block;width:100%;height:100%}
+  #debug{position:fixed;top:env(safe-area-inset-top,8px);left:8px;z-index:5;padding:7px 9px;border:1px solid #7778;border-radius:6px;background:#e5e6e6d9;color:#202224;font:11px/1.45 ui-monospace,monospace;white-space:pre;pointer-events:none;min-width:180px}
+  #flyToggle{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:8;border:1px solid #777;border-radius:6px;background:#e5e6e6e8;color:#202224;padding:9px 12px;font-size:12px;font-weight:600}
+  #joyZone{position:fixed;left:0;bottom:0;width:48vw;height:48vh;z-index:4;touch-action:none}
+  #joyBase{position:absolute;left:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:116px;height:116px;border:2px solid #7779;border-radius:50%;background:#7772;display:none}
+  #joyKnob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border:2px solid #666b;border-radius:50%;background:#ddd9}
+  #lookZone{position:fixed;right:0;bottom:0;width:58vw;height:65vh;z-index:3;touch-action:none}
+  @media(pointer:coarse){#joyBase{display:block}}
+  @media(pointer:fine){#joyZone,#lookZone{display:none}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="debug">Starting…</div>
+<button id="flyToggle" type="button">DEBUG FLY: OFF</button>
+<div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
+<div id="lookZone"></div>
+<script type="module">
+import * as THREE from 'three';
+
+// ===== SECTION: CONFIG =====
+const CFG = {
+  WORLD_SIZE:16000, HALF:8000, CHUNK:500, CHUNKS_PER_SIDE:32,
+  SEED:12345, TERRAIN_RADIUS:3, OBJECT_RADIUS:2, GRASS_RADIUS:70,
+  FAR:2500, QUALITY:'MED'
+};
+const QUALITY_PRESETS = {
+  LOW:{TERRAIN_RADIUS:2,OBJECT_RADIUS:1,GRASS_RADIUS:40,GRASS_BLADES:12000,FAR:1200,PIXEL_RATIO:1.0},
+  MED:{TERRAIN_RADIUS:3,OBJECT_RADIUS:2,GRASS_RADIUS:70,GRASS_BLADES:35000,FAR:2000,PIXEL_RATIO:1.25},
+  HIGH:{TERRAIN_RADIUS:4,OBJECT_RADIUS:3,GRASS_RADIUS:100,GRASS_BLADES:70000,FAR:3000,PIXEL_RATIO:1.5}
+};
+
+// ===== SECTION: UTIL =====
+function mulberry32(seed){
+  let a=seed>>>0;
+  return function(){
+    a=(a+0x6D2B79F5)|0;
+    let t=Math.imul(a^(a>>>15),1|a);
+    t^=t+Math.imul(t^(t>>>7),61|t);
+    return ((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+function hash2(ix,iz,seed=CFG.SEED){
+  let h=(Math.imul(ix|0,0x1f1f1f1f)^Math.imul(iz|0,0x5f356495)^Math.imul(seed|0,0x6c8e9cf5))|0;
+  h=Math.imul(h^(h>>>16),0x7feb352d);
+  h=Math.imul(h^(h>>>15),0x846ca68b);
+  return (h^(h>>>16))>>>0;
+}
+function noise2(x,z){
+  const ix=Math.floor(x),iz=Math.floor(z);
+  const fx=x-ix,fz=z-iz;
+  const sx=fx*fx*(3-2*fx),sz=fz*fz*(3-2*fz);
+  const value=(a,b)=>((hash2(a,b,CFG.SEED)/2147483647.5)-1);
+  const a=lerp(value(ix,iz),value(ix+1,iz),sx);
+  const b=lerp(value(ix,iz+1),value(ix+1,iz+1),sx);
+  return lerp(a,b,sz);
+}
+function fbm(x,z,octaves=4,lacunarity=2,gain=.5){
+  let sum=0,amp=1,norm=0;
+  for(let i=0;i<octaves;i++){sum+=noise2(x,z)*amp;norm+=amp;x*=lacunarity;z*=lacunarity;amp*=gain;}
+  return norm>0?sum/norm:0;
+}
+function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
+function lerp(a,b,t){return a+(b-a)*t;}
+function smoothstep(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}
+
+// ===== SECTION: MAIN =====
+let scene,camera,renderer,clock;
+let ground,groundMaterial;
+let qualityName=CFG.QUALITY,qualityTimer=0,fpsAverage=60;
+let frameCount=0,fpsElapsed=0,lastDebugUpdate=0;
+let debugElement,flyButton;
+let resizeObserver;
+const fogColor=0xc7c9ca;
+const cameraTarget=new THREE.Vector3();
+const cameraOffset=new THREE.Vector3();
+const tempColor=new THREE.Color();
+const playerForward=new THREE.Vector3();
+const playerRight=new THREE.Vector3();
+const moveVector=new THREE.Vector3();
+const flyDirection=new THREE.Vector3();
+const worldUp=new THREE.Vector3(0,1,0);
+const keyState={w:false,a:false,s:false,d:false,shift:false,space:false,ctrl:false};
+function applyQuality(name){
+  qualityName=name;
+  const p=QUALITY_PRESETS[name];
+  CFG.TERRAIN_RADIUS=p.TERRAIN_RADIUS;
+  CFG.OBJECT_RADIUS=p.OBJECT_RADIUS;
+  CFG.GRASS_RADIUS=p.GRASS_RADIUS;
+  camera.far=p.FAR;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,p.PIXEL_RATIO,1.5));
+  renderer.setSize(window.innerWidth,window.innerHeight,false);
+}
+function init(){
+  const canvas=document.getElementById('game');
+  debugElement=document.getElementById('debug');
+  flyButton=document.getElementById('flyToggle');
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(fogColor);
+  scene.fog=new THREE.Fog(fogColor,CFG.FAR*.42,CFG.FAR);
+  camera=new THREE.PerspectiveCamera(65,window.innerWidth/window.innerHeight,.5,CFG.FAR);
+  camera.position.set(0,5,9);
+  renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  renderer.setSize(window.innerWidth,window.innerHeight,false);
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.NoToneMapping;
+  clock=new THREE.Clock();
+  createGround();
+  createPlayer();
+  setupInput();
+  applyQuality(CFG.QUALITY);
+  window.addEventListener('resize',onResize,{passive:true});
+  flyButton.addEventListener('click',toggleDebugCamera);
+  updateCamera(0);
+  animate();
+}
+function createGround(){
+  const size=512,divisions=64;
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=1024;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#96999b';ctx.fillRect(0,0,1024,1024);
+  ctx.strokeStyle='#85898b';ctx.lineWidth=2;
+  const step=1024/divisions;
+  for(let i=0;i<=divisions;i++){
+    const p=i*step;
+    ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,1024);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(1024,p);ctx.stroke();
+  }
+  ctx.strokeStyle='#74797b';ctx.lineWidth=3;
+  for(let i=0;i<=8;i++){
+    const p=i*128;
+    ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,1024);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(1024,p);ctx.stroke();
+  }
+  const texture=new THREE.CanvasTexture(canvas);
+  texture.colorSpace=THREE.SRGBColorSpace;
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  texture.repeat.set(8,8);
+  texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  groundMaterial=new THREE.MeshLambertMaterial({color:0xb8babc,map:texture});
+  const geometry=new THREE.PlaneGeometry(4000,4000,1,1);
+  ground=new THREE.Mesh(geometry,groundMaterial);
+  ground.rotation.x=-Math.PI/2;
+  ground.position.y=-.025;
+  ground.frustumCulled=true;
+  scene.add(ground);
+  const ambient=new THREE.HemisphereLight(0xffffff,0x77797a,1.65);
+  scene.add(ambient);
+  const sun=new THREE.DirectionalLight(0xffffff,1.1);
+  sun.position.set(-100,180,80);
+  scene.add(sun);
+}
+function onResize(){
+  if(!camera||!renderer)return;
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight,false);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,QUALITY_PRESETS[qualityName].PIXEL_RATIO,1.5));
+}
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.05);
+  updateQuality(dt);
+  updatePlayer(dt);
+  updateCamera(dt);
+  renderer.render(scene,camera);
+  updateDebug(dt);
+}
+function updateQuality(dt){
+  qualityTimer+=dt;
+  if(qualityTimer<3)return;
+  const measured=fpsAverage;
+  if(measured<27&&qualityName!=='LOW'){
+    applyQuality(qualityName==='HIGH'?'MED':'LOW');qualityTimer=0;
+  }else if(measured>56&&qualityName!=='HIGH'){
+    applyQuality(qualityName==='LOW'?'MED':'HIGH');qualityTimer=0;
+  }else if(qualityTimer>12){qualityTimer=0;}
+}
+function updateDebug(dt){
+  frameCount++;fpsElapsed+=dt;
+  if(fpsElapsed>=.5){
+    const fps=frameCount/fpsElapsed;
+    fpsAverage=lerp(fpsAverage,fps,.35);
+    frameCount=0;fpsElapsed=0;
+  }
+  if(performance.now()-lastDebugUpdate<150)return;
+  lastDebugUpdate=performance.now();
+  const px=player.position.x,pz=player.position.z;
+  const cx=Math.floor((px+CFG.HALF)/CFG.CHUNK),cz=Math.floor((pz+CFG.HALF)/CFG.CHUNK);
+  const calls=renderer.info.render.calls,triangles=renderer.info.render.triangles;
+  debugElement.textContent=
+    'FPS  '+fpsAverage.toFixed(0)+'  | '+qualityName+'\n'+
+    'X/Z  '+px.toFixed(1)+' / '+pz.toFixed(1)+' m\n'+
+    'CHUNK '+cx+', '+cz+' / '+CFG.CHUNKS_PER_SIDE+'\n'+
+    'BIOME n/a\n'+
+    'CALLS '+calls+'  | TRIS '+triangles.toLocaleString();
+}
+
+// ===== SECTION: PLAYER =====
+const player={
+  position:new THREE.Vector3(0,0,600),
+  velocity:new THREE.Vector3(),
+  yaw:0,
+  walkSpeed:6,
+  runSpeed:11,
+  group:null,
+  body:null
+};
+let cameraYaw=0,cameraPitch=.16;
+let debugFly=false;
+const flyPosition=new THREE.Vector3();
+const flyYawPitch=new THREE.Vector2(0,0);
+let joystickPointer=-1,lookPointer=-1;
+let joyX=0,joyY=0,lastLookX=0,lastLookY=0;
+let joyBase,joyKnob,joyZone,lookZone;
+function createPlayer(){
+  const group=new THREE.Group();
+  const material=new THREE.MeshLambertMaterial({color:0x85898b,flatShading:true});
+  const torso=new THREE.Mesh(new THREE.CylinderGeometry(.34,.42,1.05,8,1),material);
+  torso.position.y=.95;group.add(torso);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.29,10,8),material);
+  head.position.y=1.68;group.add(head);
+  const lower=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.48,8),material);
+  lower.position.y=.34;group.add(lower);
+  group.position.copy(player.position);
+  scene.add(group);
+  player.group=group;player.body=torso;
+}
+function setupInput(){
+  joyBase=document.getElementById('joyBase');
+  joyKnob=document.getElementById('joyKnob');
+  joyZone=document.getElementById('joyZone');
+  lookZone=document.getElementById('lookZone');
+  joyZone.addEventListener('pointerdown',onJoyDown);
+  joyZone.addEventListener('pointermove',onJoyMove);
+  joyZone.addEventListener('pointerup',onJoyUp);
+  joyZone.addEventListener('pointercancel',onJoyUp);
+  lookZone.addEventListener('pointerdown',onLookDown);
+  lookZone.addEventListener('pointermove',onLookMove);
+  lookZone.addEventListener('pointerup',onLookUp);
+  lookZone.addEventListener('pointercancel',onLookUp);
+  window.addEventListener('keydown',e=>{setKey(e.code,true);});
+  window.addEventListener('keyup',e=>{setKey(e.code,false);});
+  window.addEventListener('blur',clearKeys);
+}
+function setKey(code,value){
+  if(code==='KeyW'||code==='ArrowUp')keyState.w=value;
+  if(code==='KeyA'||code==='ArrowLeft')keyState.a=value;
+  if(code==='KeyS'||code==='ArrowDown')keyState.s=value;
+  if(code==='KeyD'||code==='ArrowRight')keyState.d=value;
+  if(code==='ShiftLeft'||code==='ShiftRight')keyState.shift=value;
+  if(code==='Space')keyState.space=value;
+  if(code==='ControlLeft'||code==='ControlRight')keyState.ctrl=value;
+}
+function clearKeys(){for(const k in keyState)keyState[k]=false;}
+function onJoyDown(e){
+  if(joystickPointer!==-1)return;
+  joystickPointer=e.pointerId;joyZone.setPointerCapture(e.pointerId);updateJoystick(e);
+}
+function onJoyMove(e){if(e.pointerId===joystickPointer)updateJoystick(e);}
+function updateJoystick(e){
+  const r=joyBase.getBoundingClientRect();
+  const dx=e.clientX-(r.left+r.width*.5),dy=e.clientY-(r.top+r.height*.5);
+  const limit=39,len=Math.hypot(dx,dy),scale=len>limit?limit/len:1;
+  joyX=dx*scale/limit;joyY=dy*scale/limit;
+  joyKnob.style.transform='translate('+ (joyX*39)+'px,'+(joyY*39)+'px)';
+}
+function onJoyUp(e){
+  if(e.pointerId!==joystickPointer)return;
+  joystickPointer=-1;joyX=0;joyY=0;joyKnob.style.transform='translate(0px,0px)';
+}
+function onLookDown(e){
+  if(lookPointer!==-1)return;
+  lookPointer=e.pointerId;lookZone.setPointerCapture(e.pointerId);
+  lastLookX=e.clientX;lastLookY=e.clientY;
+}
+function onLookMove(e){
+  if(e.pointerId!==lookPointer)return;
+  const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;
+  lastLookX=e.clientX;lastLookY=e.clientY;
+  if(debugFly){flyYawPitch.x-=dx*.004;flyYawPitch.y=clamp(flyYawPitch.y-dy*.004,-1.45,1.45);}
+  else{cameraYaw-=dx*.004;cameraPitch=clamp(cameraPitch-dy*.003,-.55,.8);}
+}
+function onLookUp(e){if(e.pointerId===lookPointer)lookPointer=-1;}
+function updatePlayer(dt){
+  if(debugFly){
+    flyDirection.set(0,0,0);
+    if(keyState.w)flyDirection.z-=1;if(keyState.s)flyDirection.z+=1;
+    if(keyState.a)flyDirection.x-=1;if(keyState.d)flyDirection.x+=1;
+    if(keyState.space)flyDirection.y+=1;if(keyState.ctrl)flyDirection.y-=1;
+    if(Math.abs(joyX)+Math.abs(joyY)>.08){flyDirection.x+=joyX;flyDirection.z+=joyY;}
+    if(flyDirection.lengthSq()>0){
+      flyDirection.normalize();
+      const cp=Math.cos(flyYawPitch.y),sp=Math.sin(flyYawPitch.y),sy=Math.sin(flyYawPitch.x),cy=Math.cos(flyYawPitch.x);
+      const fx=-sy*cp,fy=sp,fz=-cy*cp;
+      moveVector.set(cy,0,-sy);
+      playerForward.set(fx,fy,fz);
+      const right=new THREE.Vector3(cy,0,-sy);
+      flyPosition.addScaledVector(playerForward,-flyDirection.z*200*dt);
+      flyPosition.addScaledVector(right,flyDirection.x*200*dt);
+      flyPosition.y+=flyDirection.y*200*dt;
+    }
+    camera.position.copy(flyPosition);
+    camera.rotation.order='YXZ';
+    camera.rotation.set(flyYawPitch.y,flyYawPitch.x,0);
+    return;
+  }
+  const forward=(keyState.w?1:0)-(keyState.s?1:0)-joyY;
+  const side=(keyState.d?1:0)-(keyState.a?1:0)+joyX;
+  playerForward.set(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));
+  playerRight.set(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));
+  moveVector.copy(playerForward).multiplyScalar(forward).addScaledVector(playerRight,side);
+  const lenSq=moveVector.lengthSq();
+  if(lenSq>1)moveVector.multiplyScalar(1/Math.sqrt(lenSq));
+  if(lenSq>.001){
+    const speed=keyState.shift?player.runSpeed:player.walkSpeed;
+    player.position.addScaledVector(moveVector,speed*dt);
+    player.yaw=Math.atan2(-moveVector.x,-moveVector.z);
+    player.group.rotation.y=player.yaw;
+  }
+  player.group.position.copy(player.position);
+}
+function updateCamera(){
+  if(debugFly)return;
+  cameraTarget.copy(player.position);cameraTarget.y+=1.2;
+  const distance=6.5,cp=Math.cos(cameraPitch),sp=Math.sin(cameraPitch);
+  cameraOffset.set(Math.sin(cameraYaw)*distance*cp,distance*sp,Math.cos(cameraYaw)*distance*cp);
+  camera.position.copy(cameraTarget).add(cameraOffset);
+  camera.lookAt(cameraTarget);
+}
+function toggleDebugCamera(){
+  debugFly=!debugFly;
+  if(debugFly){
+    flyPosition.copy(camera.position);
+    const direction=new THREE.Vector3();
+    camera.getWorldDirection(direction);
+    flyYawPitch.x=Math.atan2(-direction.x,-direction.z);
+    flyYawPitch.y=Math.asin(clamp(direction.y,-1,1));
+    flyButton.textContent='DEBUG FLY: ON';
+  }else{
+    cameraYaw=flyYawPitch.x;cameraPitch=clamp(flyYawPitch.y,.05,.55);
+    flyButton.textContent='DEBUG FLY: OFF';
+    camera.rotation.set(0,0,0);
+  }
+}
+
+// ===== SECTION: DEBUG =====
+// Debug readout and free-fly toggle are created in the document shell.
+// Coordinates use the 500 m chunk grid; free-fly movement is 200 m/s.
+init();
+</script>
+</body>
+</html>
