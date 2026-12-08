@@ -920,39 +920,44 @@ const treeLabBarkNames=['bark_birch','bark_oak','bark_pine','bark_beech','bark_a
 const treeLabLeafPaths=['assets/nature/leaf_silverheart.png','assets/nature/leaf_maple.png','assets/nature/leaf_beech.png','assets/nature/leaf_willow.png','assets/nature/leaf_birch.png','assets/nature/leaf_holly.png','assets/nature/leaf_rowan.png','assets/leaf_ash.png'];
 const treeLabBarkMaps=[],treeLabLeafMaps=[];
 function treeLabTexture(path){return new Promise((resolve,reject)=>new THREE.TextureLoader().load(path,t=>{t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());resolve(t)},undefined,reject))}
-function treeLabBuild(templates){
+function treeLabBuild(foliageTemplates,woodTemplates){
  if(treeLabBuilt)return;treeLabBuilt=true;
- // Every combination appears exactly once in a 16 × 16 walkable grove.
+ // Keep the 256 foliage/bark/leaf combinations unique; rotate the three complete wood structures.
  const centreX=WORLD_SPAWN.x+260,centreZ=WORLD_SPAWN.z+260,spacing=13.5;
- const trunkGeo=new THREE.CylinderGeometry(.34,.62,4.25,9,1);
  const startX=centreX-7.5*spacing,startZ=centreZ-7.5*spacing;
  for(let n=0;n<256;n++){
   const row=Math.floor(n/16),col=n%16,x=startX+col*spacing,z=startZ+row*spacing,y=getGroundSurfaceHeight(x,z);
-  const foliageIndex=Math.floor(n/64),barkIndex=Math.floor(n/8)%8,leafIndex=n%8,foliage=templates[foliageIndex];
-  const trunkMat=new THREE.MeshStandardMaterial({map:treeLabBarkMaps[barkIndex],roughness:.94});trunkMat.map.repeat.set(1,2.2);
-  const trunk=new THREE.Mesh(trunkGeo,trunkMat);trunk.position.set(x,y+2.65,z);trunk.castShadow=true;trunk.receiveShadow=true;treeLabGroup.add(trunk);
+  const foliageIndex=Math.floor(n/64),barkIndex=Math.floor(n/8)%8,leafIndex=n%8;
+  const foliage=foliageTemplates[foliageIndex],wood=woodTemplates[n%woodTemplates.length];
+  // The t222/t3/t4 GLBs contain the real trunk AND branching limbs, with bark UVs.
+  for(const part of wood.parts){
+   const mats=Array.isArray(part.material)?part.material.map(m=>m.clone()):part.material.clone(),list=Array.isArray(mats)?mats:[mats];
+   for(const mat of list){mat.map=treeLabBarkMaps[barkIndex];mat.color.set(0xffffff);mat.roughness=.94;mat.needsUpdate=true;}
+   const timber=new THREE.Mesh(part.geometry,mats);timber.position.set(x,y,z);timber.scale.setScalar(9);timber.castShadow=true;timber.receiveShadow=true;treeLabGroup.add(timber);
+  }
   for(const part of foliage.parts){
    const mats=Array.isArray(part.material)?part.material.map(m=>m.clone()):part.material.clone(),list=Array.isArray(mats)?mats:[mats];
    for(const mat of list){mat.map=treeLabLeafMaps[leafIndex];mat.color.set(0xffffff);mat.transparent=true;mat.alphaTest=.18;mat.side=THREE.DoubleSide;mat.needsUpdate=true;}
    const mesh=new THREE.Mesh(part.geometry,mats);mesh.position.set(x,y+4.35,z);mesh.scale.setScalar(5.15);mesh.rotation.y=((row+col)%4)*.55;mesh.castShadow=true;mesh.receiveShadow=true;treeLabGroup.add(mesh);
   }
  }
- treeLabStatus.textContent='Ready · all 256 trees placed in a 16 × 16 walkable grove.';
+ treeLabStatus.textContent='Ready · 256 trees · 3 complete wood structures · 4 foliage shapes.';
  const spawnX=centreX,spawnZ=centreZ+8.5*spacing;
  playerPosition.set(spawnX,getGroundSurfaceHeight(spawnX,spawnZ),spawnZ);playerRoot.position.copy(playerPosition);playerRoot.rotation.y=Math.PI;
  yaw=0;pitch=-.08;joy=null;look=null;joyBase.style.display=joyKnob.style.display='none';
- camera.position.set(spawnX,playerPosition.y+2.55,spawnZ+5);camera.lookAt(spawnX,playerPosition.y+1.15,spawnZ);
+ camera.position.set(spawnX,playerPosition.y+2.55,spawnZ);camera.lookAt(spawnX,playerPosition.y+1.15,spawnZ);
  lastChunkX=NaN;lastChunkZ=NaN;updateChunks(1);
  treeLabPanel.classList.remove('open');treeLabButton.style.display='block';
 }
 async function treeLabLoad(){
  try{
-  const [foliage,...maps]=await Promise.all([
+  const [foliage,wood,...maps]=await Promise.all([
    Promise.all(['f1.glb','f2.glb','f3.glb','f4.glb'].map((file,i)=>treeLoader.loadAsync('assets/nature/'+file).then(g=>prepareTreeTemplate(g,'Foliage '+(i+1))))),
+   Promise.all(['t222.glb','t3.glb','t4.glb'].map(file=>treeLoader.loadAsync('assets/nature/'+file).then(g=>prepareTreeTemplate(g,'Wood '+file)))),
    ...treeLabBarkNames.map(n=>treeLabTexture('assets/nature/'+n+'.png')),
    ...treeLabLeafPaths.map(path=>treeLabTexture(path))
   ]);
-  treeLabBarkMaps.push(...maps.slice(0,8));treeLabLeafMaps.push(...maps.slice(8,16));treeLabBuild(foliage);
+  treeLabBarkMaps.push(...maps.slice(0,8));treeLabLeafMaps.push(...maps.slice(8,16));treeLabBuild(foliage,wood);
  }catch(e){console.error('Tree Lab failed:',e);treeLabStatus.textContent='Showcase load failed: '+(e?.message||'missing texture or GLB');}
 }
 treeLabButton.addEventListener('click',()=>{treeLabStatus.textContent='Loading all 256 tree combinations…';treeLabActive=true;treeLabPanel.classList.add('open');treeLabButton.style.display='none';if(!treeLabBuilt)treeLabLoad();else{const sx=WORLD_SPAWN.x+260,sz=WORLD_SPAWN.z+260+8.5*13.5;playerPosition.set(sx,getGroundSurfaceHeight(sx,sz),sz);playerRoot.position.copy(playerPosition);yaw=0;pitch=-.08;lastChunkX=NaN;lastChunkZ=NaN;treeLabPanel.classList.remove('open');treeLabButton.style.display='block';}});
