@@ -1048,28 +1048,27 @@ function createMageOperatorRig() {
 
 function updateMageOperatorRig(rig,dt,st){
  if(!rig)return;
- const moving=!!st.moving, sprinting=!!st.sprinting;
- const f=st.f||0, side=st.s||0, phase=rig.animPhase;
- rig.animPhase+=moving?dt*(sprinting?13.5:9.2):dt*1.6;
- const p=rig.animPhase, sn=Math.sin(p), cs=Math.cos(p);
- const amp=moving?(sprinting?0.92:0.58):0;
- const bob=moving?Math.abs(sn)*(sprinting?0.075:0.035):Math.sin(p)*0.008;
- const lean=sprinting?0.18:moving?0.055*f:0.015;
+ const moving=!!st.moving;
+ const phaseSpeed=moving?8.0:1.35;
+ rig.animPhase+=dt*phaseSpeed;
+ const p=rig.animPhase,sn=Math.sin(p),cs=Math.cos(p);
+ const stride=moving?0.43:0;
+ const bob=moving?Math.abs(sn)*0.026:Math.sin(p)*0.004;
+ // A consistent alternating walk cycle, independent of forward/back/strafe input.
  rig.pelvis.position.set(0,0.92-bob,0);
- rig.pelvis.rotation.set(0,-side*0.16,0,'YXZ');
- rig.torso.rotation.set(lean,0,-side*0.10,'YXZ');
- rig.headPivot.rotation.set(-lean*0.7,0,side*0.08,'YXZ');
- const swing=sn*amp*f, strafe=sn*amp*0.65*side;
- rig.lLeg.hip.rotation.set(swing,0,-0.04+strafe,'YXZ');
- rig.lLeg.knee.rotation.set(moving?-Math.max(0,-sn)*0.75-0.06:-0.04,0,0,'YXZ');
- rig.rLeg.hip.rotation.set(-swing,0,0.04-strafe,'YXZ');
- rig.rLeg.knee.rotation.set(moving?-Math.max(0,sn)*0.75-0.06:-0.04,0,0,'YXZ');
- const armBob=moving?sn*0.025:Math.sin(p)*0.006;
- rig.rShoulder.rotation.set(0.52+armBob,-0.10,-0.08,'YXZ');
+ rig.pelvis.rotation.set(0,0, moving?cs*0.018:0,'YXZ');
+ rig.torso.rotation.set(moving?0.035:0.008,0,moving?-cs*0.025:0,'YXZ');
+ rig.headPivot.rotation.set(moving?-0.018:0,0,moving?cs*0.012:0,'YXZ');
+ rig.lLeg.hip.rotation.set(sn*stride,0,0,'YXZ');
+ rig.rLeg.hip.rotation.set(-sn*stride,0,0,'YXZ');
+ rig.lLeg.knee.rotation.set(moving?-Math.max(0,-sn)*0.52:0,0,0,'YXZ');
+ rig.rLeg.knee.rotation.set(moving?-Math.max(0,sn)*0.52:0,0,0,'YXZ');
+ // Keep the staff hand steady; let only the free arm counter-swing naturally.
+ rig.rShoulder.rotation.set(0.52, -0.10, -0.08,'YXZ');
  rig.rElbow.rotation.set(0.72,0,0,'YXZ');
  rig.rHandGrip.rotation.set(-1.10,0.08,0.05,'YXZ');
- rig.lShoulder.rotation.set(0.28-armBob,0.08,0.10,'YXZ');
- rig.lElbow.rotation.set(0.42,0,0,'YXZ');
+ rig.lShoulder.rotation.set(0.25-(moving?sn*0.20:0),0.08,moving?cs*0.035:0.10,'YXZ');
+ rig.lElbow.rotation.set(0.42+(moving?Math.max(0,-sn)*0.08:0),0,0,'YXZ');
 }
 function prepareTreeTemplate(gltf,name){
  const root=gltf.scene;root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3());
