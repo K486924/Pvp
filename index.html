@@ -828,7 +828,20 @@ function prepareTreeTemplate(gltf,name){
  normalise.multiply(new THREE.Matrix4().makeScale(1/size.y,1/size.y,1/size.y));
  const parts=[];
  root.traverse(obj=>{if(!obj.isMesh||!obj.geometry)return;
-  const geometry=obj.geometry.clone();geometry.applyMatrix4(obj.matrixWorld);geometry.applyMatrix4(normalise);geometry.computeBoundingSphere();
+  const geometry=obj.geometry.clone();geometry.applyMatrix4(obj.matrixWorld);geometry.applyMatrix4(normalise);
+  // The foliage GLBs contain POSITION/NORMAL/COLOR_0 but no TEXCOORD_0.
+  // Generate cylindrical canopy UVs before Tree Lab assigns its leaf PNG maps.
+  if(!geometry.attributes.uv&&geometry.attributes.position){
+   geometry.computeBoundingBox();
+   const pos=geometry.attributes.position,box=geometry.boundingBox,minY=box.min.y,height=Math.max(.0001,box.max.y-minY),uv=new Float32Array(pos.count*2);
+   for(let vi=0;vi<pos.count;vi++){
+    const px=pos.getX(vi),py=pos.getY(vi),pz=pos.getZ(vi);
+    uv[vi*2]=Math.atan2(pz,px)/(Math.PI*2)+.5;
+    uv[vi*2+1]=(py-minY)/height;
+   }
+   geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+  }
+  geometry.computeBoundingSphere();
   const mats=Array.isArray(obj.material)?obj.material.map(m=>m.clone()):obj.material.clone(),materialList=Array.isArray(mats)?mats:[mats];
   for(const material of materialList){material.onBeforeCompile=shader=>{
    shader.uniforms.uTreeWindTime={value:0};shader.uniforms.uTreeWindStrength={value:1};shader.uniforms.uTreeWindDirection={value:new THREE.Vector2(.82,.48)};
