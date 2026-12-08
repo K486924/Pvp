@@ -1354,8 +1354,10 @@ function animate(){
  const mounted=updateDragonFlight(dt,f,s);
  if(dragonGroup&&!dragonMountState?.mounted){const distance=Math.hypot(playerPosition.x-dragonGroup.position.x,playerPosition.z-dragonGroup.position.z);dragonMountButton.style.display=distance<8?'block':'none';dragonGroup.position.y=getGroundSurfaceHeight(dragonGroup.position.x,dragonGroup.position.z)+1.15;dragonGroup.rotation.y=dragonGroup.rotation.y;}
  if(!mounted){
-  const speed=7.5*dt,dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-  playerPosition.addScaledVector(dir,-f*speed);playerPosition.addScaledVector(right,s*speed);
+  const speed=7.5*dt,dir=new THREE.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));
+  const moveX=-dir.x*f+right.x*s,moveZ=-dir.z*f+right.z*s;
+  playerPosition.x+=moveX*speed;playerPosition.z+=moveZ*speed;
+  if(moving)yaw=Math.atan2(-moveX,-moveZ);
   playerPosition.x=THREE.MathUtils.clamp(playerPosition.x,-HALF+1,HALF-1);playerPosition.z=THREE.MathUtils.clamp(playerPosition.z,-HALF+1,HALF-1);
   playerPosition.y=getGroundSurfaceHeight(playerPosition.x,playerPosition.z);playerRoot.position.copy(playerPosition);playerRoot.rotation.y=yaw+Math.PI;
   updateMageOperatorRig(mageRig,dt,{moving,f,s,sprinting:false});
