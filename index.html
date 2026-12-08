@@ -153,7 +153,7 @@ document.getElementById('menuSettings').addEventListener('click',()=>{
  const p=document.createElement('p');p.className='menuSmall';p.textContent='Current device: '+(matchMedia('(pointer:coarse)').matches?'Touch / mobile':'Mouse / desktop');document.getElementById('menuDialogCard').appendChild(p);
 });
 const coreAssets=[
- 'assets/warrior.glb','assets/nature/Tree%2B1.opt.glb','assets/nature/ConiferTree001_LOD2.opt.glb',
+'assets/nature/Tree%2B1.opt.glb','assets/nature/ConiferTree001_LOD2.opt.glb',
  'assets/nature/lroc_color_2k.jpg','assets/nature/grassy.png','assets/nature/path.png',
  'assets/nature/f1.glb','assets/nature/f2.glb','assets/nature/f3.glb','assets/nature/f4.glb',
  'assets/nature/bark_birch.png','assets/nature/bark_oak.png','assets/nature/bark_pine.png','assets/nature/bark_beech.png',
@@ -804,23 +804,245 @@ function updateWorldAtmosphere(elapsed,dt){
 const treeStatus=document.getElementById('treeStatus');
 const dracoLoader=new DRACOLoader();dracoLoader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');dracoLoader.setDecoderConfig({type:'js'});dracoLoader.preload();
 const treeLoader=new GLTFLoader();treeLoader.setDRACOLoader(dracoLoader);
-// Load the uploaded warrior as the playable third-person avatar.
-const playerRoot=new THREE.Group();playerRoot.name='Player · Warrior';scene.add(playerRoot);
-let playerModel=null,playerMixer=null,playerActions={},activePlayerAction=null;
+// Tactical Ops articulated operator rig, restyled as a travelling mage.
+const playerRoot=new THREE.Group();playerRoot.name='Player · Mage Operator';scene.add(playerRoot);
+const mageRig=createMageOperatorRig();playerRoot.add(mageRig.root);
 const playerPosition=new THREE.Vector3(WORLD_SPAWN.x,getGroundSurfaceHeight(WORLD_SPAWN.x,WORLD_SPAWN.z),WORLD_SPAWN.z);
 playerRoot.position.copy(playerPosition);
-const playerLoader=new GLTFLoader();playerLoader.setDRACOLoader(dracoLoader);
-playerLoader.load('assets/warrior.glb',gltf=>{
- playerModel=gltf.scene;playerModel.updateMatrixWorld(true);
- const bounds=new THREE.Box3().setFromObject(playerModel),size=bounds.getSize(new THREE.Vector3());
- if(!Number.isFinite(size.y)||size.y<=0)throw new Error('warrior.glb has no usable model height');
- const centre=bounds.getCenter(new THREE.Vector3());
- playerModel.position.set(-centre.x,-bounds.min.y,-centre.z);
- playerModel.scale.setScalar(1.85/size.y);
- playerModel.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
- playerRoot.add(playerModel);
- if(gltf.animations?.length){playerMixer=new THREE.AnimationMixer(playerModel);for(const clip of gltf.animations)playerActions[clip.name.toLowerCase()]=playerMixer.clipAction(clip);const idleName=Object.keys(playerActions).find(n=>/idle|stand/i.test(n))||Object.keys(playerActions)[0];activePlayerAction=playerActions[idleName];activePlayerAction.play();}
-},undefined,error=>{console.error('Warrior model failed to load:',error);treeStatus.textContent='Forest loaded · warrior model failed to load';});
+function createMageOperatorRig() {
+  const suitColor = 0x292638;
+  const vestColor = 0x49364f;
+  const skinColor = opts.skinColor ?? 0xd8b090;
+  const helmetColor = 0x292638;
+  const weaponIdx = 0;
+
+  const suitMat = new THREE.MeshLambertMaterial({ color: suitColor });
+  const darkMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+  const vestMat = new THREE.MeshLambertMaterial({ color: vestColor });
+  const skinMat = new THREE.MeshLambertMaterial({ color: skinColor });
+  const helmetMat = new THREE.MeshLambertMaterial({ color: helmetColor });
+  const visorMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+  const root = new THREE.Group();
+  root.rotation.order = 'YXZ';
+
+  // Pelvis pivot (hip height ~0.92m standing)
+  const pelvis = new THREE.Group();
+  pelvis.position.set(0, 0.92, 0);
+  root.add(pelvis);
+
+  const pelvisMesh = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.22), darkMat);
+  pelvis.add(pelvisMesh);
+
+  // Torso pivot
+  const torso = new THREE.Group();
+  torso.position.set(0, 0.08, 0);
+  torso.rotation.order = 'YXZ';
+  pelvis.add(torso);
+
+  const torsoMesh = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.50, 0.23), suitMat);
+  torsoMesh.position.set(0, 0.25, 0);
+  torsoMesh.name = 'body';
+  torso.add(torsoMesh);
+
+  const vestMesh = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.40, 0.27), vestMat);
+  vestMesh.position.set(0, 0.27, 0);
+  vestMesh.name = 'body';
+  torso.add(vestMesh);
+  vestMesh.visible = false;
+  const robeMat = new THREE.MeshLambertMaterial({color:0x30283b, side:THREE.DoubleSide});
+  const robeMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.19,0.39,0.82,16,1,true),robeMat);
+  robeMesh.position.set(0,-0.02,0);
+  torso.add(robeMesh);
+  const cloakBack=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.68,0.045),robeMat); cloakBack.position.set(0,0.22,0.16); torso.add(cloakBack);
+  const robeHem = new THREE.Mesh(new THREE.TorusGeometry(0.385,0.018,6,24),new THREE.MeshLambertMaterial({color:0x8a7048}));
+  robeHem.rotation.x=Math.PI/2; robeHem.position.y=-0.43; torso.add(robeHem);
+
+  // Chest rig pouches & backpack
+  const packMesh = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.36, 0.13), darkMat);
+  packMesh.position.set(0, 0.27, 0.17);
+  torso.add(packMesh);
+
+  // Neck & Head pivot
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, 0.52, 0);
+  headPivot.rotation.order = 'YXZ';
+  torso.add(headPivot);
+
+  const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.10, 8), skinMat);
+  neckMesh.position.set(0, 0.04, 0);
+  headPivot.add(neckMesh);
+
+  const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.165, 14, 10), skinMat);
+  headMesh.position.set(0, 0.19, 0);
+  headMesh.name = 'head';
+  headPivot.add(headMesh);
+
+  const helmetMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.18, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
+    helmetMat
+  );
+  helmetMesh.position.set(0, 0.01, 0);
+  headMesh.add(helmetMesh); helmetMesh.visible=false;
+
+  const visorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.065, 0.06), visorMat);
+  visorMesh.position.set(0, 0.01, -0.155);
+  headMesh.add(visorMesh); visorMesh.visible=false;
+  const hoodMesh=new THREE.Mesh(new THREE.SphereGeometry(0.205,14,10,0,Math.PI*2,0,Math.PI*0.72),new THREE.MeshLambertMaterial({color:0x211d2b,side:THREE.DoubleSide}));
+  hoodMesh.position.set(0,0.035,0.015); hoodMesh.scale.set(1.08,1.12,1.08); headPivot.add(hoodMesh);
+
+  // Helper for articulated limb segments (extends along -Y from joint pivot)
+  function makeLimbPart(radiusTop, radiusBot, len, mat) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBot, len, 10), mat);
+    m.position.y = -len * 0.5;
+    return m;
+  }
+
+  // Right Arm (Trigger / Primary Weapon Hand)
+  const rShoulder = new THREE.Group();
+  rShoulder.position.set(0.25, 0.44, 0);
+  rShoulder.rotation.order = 'YXZ';
+  torso.add(rShoulder);
+  rShoulder.add(makeLimbPart(0.068, 0.058, 0.27, suitMat));
+
+  const rElbow = new THREE.Group();
+  rElbow.position.set(0, -0.27, 0);
+  rElbow.rotation.order = 'YXZ';
+  rShoulder.add(rElbow);
+  rElbow.add(makeLimbPart(0.056, 0.046, 0.25, suitMat));
+
+  // Right Hand Grip Socket (parent of weapon assembly so gun ALWAYS tracks the hand)
+  const rHandGrip = new THREE.Group();
+  rHandGrip.position.set(0, -0.25, 0);
+  rHandGrip.rotation.order = 'YXZ';
+  rElbow.add(rHandGrip);
+
+  const rGlove = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.08, 0.09), darkMat);
+  rHandGrip.add(rGlove);
+
+  // Weapon Socket aligned along local -Z (forward barrel direction)
+  const weaponSocket = new THREE.Group();
+  weaponSocket.position.set(0, 0.02, -0.04);
+  rHandGrip.add(weaponSocket);
+
+  const wBodyMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+  const wMetalMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
+  const wReceiver = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.095, 0.46), wBodyMat);
+  wReceiver.position.set(0, 0.02, -0.14);
+
+  const wStock = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.085, 0.22), darkMat);
+  wStock.position.set(0, 0.015, 0.18);
+
+  const wMag = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.16, 0.075), darkMat);
+  wMag.position.set(0, -0.09, -0.16);
+  wMag.rotation.x = 0.18;
+  const wBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.36, 8), wMetalMat);
+  wBarrel.rotation.x = Math.PI / 2;
+  wBarrel.position.set(0, 0.032, -0.52);
+
+  const wOptic = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.042, 0.14), wMetalMat);
+  wOptic.position.set(0, 0.085, -0.10);
+
+  // Foregrip target point for Left Hand IK & exact Muzzle Tip for bullet tracers
+  const foregripAnchor = new THREE.Object3D();
+  foregripAnchor.position.set(0, -0.015, -0.34);
+
+  const muzzleTip = new THREE.Object3D();
+  muzzleTip.position.set(0, 0.032, -0.70);
+
+  weaponSocket.add(wReceiver, wStock, wMag, wBarrel, wOptic, foregripAnchor, muzzleTip);
+
+  // Left Arm (Support / Foregrip Hand / Shield & Throw Arm)
+  const lShoulder = new THREE.Group();
+  lShoulder.position.set(-0.25, 0.44, 0);
+  lShoulder.rotation.order = 'YXZ';
+  torso.add(lShoulder);
+  lShoulder.add(makeLimbPart(0.068, 0.058, 0.27, suitMat));
+
+  const lElbow = new THREE.Group();
+  lElbow.position.set(0, -0.27, 0);
+  lElbow.rotation.order = 'YXZ';
+  lShoulder.add(lElbow);
+  lElbow.add(makeLimbPart(0.056, 0.046, 0.25, suitMat));
+
+  const lHand = new THREE.Group();
+  lHand.position.set(0, -0.25, 0);
+  lElbow.add(lHand);
+  const lGlove = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.08, 0.09), darkMat);
+  lHand.add(lGlove);
+
+  // Left & Right Legs (Hip -> Thigh -> Knee -> Calf -> Boot)
+  function buildLeg(sideX) {
+    const hip = new THREE.Group();
+    hip.position.set(sideX, -0.05, 0);
+    hip.rotation.order = 'YXZ';
+    pelvis.add(hip);
+    hip.add(makeLimbPart(0.088, 0.072, 0.43, suitMat));
+
+    const knee = new THREE.Group();
+    knee.position.set(0, -0.43, 0);
+    knee.rotation.order = 'YXZ';
+    hip.add(knee);
+    knee.add(makeLimbPart(0.070, 0.056, 0.42, darkMat));
+
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 0.24), darkMat);
+    boot.position.set(0, -0.42, -0.05);
+    knee.add(boot);
+
+    return { hip, knee, boot };
+  }
+
+  const lLeg = buildLeg(-0.115);
+  const rLeg = buildLeg(0.115);
+
+  const staffMat=new THREE.MeshLambertMaterial({color:0x765536});
+  const staff=new THREE.Group(); staff.position.set(0,-0.58,0.015); staff.rotation.z=-0.10; rHandGrip.add(staff);
+  const staffShaft=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.032,1.55,8),staffMat); staff.add(staffShaft);
+  const staffCap=new THREE.Mesh(new THREE.SphereGeometry(0.105,12,10),new THREE.MeshLambertMaterial({color:0x9c83c9,emissive:0x302044})); staffCap.position.y=0.79; staff.add(staffCap);
+  weaponSocket.visible=false;
+  const rig = {
+    root, pelvis, torso, torsoMesh, vestMesh, headPivot, headMesh,
+    suitMat, vestMat, helmetMat, visorMat, robeMesh, staff,
+    rShoulder, rElbow, rHandGrip, weaponSocket, wReceiver, wBarrel, wMag, wOptic,
+    foregripAnchor, muzzleTip,
+    lShoulder, lElbow, lHand,
+    lLeg, rLeg,
+    animPhase: 0,
+    throwAnimT: 0,
+    shieldAnimT: 0,
+    prevX: 0, prevZ: 0,
+    lastWIdx: -1
+  };
+
+  return rig;
+}
+
+
+function updateMageOperatorRig(rig,dt,st){
+ if(!rig)return;
+ const moving=!!st.moving, sprinting=!!st.sprinting;
+ const f=st.f||0, side=st.s||0, phase=rig.animPhase;
+ rig.animPhase+=moving?dt*(sprinting?13.5:9.2):dt*1.6;
+ const p=rig.animPhase, sn=Math.sin(p), cs=Math.cos(p);
+ const amp=moving?(sprinting?0.92:0.58):0;
+ const bob=moving?Math.abs(sn)*(sprinting?0.075:0.035):Math.sin(p)*0.008;
+ const lean=sprinting?0.18:moving?0.055*f:0.015;
+ rig.pelvis.position.set(0,0.92-bob,0);
+ rig.pelvis.rotation.set(0,-side*0.16,0,'YXZ');
+ rig.torso.rotation.set(lean,0,-side*0.10,'YXZ');
+ rig.headPivot.rotation.set(-lean*0.7,0,side*0.08,'YXZ');
+ const swing=sn*amp*f, strafe=sn*amp*0.65*side;
+ rig.lLeg.hip.rotation.set(swing,0,-0.04+strafe,'YXZ');
+ rig.lLeg.knee.rotation.set(moving?-Math.max(0,-sn)*0.75-0.06:-0.04,0,0,'YXZ');
+ rig.rLeg.hip.rotation.set(-swing,0,0.04-strafe,'YXZ');
+ rig.rLeg.knee.rotation.set(moving?-Math.max(0,sn)*0.75-0.06:-0.04,0,0,'YXZ');
+ const armBob=moving?sn*0.025:Math.sin(p)*0.006;
+ rig.rShoulder.rotation.set(0.52+armBob,-0.10,-0.08,'YXZ');
+ rig.rElbow.rotation.set(0.72,0,0,'YXZ');
+ rig.rHandGrip.rotation.set(-1.10,0.08,0.05,'YXZ');
+ rig.lShoulder.rotation.set(0.28-armBob,0.08,0.10,'YXZ');
+ rig.lElbow.rotation.set(0.42,0,0,'YXZ');
+}
 function prepareTreeTemplate(gltf,name){
  const root=gltf.scene;root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3());
  if(!Number.isFinite(size.y)||size.y<=0)throw new Error(name+' has no usable vertical geometry');
@@ -1132,23 +1354,7 @@ function animate(){
   playerPosition.addScaledVector(dir,-f*speed);playerPosition.addScaledVector(right,s*speed);
   playerPosition.x=THREE.MathUtils.clamp(playerPosition.x,-HALF+1,HALF-1);playerPosition.z=THREE.MathUtils.clamp(playerPosition.z,-HALF+1,HALF-1);
   playerPosition.y=getGroundSurfaceHeight(playerPosition.x,playerPosition.z);playerRoot.position.copy(playerPosition);playerRoot.rotation.y=yaw+Math.PI;
-  if(playerMixer){
-   const names=Object.keys(playerActions);
-   const walkName=names.find(n=>/walk|run|move/i.test(n));
-   const idleName=names.find(n=>/idle|stand/i.test(n));
-   const wanted=moving&&walkName?walkName:(idleName||names[0]);
-   const nextAction=playerActions[wanted];
-   if(nextAction&&nextAction!==activePlayerAction){
-    nextAction.reset();
-    nextAction.setEffectiveTimeScale(1);
-    nextAction.setEffectiveWeight(1);
-    nextAction.fadeIn(.22);
-    if(activePlayerAction)activePlayerAction.fadeOut(.22);
-    activePlayerAction=nextAction;
-   }
-   if(activePlayerAction&&!activePlayerAction.isRunning())activePlayerAction.play();
-   playerMixer.update(dt);
-  }
+  updateMageOperatorRig(mageRig,dt,{moving,f,s,sprinting:false});
   updateChunks(1);
   const behind=new THREE.Vector3(Math.sin(yaw)*5,0,Math.cos(yaw)*5);
   camera.position.set(playerPosition.x+behind.x,playerPosition.y+2.55+pitch*1.5,playerPosition.z+behind.z);
