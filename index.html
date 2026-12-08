@@ -919,7 +919,7 @@ const treeLabButton=document.getElementById('treeLabButton'),treeLabPanel=docume
 const treeLabBarkNames=['bark_birch','bark_oak','bark_pine','bark_beech','bark_ash','bark_cedar','bark_elder','bark_maple'];
 const treeLabLeafPaths=['assets/nature/leaf_silverheart.png','assets/nature/leaf_maple.png','assets/nature/leaf_beech.png','assets/nature/leaf_willow.png','assets/nature/leaf_birch.png','assets/nature/leaf_holly.png','assets/nature/leaf_rowan.png','assets/leaf_ash.png'];
 const treeLabBarkMaps=[],treeLabLeafMaps=[];
-function treeLabTexture(path){return new Promise((resolve,reject)=>new THREE.TextureLoader().load(path,t=>{t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());resolve(t)},undefined,reject))}
+function treeLabTexture(path){return new Promise((resolve,reject)=>new THREE.TextureLoader().load(path,t=>{t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());resolve(t)},undefined,reject))}
 function treeLabBuild(foliageTemplates,woodTemplates){
  if(treeLabBuilt)return;treeLabBuilt=true;
  // Keep the 256 foliage/bark/leaf combinations unique; rotate the three complete wood structures.
