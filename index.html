@@ -812,7 +812,7 @@ playerRoot.position.copy(playerPosition);
 function createMageOperatorRig() {
   const suitColor = 0x292638;
   const vestColor = 0x49364f;
-  const skinColor = opts.skinColor ?? 0xd8b090;
+  const skinColor = 0xd8b090;
   const helmetColor = 0x292638;
   const weaponIdx = 0;
 
@@ -1247,7 +1247,6 @@ function updateDragonFlight(dt,f,s){
  const flap=Math.sin(clock.elapsedTime*(mounted?7.2:2.2))*(mounted&&dragonMountState.altitude>0?.5:.12);
  for(const w of dragonWings)w.pivot.rotation.z=w.side*(.16+flap);
  if(!mounted)return false;
- if(playerMixer)playerMixer.update(dt);
  if(Math.abs(s)>.04)yaw-=s*1.9*dt;
  const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
  const targetSpeed=f>.05?16*f:f<-.05?7*f:0;
