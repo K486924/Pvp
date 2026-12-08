@@ -362,9 +362,148 @@ function buildTerrainChunk(cx,cz,lod){
 }
 // ===== END: TERRAIN =====
 
+
+// ===== SECTION: SCATTER =====
+const SCATTER_TYPES=['treeSmall','treeMed','treeLarge','treeAncient','treeGiant','bushSmall','bushLarge','rockSmall','rockMed','rockLarge','boulder','stump','flower','fern','cactus','crystal','ruinPiece'];
+const SCATTER_BIOMES=['heartlands','silvaneth','ironhall','dunewake','myrrhwood','stonhaven'];
+const SCATTER_DENSITY={
+ treeSmall:[60,120,10,0,200,20],treeMed:[40,90,8,0,150,15],treeLarge:[10,40,0,0,80,3],treeAncient:[.3,2,0,0,4,0],treeGiant:[0,.05,0,0,.08,0],
+ bushSmall:[120,80,20,10,200,20],bushLarge:[30,30,5,2,60,8],rockSmall:[60,40,200,120,40,40],rockMed:[20,15,120,60,15,15],rockLarge:[4,3,60,25,3,3],boulder:[1,1,15,8,1,1],stump:[8,6,2,0,30,2],flower:[200,120,5,0,80,30],fern:[20,150,0,0,250,0],cactus:[0,0,0,40,0,0],crystal:[0,15,2,0,0,0],ruinPiece:[0,0,0,0,0,0]
+};
+const SCATTER_CANOPY={treeSmall:3.2,treeMed:5,treeLarge:8,treeAncient:13,treeGiant:21,rockLarge:4.5,boulder:7};
+const SCATTER_SCALE={treeSmall:[.75,1.35],treeMed:[.8,1.3],treeLarge:[.8,1.25],treeAncient:[.9,1.2],treeGiant:[.9,1.15],bushSmall:[.7,1.4],bushLarge:[.8,1.35],rockSmall:[.6,1.5],rockMed:[.7,1.4],rockLarge:[.8,1.3],boulder:[.8,1.25],stump:[.8,1.2],flower:[.7,1.5],fern:[.7,1.4],cactus:[.8,1.2],crystal:[.7,1.4],ruinPiece:[.8,1.2]};
+function generateChunkObjects(cx,cz){
+ const result={};for(const type of SCATTER_TYPES)result[type]=[];
+ const seed=hash2(cx,cz,CFG.SEED),random=mulberry32(seed);
+ const x0=-CFG.HALF+cx*CFG.CHUNK,z0=-CFG.HALF+cz*CFG.CHUNK;
+ const weights=getKingdomWeights(x0+CFG.CHUNK*.5,z0+CFG.CHUNK*.5);
+ const treeCells=new Map(),rockCells=new Map();
+ const cellKey=(x,z)=>Math.floor(x/2)+','+Math.floor(z/2);
+ const overlaps=(map,x,z,r)=>{
+   const gx=Math.floor(x/2),gz=Math.floor(z/2),cells=Math.ceil(r/2);
+   for(let dz=-cells;dz<=cells;dz++)for(let dx=-cells;dx<=cells;dx++){
+     const list=map.get((gx+dx)+','+(gz+dz));if(!list)continue;
+     for(let i=0;i<list.length;i++){const p=list[i],min=r+p.r;if((p.x-x)*(p.x-x)+(p.z-z)*(p.z-z)<min*min)return true;}
+   }return false;
+ };
+ const remember=(map,x,z,r)=>{const k=cellKey(x,z);let a=map.get(k);if(!a){a=[];map.set(k,a);}a.push({x,z,r});};
+ for(let ti=0;ti<SCATTER_TYPES.length;ti++){
+   const type=SCATTER_TYPES[ti],table=SCATTER_DENSITY[type];
+   let target=0;for(let b=0;b<SCATTER_BIOMES.length;b++)target+=table[b]*(weights[SCATTER_BIOMES[b]]||0);
+   const whole=Math.floor(target),count=whole+(random()<target-whole?1:0);
+   for(let n=0;n<count;n++){
+     const x=x0+random()*CFG.CHUNK,z=z0+random()*CFG.CHUNK,y=getHeight(x,z);
+     const normal=getNormal(x,z),slope=Math.acos(clamp(normal.y,-1,1))*180/Math.PI;
+     if(slope>35)continue;
+     if(typeof getWaterLevel==='function'&&getWaterLevel(x,z)>y)continue;
+     if(typeof getRoadWeight==='function'&&getRoadWeight(x,z)>.2)continue;
+     if(isFlatZone(x,z))continue;
+     const range=SCATTER_SCALE[type],scale=lerp(range[0],range[1],random());
+     const radius=(SCATTER_CANOPY[type]||0)*scale*.5;
+     const map=type.startsWith('tree')?treeCells:((type==='rockLarge'||type==='boulder')?rockCells:null);
+     if(map&&overlaps(map,x,z,radius))continue;
+     if(map)remember(map,x,z,radius);
+     result[type].push({x,y,z,rotY:random()*Math.PI*2,scale});
+   }
+ }
+ return result;
+}
+class PlacementCache{
+ constructor(){this.items=new Map();this.limit=40;}
+ get(cx,cz){const k=chunkKey(cx,cz),v=this.items.get(k);if(v===undefined)return null;this.items.delete(k);this.items.set(k,v);return v;}
+ put(cx,cz,data){const k=chunkKey(cx,cz);if(this.items.has(k))this.items.delete(k);this.items.set(k,data);while(this.items.size>this.limit)this.evictOldest();}
+ evictOldest(){const k=this.items.keys().next().value;if(k!==undefined)this.items.delete(k);}
+}
+const _scatterMatrix=new THREE.Matrix4(),_scatterPosition=new THREE.Vector3(),_scatterScale=new THREE.Vector3();
+class ObjectPools{
+ constructor(scene){
+   this.scene=scene;this.cache=new PlacementCache();this.meshes={};this.counts={};this.lastChunk='';this.lastQuality='';
+   this.types=SCATTER_TYPES;this.capacity=3000;this.visibleData=[];
+   for(const type of this.types){
+     this.meshes[type]=[];this.counts[type]=[0,0,0];
+     for(let lod=0;lod<3;lod++){
+       const asset=getAssetGeometryAndMaterial(type,lod);
+       const mesh=new THREE.InstancedMesh(asset.geometry,asset.material,this.capacity);
+       mesh.name='Scatter_'+type+'_LOD'+lod;mesh.count=0;mesh.castShadow=false;mesh.receiveShadow=false;mesh.frustumCulled=false;mesh.visible=lod!==2;
+       this.scene.add(mesh);this.meshes[type].push(mesh);
+     }
+   }
+ }
+ update(playerX,playerZ){
+   const center=worldToChunk(playerX,playerZ),key=chunkKey(center.cx,center.cz);
+   if(key===this.lastChunk&&this.lastQuality===qualityName)return;
+   this.lastChunk=key;this.lastQuality=qualityName;
+   for(const type of this.types){for(let l=0;l<3;l++){this.meshes[type][l].count=0;this.counts[type][l]=0;}}
+   const radius=3,quality=qualityName==='LOW'?.5:(qualityName==='HIGH'?1.5:1);
+   for(let dz=-radius;dz<=radius;dz++)for(let dx=-radius;dx<=radius;dx++){
+     const cx=center.cx+dx,cz=center.cz+dz;if(cx<0||cz<0||cx>=CFG.CHUNKS_PER_SIDE||cz>=CFG.CHUNKS_PER_SIDE)continue;
+     let data=this.cache.get(cx,cz);if(!data){data=generateChunkObjects(cx,cz);this.cache.put(cx,cz,data);}
+     for(const type of this.types){
+       const list=data[type],mesh0=this.meshes[type][0],mesh1=this.meshes[type][1],mesh2=this.meshes[type][2];
+       for(let i=0;i<list.length;i++){
+         const p=list[i],dist=Math.hypot(p.x-playerX,p.z-playerZ);if(dist>1200)continue;
+         const lod=dist<150?0:(dist<600?1:2),mesh=lod===0?mesh0:(lod===1?mesh1:mesh2);
+         if(mesh.count>=this.capacity)continue;
+         _scatterPosition.set(p.x,p.y,p.z);_scatterScale.setScalar(p.scale);
+         _scatterMatrix.compose(_scatterPosition,new THREE.Quaternion().setFromAxisAngle(worldUp,p.rotY),_scatterScale);
+         mesh.setMatrixAt(mesh.count,_scatterMatrix);mesh.count++;this.counts[type][lod]++;
+       }
+     }
+   }
+   for(const type of this.types)for(let lod=0;lod<3;lod++){const mesh=this.meshes[type][lod];mesh.instanceMatrix.needsUpdate=true;mesh.visible=lod!==2&&mesh.count>0;}
+ }
+ disposeAll(){
+   for(const type of this.types)for(let lod=0;lod<3;lod++){const m=this.meshes[type][lod];this.scene.remove(m);m.geometry.dispose();m.material.dispose();}
+   this.cache.items.clear();
+ }
+ instanceCounts(){return this.counts;}
+}
+// ===== END: SCATTER =====
+
+// ===== SECTION: ASSETS =====
+const ASSET_REGISTRY={};
+const SCATTER_COLOURS={treeSmall:0x55585a,treeMed:0x505356,treeLarge:0x424548,treeAncient:0x303336,treeGiant:0x292c2f,bushSmall:0xb0b3b5,bushLarge:0xa5a8aa,rockSmall:0x85898c,rockMed:0x777b7e,rockLarge:0x55595c,boulder:0x4b4f52,stump:0x777067,flower:0xc4c7c9,fern:0x77827d,cactus:0x78847f,crystal:0xb9bec2,ruinPiece:0x85898c};
+function makeScatterGeometry(key,lod){
+ const parts=[];
+ const add=(g,x=0,y=0,z=0,sx=1,sy=1,sz=1,ry=0)=>{g.translate(x,y,z);g.rotateY(ry);g.scale(sx,sy,sz);parts.push(g);};
+ const low=lod===1;
+ const cyl=(rt,rb,h,rs=6)=>new THREE.CylinderGeometry(rt,rb,h,low?5:rs,1);
+ const cone=(r,h,rs=7)=>new THREE.ConeGeometry(r,h,low?5:rs,1);
+ if(key==='treeSmall'){add(cyl(.13,.18,1.7),0,.85);add(cone(.9,2.2),0,2.65);}
+ else if(key==='treeMed'){add(cyl(.18,.24,2.5),0,1.25);add(cone(1.25,2.5),0,3);add(cone(.85,2),0,4.45);}
+ else if(key==='treeLarge'){add(cyl(.3,.4,4),0,2);add(new THREE.IcosahedronGeometry(1.8,low?0:1),0,4.9,0,1,1.2,1);}
+ else if(key==='treeAncient'||key==='treeGiant'){const giant=key==='treeGiant';add(cyl(giant?.65:.48,giant?.8:.6,giant?6:5),0,giant?3:2.5);const r=giant?1.9:1.4;for(let i=0;i<3;i++){const a=i*Math.PI*2/3;add(new THREE.IcosahedronGeometry(r,0),Math.cos(a)*r*.55,giant?5.3:4.4,Math.sin(a)*r*.55,1,1.15,1);}}
+ else if(key.startsWith('bush'))add(new THREE.IcosahedronGeometry(key==='bushLarge'?1.25:.8,0),0,.45,0,1.5,.7,1.2);
+ else if(key.startsWith('rock')||key==='boulder')add(new THREE.DodecahedronGeometry(key==='boulder'?1.8:(key==='rockLarge'?1.2:.65),0),0,.5,0,1.2,.8,1);
+ else if(key==='stump')add(cyl(.45,.58,.7,7),0,.35);
+ else if(key==='cactus'){add(cyl(.25,.3,2,7),0,1);add(cyl(.13,.13,.9,6),.35,1.15,0,1,1,1,-.25);add(cyl(.13,.13,.8,6),-.32,1.45,0,1,1,1,.3);}
+ else if(key==='crystal')add(new THREE.OctahedronGeometry(1,0),0,1,0,.65,1.5,.65);
+ else if(key==='flower'){add(new THREE.PlaneGeometry(.8,.8),0,.4,0,1,1,1,Math.PI/2);add(new THREE.PlaneGeometry(.8,.8),0,.4,0,1,1,1,0);}
+ else if(key==='fern'){for(let i=0;i<5;i++)add(new THREE.PlaneGeometry(.35,1.1),Math.cos(i*Math.PI/2.5)*.18,.55,Math.sin(i*Math.PI/2.5)*.18,1,1,1,i*Math.PI/2.5);}
+ else if(key==='ruinPiece')add(new THREE.BoxGeometry(1.4,1.2,.8),0,.6,0,1,.7,1);
+ let merged=mergeScatterParts(parts);return merged;
+}
+function mergeScatterParts(parts){
+ const positions=[],normals=[],uvs=[],indices=[];let offset=0;
+ for(const g of parts){const p=g.getAttribute('position'),n=g.getAttribute('normal'),u=g.getAttribute('uv');
+   for(let i=0;i<p.count;i++){positions.push(p.getX(i),p.getY(i),p.getZ(i));if(n)normals.push(n.getX(i),n.getY(i),n.getZ(i));if(u)uvs.push(u.getX(i),u.getY(i));}
+   const idx=g.index;if(idx)for(let i=0;i<idx.count;i++)indices.push(idx.getX(i)+offset);else for(let i=0;i<p.count;i++)indices.push(i+offset);
+   offset+=p.count;g.dispose();
+ }
+ const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));if(normals.length)out.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));if(uvs.length)out.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));out.setIndex(indices);out.computeVertexNormals();out.computeBoundingSphere();return out;
+}
+function getAssetGeometryAndMaterial(key,lod){
+ const entry=ASSET_REGISTRY[key];return {geometry:entry.placeholder(lod),material:entry.material};
+}
+for(const key of SCATTER_TYPES){
+ const material=new THREE.MeshLambertMaterial({color:SCATTER_COLOURS[key],side:key==='flower'||key==='fern'?THREE.DoubleSide:THREE.FrontSide});
+ ASSET_REGISTRY[key]={placeholder:(lod)=>makeScatterGeometry(key,lod),glb:'assets/'+key.replace(/[A-Z]/g,m=>'_'+m.toLowerCase())+'.glb',scale:1,yOffset:0,status:'placeholder',material};
+}
+// ===== END: ASSETS =====
+
 // ===== SECTION: MAIN =====
 let scene,camera,renderer,clock;
-let chunkManager,chunkGridButton;
+let chunkManager,chunkGridButton,objectPools,placementCache;
 let qualityName=CFG.QUALITY,qualityTimer=0,fpsAverage=60;
 let frameCount=0,fpsElapsed=0,lastDebugUpdate=0;
 let debugElement,flyButton;
@@ -408,7 +547,7 @@ function init(){
   clock=new THREE.Clock();
   const ambient=new THREE.HemisphereLight(0xffffff,0x77797a,1.55);scene.add(ambient);
   const sun=new THREE.DirectionalLight(0xffffff,1.05);sun.position.set(-100,180,80);scene.add(sun);
-  createPlayer();chunkManager=new ChunkManager(scene);createChunkGridToggle();debugWorldMap();
+  createPlayer();chunkManager=new ChunkManager(scene);objectPools=new ObjectPools(scene);placementCache=objectPools.cache;createChunkGridToggle();debugWorldMap();
   setupInput();
   applyQuality(CFG.QUALITY);
   window.addEventListener('resize',onResize,{passive:true});
@@ -439,6 +578,7 @@ function animate(){
   updateQuality(dt);
   updatePlayer(dt);
   chunkManager.update(debugFly?camera.position.x:player.position.x,debugFly?camera.position.z:player.position.z);
+  objectPools.update(player.position.x,player.position.z);
   updateCamera(dt);
   renderer.render(scene,camera);
   updateDebug(dt);
@@ -452,6 +592,10 @@ function updateQuality(dt){
   }else if(measured>56&&qualityName!=='HIGH'){
     applyQuality(qualityName==='LOW'?'MED':'HIGH');qualityTimer=0;
   }else if(qualityTimer>12){qualityTimer=0;}
+}
+function debugAddScatterCounts(obj){
+ const counts=obj.instanceCounts(),parts=[];for(const type of SCATTER_TYPES){const a=counts[type];const total=a[0]+a[1]+a[2];if(total)parts.push(type+':'+total);}
+ return parts.length?'\nSCATTER '+parts.join(' | '):'\nSCATTER 0';
 }
 function updateDebug(dt){
   frameCount++;fpsElapsed+=dt;
@@ -470,7 +614,7 @@ function updateDebug(dt){
     'X/Z  '+px.toFixed(1)+' / '+pz.toFixed(1)+' m\n'+
     'CHUNK '+cx+', '+cz+' / '+CFG.CHUNKS_PER_SIDE+'\n'+
     'BIOME n/a\n'+
-    'CALLS '+calls+'  | TRIS '+triangles.toLocaleString();
+    'CALLS '+calls+'  | TRIS '+triangles.toLocaleString()+debugAddScatterCounts(objectPools);
 }
 
 // ===== SECTION: PLAYER =====
