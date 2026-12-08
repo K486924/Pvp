@@ -1383,7 +1383,7 @@ function animate(){
   playerPosition.x+=moveX*speed;playerPosition.z+=moveZ*speed;
   if(moving)yaw=Math.atan2(-moveX,-moveZ);
   playerPosition.x=THREE.MathUtils.clamp(playerPosition.x,-HALF+1,HALF-1);playerPosition.z=THREE.MathUtils.clamp(playerPosition.z,-HALF+1,HALF-1);
-  playerPosition.y=getGroundSurfaceHeight(playerPosition.x,playerPosition.z);playerRoot.position.copy(playerPosition);playerRoot.rotation.y=yaw+Math.PI;
+  playerPosition.y=getGroundSurfaceHeight(playerPosition.x,playerPosition.z);playerRoot.position.copy(playerPosition);playerRoot.rotation.y=yaw;
   updateMageOperatorRig(mageRig,dt,{moving,f,s,sprinting:false});
   updateChunks(1);
   const cameraDistance=focusMode?3.35:5.4;
