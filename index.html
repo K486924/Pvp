@@ -26,6 +26,10 @@
 #travelLoading.show{opacity:1;visibility:visible;pointer-events:auto}
 #travelLoading strong{font:600 14px system-ui;letter-spacing:.22em;text-transform:uppercase}
 #travelLoading span{margin-top:9px;color:#aab2a6;font:11px system-ui;letter-spacing:.12em}
+
+#treeLabButton{position:fixed;right:14px;top:270px;z-index:8;border:1px solid #b5d19a99;border-radius:22px;padding:9px 14px;background:#18251ddd;color:#e8f1df;font:700 12px system-ui;box-shadow:0 3px 14px #0007;touch-action:manipulation}
+#treeLabPanel{display:none;position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:12;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:14px;border:1px solid #b5d19a66;border-radius:14px;background:#101811ed;color:#edf1e7;box-shadow:0 14px 40px #000b;backdrop-filter:blur(12px)}
+#treeLabPanel.open{display:block}#treeLabPanel h2{margin:0 0 5px;font:700 15px system-ui;letter-spacing:.1em;text-transform:uppercase;color:#d9e7c7}#treeLabPanel p{margin:5px 0 10px;color:#c0cbb8;font:12px/1.45 system-ui}#treeLabPanel .labMeta{font:11px/1.5 ui-monospace,monospace;color:#c9d6bf}#treeLabClose{float:right;border:1px solid #ffffff33;border-radius:18px;background:#ffffff12;color:#fff;padding:7px 11px}#treeLabStatus{color:#e0c98f!important}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
 </head><body>
@@ -39,7 +43,7 @@
 <button class="travelChoice" data-destination="myrrhwood">Myrrhwood · Deep Forest</button>
 <button class="travelChoice" data-destination="stonhaven">Stonhaven · Coastal Kingdom</button>
 </div>
-<div id="travelLoading"><strong>Loading destination</strong><span id="travelLoadingName">Preparing the road…</span></div>
+<button id="treeLabButton" type="button">🌳 Tree Lab</button><section id="treeLabPanel"><button id="treeLabClose" type="button">Close</button><h2>Forest Tree Lab</h2><p>16 live mix-and-match examples on display platforms. Each combines a foliage GLB, a leaf PNG and a bark PNG.</p><div class="labMeta">4 foliage shapes × 4 leaf textures × 4 bark textures = 64 possible combinations from this sample set.</div><p id="treeLabStatus">Preparing showcase assets…</p><p>Gallery mode pauses player movement. Close this panel to return to the game.</p></section><div id="travelLoading"><strong>Loading destination</strong><span id="travelLoadingName">Preparing the road…</span></div>
 
 <div id="hint">Drag to look · WASD / arrow keys to move</div><div id="error"></div>
 <script type="module">
@@ -754,6 +758,44 @@ function updateTreeChunks(cx=Math.floor(camera.position.x/CHUNK_SIZE),cz=Math.fl
 function updateTreeWind(elapsed){
  for(const template of treeTemplates)for(const part of template.parts){const mats=Array.isArray(part.material)?part.material:[part.material];for(const material of mats){const u=material.userData.treeWindUniforms;if(u){u.uTreeWindTime.value=elapsed;u.uTreeWindStrength.value=windStrength;u.uTreeWindDirection.value.set(.82,.48)}}}
 }
+// --- Pixel Blade Tree Lab: modular tree showcase ---
+let treeLabActive=false,treeLabBuilt=false;
+const treeLabGroup=new THREE.Group();treeLabGroup.name='Tree Lab · Modular Tree Platforms';scene.add(treeLabGroup);
+const treeLabButton=document.getElementById('treeLabButton'),treeLabPanel=document.getElementById('treeLabPanel'),treeLabStatus=document.getElementById('treeLabStatus');
+const treeLabBarkNames=['bark_birch','bark_oak','bark_pine','bark_beech'];
+const treeLabLeafNames=['leaf_silverheart','leaf_maple','leaf_beech','leaf_willow'];
+const treeLabBarkMaps=[],treeLabLeafMaps=[];
+function treeLabTexture(path){return new Promise((resolve,reject)=>new THREE.TextureLoader().load(path,t=>{t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());resolve(t)},undefined,reject))}
+function treeLabBuild(templates){
+ if(treeLabBuilt)return;treeLabBuilt=true;
+ const baseX=WORLD_SPAWN.x+54,baseZ=WORLD_SPAWN.z+54,spacing=10,platformGeo=new THREE.CylinderGeometry(3.35,3.65,.55,12),trunkGeo=new THREE.CylinderGeometry(.34,.62,4.25,9,1),platformMat=new THREE.MeshStandardMaterial({color:0x555d4a,roughness:.94});
+ for(let n=0;n<16;n++){
+  const row=Math.floor(n/4),col=n%4,x=baseX+(col-1.5)*spacing,z=baseZ+(row-1.5)*spacing,y=getGroundSurfaceHeight(x,z);
+  const platform=new THREE.Mesh(platformGeo,platformMat);platform.position.set(x,y+.28,z);platform.receiveShadow=true;treeLabGroup.add(platform);
+  const barkIndex=n%4,leafIndex=Math.floor(n/4),foliage=templates[n%templates.length];
+  const trunkMat=new THREE.MeshStandardMaterial({map:treeLabBarkMaps[barkIndex],roughness:.94});trunkMat.map.repeat.set(1,2.2);
+  const trunk=new THREE.Mesh(trunkGeo,trunkMat);trunk.position.set(x,y+2.65,z);trunk.castShadow=true;trunk.receiveShadow=true;treeLabGroup.add(trunk);
+  for(const part of foliage.parts){
+   const mats=Array.isArray(part.material)?part.material.map(m=>m.clone()):part.material.clone(),list=Array.isArray(mats)?mats:[mats];
+   for(const mat of list){mat.map=treeLabLeafMaps[leafIndex];mat.color.set(0xffffff);mat.transparent=true;mat.alphaTest=.18;mat.side=THREE.DoubleSide;mat.needsUpdate=true;}
+   const mesh=new THREE.Mesh(part.geometry,mats);mesh.position.set(x,y+4.35,z);mesh.scale.setScalar(5.15);mesh.rotation.y=(n%4)*.55;mesh.castShadow=true;mesh.receiveShadow=true;treeLabGroup.add(mesh);
+  }
+ }
+ treeLabStatus.textContent='Ready · 16 platform trees · 4 foliage GLBs · 4 bark PNGs · 4 leaf PNGs';
+}
+async function treeLabLoad(){
+ try{
+  const [foliage,...maps]=await Promise.all([
+   Promise.all(['f1.glb','f2.glb','f3.glb','f4.glb'].map((file,i)=>treeLoader.loadAsync('assets/nature/'+file).then(g=>prepareTreeTemplate(g,'Foliage '+(i+1))))),
+   ...treeLabBarkNames.map(n=>treeLabTexture('assets/nature/'+n+'.png')),
+   ...treeLabLeafNames.map(n=>treeLabTexture('assets/nature/'+n+'.png'))
+  ]);
+  treeLabBarkMaps.push(...maps.slice(0,4));treeLabLeafMaps.push(...maps.slice(4,8));treeLabBuild(foliage);
+ }catch(e){console.error('Tree Lab failed:',e);treeLabStatus.textContent='Showcase load failed: '+(e?.message||'missing texture or GLB');}
+}
+treeLabButton.addEventListener('click',()=>{treeLabStatus.textContent='Loading foliage models and textures…';treeLabActive=true;treeLabPanel.classList.add('open');treeLabButton.style.display='none';if(!treeLabBuilt)treeLabLoad();});
+document.getElementById('treeLabClose').addEventListener('click',()=>{treeLabActive=false;treeLabPanel.classList.remove('open');treeLabButton.style.display='block';});
+
 Promise.all([
  treeLoader.loadAsync('assets/nature/Tree%2B1.opt.glb').then(g=>prepareTreeTemplate(g,'Tree+1')),
  treeLoader.loadAsync('assets/nature/ConiferTree001_LOD2.opt.glb').then(g=>prepareTreeTemplate(g,'ConiferTree001'))
@@ -969,10 +1011,11 @@ function adaptQuality(fps){
 }
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(farTerrainShader)farTerrainShader.uniforms.uNearTerrainCenter.value.set((Math.floor(camera.position.x/CHUNK_SIZE)+.5)*CHUNK_SIZE,(Math.floor(camera.position.z/CHUNK_SIZE)+.5)*CHUNK_SIZE);grassMaterial.uniforms.uTime.value=clock.elapsedTime;if(riverMaterial.userData.shader)riverMaterial.userData.shader.uniforms.uRiverTime.value=clock.elapsedTime;updateWorldAtmosphere(clock.elapsedTime,dt);updateTreeWind(clock.elapsedTime);
- let f=teleporting?0:(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=teleporting?0:(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);if(joy&&Math.hypot(joy.dx,joy.dy)>8){s=joy.dx/50;f=-joy.dy/50}const mag=Math.hypot(f,s);if(mag>1){f/=mag;s/=mag}const moving=mag>.08;updateWaterRipples(dt,clock.elapsedTime,moving);
+ let f=(teleporting||treeLabActive)?0:(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),s=(teleporting||treeLabActive)?0:(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);if(joy&&Math.hypot(joy.dx,joy.dy)>8){s=joy.dx/50;f=-joy.dy/50}const mag=Math.hypot(f,s);if(mag>1){f/=mag;s/=mag}const moving=mag>.08;updateWaterRipples(dt,clock.elapsedTime,moving);
  const mounted=updateDragonFlight(dt,f,s);
  if(dragonGroup&&!dragonMountState?.mounted){const distance=Math.hypot(playerPosition.x-dragonGroup.position.x,playerPosition.z-dragonGroup.position.z);dragonMountButton.style.display=distance<8?'block':'none';dragonGroup.position.y=getGroundSurfaceHeight(dragonGroup.position.x,dragonGroup.position.z)+1.15;dragonGroup.rotation.y=dragonGroup.rotation.y;}
- if(!mounted){
+ if(treeLabActive){const gx=WORLD_SPAWN.x+54,gz=WORLD_SPAWN.z+54;updateChunks(1);camera.position.set(gx+37,38,gz+43);camera.lookAt(gx,3,gz);
+ }else if(!mounted){
   const speed=7.5*dt,dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   playerPosition.addScaledVector(dir,-f*speed);playerPosition.addScaledVector(right,s*speed);
   playerPosition.x=THREE.MathUtils.clamp(playerPosition.x,-HALF+1,HALF-1);playerPosition.z=THREE.MathUtils.clamp(playerPosition.z,-HALF+1,HALF-1);
