@@ -130,6 +130,9 @@ self.addEventListener('fetch', event => {
     } catch (_) {
       const cached = await cache.match(request);
       if (cached) return cached;
+      // Also honor the dedicated Asset Downloader and Map Downloader packs.
+      const downloaded = await caches.match(request);
+      if (downloaded) return downloaded;
       const appCache = await caches.open(APP_CACHE);
       const appCached = await appCache.match(request);
       if (appCached) return appCached;
