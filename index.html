@@ -1186,7 +1186,7 @@ async function loadSpawnTreeTestGrove(){
   const up=new THREE.Vector3(0,1,0),count=woodPaths.length*leafPaths.length;
   for(let i=0;i<count;i++){
    const woodIndex=Math.floor(i/leafPaths.length),leafIndex=i%leafPaths.length;
-   const angle=(i/count)*Math.PI*2-Math.PI/2,radius=34;
+   const angle=(i/count)*Math.PI*2-Math.PI/2,radius=9;
    const x=WORLD_SPAWN.x+Math.cos(angle)*radius,z=WORLD_SPAWN.z+Math.sin(angle)*radius;
    const y=getGroundSurfaceHeight(x,z),tree=new THREE.Group();tree.name='Tree combo '+(woodIndex+1)+'-'+(leafIndex+1);
    tree.position.set(x,y,z);tree.rotation.y=(i*2.399)% (Math.PI*2);
