@@ -88,9 +88,38 @@ button:focus-visible,.travelChoice:focus-visible{outline:2px solid #e5d1a4;outli
  #dragonFlight{bottom:62px}
 }
 
+/* Hand-drawn monochrome title menu */
+#mainMenu{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.94);color:#fff;font-family:"Comic Sans MS","Segoe Print",cursive}
+#mainMenu.hidden{display:none}
+#menuBeta{position:absolute;left:-18px;top:18px;transform:rotate(-15deg);border:3px solid #fff;border-radius:55% 45% 48% 52%;padding:18px 42px;font-size:clamp(19px,3vw,34px);font-weight:700;letter-spacing:.02em;white-space:nowrap}
+#menuCore{display:flex;flex-direction:column;align-items:center;gap:22px;margin-top:-20px;text-align:center}
+#menuTitle{font-size:clamp(42px,8vw,82px);font-weight:700;line-height:1.1;letter-spacing:.015em;text-shadow:0 0 1px #fff}
+.menuAction{appearance:none;border:2.5px solid #fff;background:transparent;color:#fff;padding:8px 24px;min-width:170px;font:inherit;font-size:clamp(23px,4vw,34px);cursor:pointer;transform:rotate(-1deg);transition:background .15s,color .15s,transform .15s}
+.menuAction:hover,.menuAction:focus-visible{background:#fff;color:#000;transform:rotate(0) scale(1.03);outline:none}
+#menuPlay{font-size:clamp(28px,5vw,43px);min-width:210px;padding:5px 26px}
+#menuDownload{border:0;min-width:0;padding:0 10px;font-size:clamp(23px,4vw,34px)}
+#menuSettings{position:absolute;right:22px;bottom:16px;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:none;color:#fff;font:inherit;font-size:clamp(20px,3vw,30px);cursor:pointer}
+#menuSettingsIcon{width:70px;height:70px;border:3px solid #fff;display:grid;place-items:center;font:48px/1 system-ui;transform:rotate(-3deg)}
+#menuDialog{position:absolute;inset:0;z-index:2;display:none;align-items:center;justify-content:center;background:#000c;padding:16px}
+#menuDialog.open{display:flex}
+#menuDialogCard{width:min(520px,94vw);max-height:85dvh;overflow:auto;border:2px solid #fff;background:#050505;padding:22px;color:#fff;text-align:left;box-shadow:0 0 0 1px #fff5}
+#menuDialogCard h2{margin:0 0 12px;text-align:center;font: bold 30px cursive}
+#menuDialogCard p{font:16px/1.5 cursive}
+#menuDialogClose{float:right;border:1px solid #fff;background:none;color:#fff;padding:7px 12px;font:16px cursive}
+#downloadProgress{width:100%;height:8px;border:1px solid #fff;margin:14px 0}
+#downloadProgress span{display:block;width:0;height:100%;background:#fff;transition:width .15s}
+#downloadStatus{font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.menuSmall{font:13px/1.5 system-ui;color:#bbb}
+@media(max-width:600px){#menuBeta{left:-24px;top:22px;padding:11px 28px;font-size:17px}#menuCore{gap:18px;margin-top:10px}#menuTitle{font-size:48px}.menuAction{font-size:24px}#menuPlay{font-size:32px;min-width:180px}#menuDownload{font-size:23px}#menuSettings{right:14px;bottom:12px;font-size:18px}#menuSettingsIcon{width:58px;height:58px;font-size:39px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
 </head><body>
+<div id="mainMenu" role="dialog" aria-label="Pixel Blade main menu">
+ <div id="menuBeta">GAME IS IN BETA</div>
+ <div id="menuCore"><div id="menuTitle">Pixel Blade</div><button id="menuPlay" class="menuAction" type="button">PLAY</button><button id="menuDownload" class="menuAction" type="button">Download Assets</button><button id="menuMaps" class="menuAction" type="button">Download Maps</button></div>
+ <button id="menuSettings" type="button"><span>Settings</span><span id="menuSettingsIcon">⚙</span></button>
+ <div id="menuDialog"><div id="menuDialogCard"><button id="menuDialogClose" type="button">Close</button><h2 id="menuDialogTitle">Downloads</h2><p id="menuDialogDescription"></p><div id="downloadProgress"><span></span></div><div id="downloadStatus">Ready.</div><p class="menuSmall" id="menuDialogFoot"></p></div></div>
+</div>
 <div id="hud"><strong>Pixelblade / Forest Study</strong><span>16,000 × 16,000 world · streamed forest & grass</span><span id="treeStatus">Forest: loading…</span></div>
 <div id="stats">THREE r187<br>Preparing field…</div><button id="dayNightToggle" type="button">Switch to night</button><button id="fullscreenToggle" type="button" aria-label="Enter fullscreen">⛶ Fullscreen</button><div id="cross"></div><button id="dragonCall" type="button">🐉 Call Dragon</button><button id="dragonMount" type="button">MOUNT DRAGON</button><div id="dragonFlight"><button id="dragonUp" type="button">▲ FLY UP</button><button id="dragonDown" type="button">▼ LAND</button><button id="dragonDismount" type="button">DISMOUNT</button></div><button id="orbLightToggle" type="button" aria-pressed="false">✦ Orb light: Off</button><button id="travelButton" type="button">⌖ Travel</button>
 <div id="travelPanel" aria-label="Choose travel destination"><strong>Choose destination</strong>
@@ -108,6 +137,60 @@ button:focus-visible,.travelChoice:focus-visible{outline:2px solid #e5d1a4;outli
 import * as THREE from 'three';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/GLTFLoader.js';
 import {DRACOLoader} from 'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/DRACOLoader.js';
+// Main menu + offline asset/map pack downloader.
+const mainMenu=document.getElementById('mainMenu'),menuDialog=document.getElementById('menuDialog');
+const downloadStatus=document.getElementById('downloadStatus'),downloadBar=document.querySelector('#downloadProgress span');
+const dialogTitle=document.getElementById('menuDialogTitle'),dialogDescription=document.getElementById('menuDialogDescription'),dialogFoot=document.getElementById('menuDialogFoot');
+let menuHasPlayed=false;
+function openMenuDialog(title,description,foot='Downloads are stored by this browser for offline use.'){
+ dialogTitle.textContent=title;dialogDescription.textContent=description;dialogFoot.textContent=foot;
+ downloadStatus.textContent='Ready.';downloadBar.style.width='0%';menuDialog.classList.add('open');
+}
+document.getElementById('menuDialogClose').addEventListener('click',()=>menuDialog.classList.remove('open'));
+document.getElementById('menuPlay').addEventListener('click',()=>{menuHasPlayed=true;mainMenu.classList.add('hidden');});
+document.getElementById('menuSettings').addEventListener('click',()=>{
+ openMenuDialog('Settings','Display settings are managed by the game. Use the in-game fullscreen button to expand the world.','More gameplay and graphics settings can be added here without changing controls.');
+ const p=document.createElement('p');p.className='menuSmall';p.textContent='Current device: '+(matchMedia('(pointer:coarse)').matches?'Touch / mobile':'Mouse / desktop');document.getElementById('menuDialogCard').appendChild(p);
+});
+const coreAssets=[
+ 'assets/warrior.glb','assets/nature/Tree%2B1.opt.glb','assets/nature/ConiferTree001_LOD2.opt.glb',
+ 'assets/nature/lroc_color_2k.jpg','assets/nature/grassy.png','assets/nature/path.png',
+ 'assets/nature/f1.glb','assets/nature/f2.glb','assets/nature/f3.glb','assets/nature/f4.glb',
+ 'assets/nature/bark_birch.png','assets/nature/bark_oak.png','assets/nature/bark_pine.png','assets/nature/bark_beech.png',
+ 'assets/nature/bark_ash.png','assets/nature/bark_cedar.png','assets/nature/bark_elder.png','assets/nature/bark_maple.png',
+ 'assets/nature/leaf_silverheart.png','assets/nature/leaf_maple.png','assets/nature/leaf_beech.png','assets/nature/leaf_willow.png',
+ 'assets/nature/leaf_birch.png','assets/nature/leaf_holly.png','assets/nature/leaf_rowan.png','assets/leaf_ash.png'
+];
+const mapAssets=[
+ './','index.html','assets/nature/grassy.png','assets/nature/path.png',
+ 'assets/nature/Tree%2B1.opt.glb','assets/nature/ConiferTree001_LOD2.opt.glb',
+ 'assets/nature/bark_birch.png','assets/nature/bark_oak.png','assets/nature/bark_pine.png','assets/nature/bark_beech.png',
+ 'assets/nature/bark_ash.png','assets/nature/bark_cedar.png','assets/nature/bark_elder.png','assets/nature/bark_maple.png',
+ 'assets/nature/leaf_silverheart.png','assets/nature/leaf_maple.png','assets/nature/leaf_beech.png','assets/nature/leaf_willow.png',
+ 'assets/nature/leaf_birch.png','assets/nature/leaf_holly.png','assets/nature/leaf_rowan.png','assets/leaf_ash.png'
+];
+async function downloadPack(kind){
+ const isMap=kind==='map',urls=isMap?mapAssets:coreAssets;
+ openMenuDialog(isMap?'Map Downloader':'Asset Downloader',isMap?'Caching the world map code, terrain textures and environment models. The terrain and kingdoms are generated by the game; this saves the files needed to build them offline.':'Caching the player, tree models, foliage models and all available bark and leaf textures.');
+ if(!('caches' in window)){downloadStatus.textContent='This browser does not support offline caching.';return;}
+ const cacheName='pixelblade-'+(isMap?'maps':'assets')+'-v1';
+ let cache;try{cache=await caches.open(cacheName)}catch(e){downloadStatus.textContent='Could not open browser storage: '+e.message;return}
+ let done=0,failed=[];
+ for(const path of urls){
+  try{
+   const url=new URL(path,location.href).href;
+   const response=await fetch(url,{cache:'reload'});
+   if(!response.ok)throw Error('HTTP '+response.status);
+   await cache.put(url,response.clone());
+  }catch(e){failed.push(path+' — '+e.message)}
+  done++;downloadBar.style.width=(done/urls.length*100)+'%';
+  downloadStatus.textContent='Downloaded '+done+' / '+urls.length+'\n'+(failed.length?'Failed: '+failed.length:'No errors');
+ }
+ downloadStatus.textContent+='\n\n'+(failed.length?'Some files could not be cached:\n'+failed.join('\n'):'Pack cached successfully.');
+}
+document.getElementById('menuDownload').addEventListener('click',()=>downloadPack('assets'));
+document.getElementById('menuMaps').addEventListener('click',()=>downloadPack('map'));
+if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Offline worker registration failed:',e));}
 const errorBox=document.getElementById('error');
 const showError=e=>{errorBox.style.display='block';errorBox.textContent='Grass demo could not start.\n\n'+(e?.stack||e?.message||String(e))};
 try{
