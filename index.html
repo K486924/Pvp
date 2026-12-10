@@ -23,7 +23,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </script>
 </head>
 <body>
-<div id="hud"><strong>PvP · GRASS FIELD</strong><div>WORLD 16,000 × 16,000 METRES</div><div id="status">Preparing grass…</div><div id="tree-status">Preparing forests…</div></div>
+<div id="hud"><strong>PvP · GRASS FIELD</strong><div>WORLD 16,000 × 16,000 METRES</div><div id="status">Preparing grass…</div><div id="tree-status">Preparing forests…</div><div id="time-status">DAY · 12:00</div></div>
 <div id="help">WASD move · Mouse look · Shift sprint</div>
 <div id="joystick"><div id="stick"></div></div>
 <div id="lookhint">Drag to look</div>
@@ -59,6 +59,49 @@ scene.add(new THREE.HemisphereLight(0xe8f2ff, 0x52633b, 1.8));
 const sun = new THREE.DirectionalLight(0xfff2d8, 1.25);
 sun.position.set(-18, 28, 12);
 scene.add(sun);
+const moon = new THREE.DirectionalLight(0x9bb8e8, 0.08);
+moon.position.set(18, -8, -12);
+scene.add(moon);
+
+// A complete in-game day lasts three minutes. Lighting and fog follow the sun.
+const DAY_LENGTH = 180;
+const daySky = new THREE.Color(0x9bb9a0);
+const nightSky = new THREE.Color(0x08111f);
+const duskSky = new THREE.Color(0x9a6550);
+const dayGround = new THREE.Color(0x52633b);
+const nightGround = new THREE.Color(0x111b20);
+const timeStatus = document.getElementById('time-status');
+const clock = new THREE.Clock();
+const skyColor = new THREE.Color();
+const groundLightColor = new THREE.Color();
+
+function updateDayNight(elapsed) {
+  const cycle = (elapsed % DAY_LENGTH) / DAY_LENGTH;
+  const angle = cycle * Math.PI * 2 - Math.PI / 2;
+  const sunHeight = Math.sin(angle);
+  const daylight = THREE.MathUtils.smoothstep(sunHeight, -0.18, 0.28);
+  const twilight = 1 - Math.min(1, Math.abs(sunHeight) * 3.2);
+
+  sun.position.set(Math.cos(angle) * 34, sunHeight * 38, 12);
+  sun.intensity = 0.06 + daylight * 1.65;
+  moon.position.set(-Math.cos(angle) * 30, -sunHeight * 34, -12);
+  moon.intensity = 0.025 + (1 - daylight) * 0.24;
+  scene.children[0].intensity = 0.32 + daylight * 1.35;
+
+  skyColor.copy(nightSky).lerp(daySky, daylight);
+  if (twilight > 0.05) skyColor.lerp(duskSky, twilight * 0.42);
+  scene.background.copy(skyColor);
+  scene.fog.color.copy(skyColor);
+  groundLightColor.copy(nightGround).lerp(dayGround, daylight);
+  sun.color.setHSL(0.09 + daylight * 0.025, 0.48, 0.58 + daylight * 0.12);
+
+  const hourFloat = cycle * 24;
+  const hour = Math.floor(hourFloat);
+  const minute = Math.floor((hourFloat - hour) * 60);
+  const pad = n => String(n).padStart(2, '0');
+  const phase = sunHeight < -0.12 ? 'NIGHT' : (sunHeight < 0.22 ? 'DUSK / DAWN' : 'DAY');
+  timeStatus.textContent = phase + ' · ' + pad(hour) + ':' + pad(minute);
+}
 
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE),
@@ -408,6 +451,7 @@ function updateJoystick(e) {
 let previous = performance.now();
 function animate(now) {
   requestAnimationFrame(animate);
+  updateDayNight(clock.getElapsedTime());
   const dt = Math.min((now - previous) / 1000, 0.04);
   previous = now;
   const forward = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - move.y;
