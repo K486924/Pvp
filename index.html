@@ -55,7 +55,8 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xe8f2ff, 0x52633b, 1.8));
+const hemisphere = new THREE.HemisphereLight(0xe8f2ff, 0x52633b, 1.8);
+scene.add(hemisphere);
 const sun = new THREE.DirectionalLight(0xfff2d8, 1.25);
 sun.position.set(-18, 28, 12);
 scene.add(sun);
@@ -73,7 +74,6 @@ const nightGround = new THREE.Color(0x111b20);
 const timeStatus = document.getElementById('time-status');
 const clock = new THREE.Clock();
 const skyColor = new THREE.Color();
-const groundLightColor = new THREE.Color();
 
 function updateDayNight(elapsed) {
   const cycle = (elapsed % DAY_LENGTH) / DAY_LENGTH;
@@ -86,7 +86,8 @@ function updateDayNight(elapsed) {
   sun.intensity = 0.06 + daylight * 1.65;
   moon.position.set(-Math.cos(angle) * 30, -sunHeight * 34, -12);
   moon.intensity = 0.025 + (1 - daylight) * 0.24;
-  scene.children[0].intensity = 0.32 + daylight * 1.35;
+  hemisphere.intensity = 0.32 + daylight * 1.35;
+  hemisphere.groundColor.copy(nightGround).lerp(dayGround, daylight);
 
   skyColor.copy(nightSky).lerp(daySky, daylight);
   if (twilight > 0.05) skyColor.lerp(duskSky, twilight * 0.42);
