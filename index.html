@@ -161,9 +161,9 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
 (() => {
   const root=document.getElementById("world");
   const CONFIG=Object.freeze({
-    mapSize:16000, chunkSize:64, density:64, viewDistance:320,
+    mapSize:16000, chunkSize:64, density:128, viewDistance:320,
     midDistance:176, nearDistance:80, midInstanceStep:2, midDrawRange:1440,
-    fadeStart:0.82, maxBuildsPerFrame:2, maxPooledChunks:100,
+    fadeStart:0.82, maxBuildsPerFrame:2, maxPooledChunks:16,
     maxPixelRatio:1.5, grassUrl:"./assets/glb/tree/blade.glb"
   });
   const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"high-performance"});
@@ -269,8 +269,8 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
     for(const pair of ch.meshes){
       let ni=0,mi=0;
       for(let z=0;z<n;z++)for(let x=0;x<n;x++){
-        const px=(x+.5)*CONFIG.chunkSize/n+(rand()-.5)*.55,pz=(z+.5)*CONFIG.chunkSize/n+(rand()-.5)*.55;
-        const scale=.82+rand()*.36;dummy.position.set(px,0,pz);dummy.rotation.set(0,rand()*Math.PI*2,0);dummy.scale.setScalar(scale);dummy.updateMatrix();
+        const cell=CONFIG.chunkSize/n;const px=(x+.5)*cell+(rand()-.5)*cell*.22,pz=(z+.5)*cell+(rand()-.5)*cell*.22;
+        const scale=1.15+rand()*.35;dummy.position.set(px,0,pz);dummy.rotation.set(0,rand()*Math.PI*2,0);dummy.scale.setScalar(scale);dummy.updateMatrix();
         pair.near.setMatrixAt(ni++,dummy.matrix);
         if(x%step===0&&z%step===0)pair.mid.setMatrixAt(mi++,dummy.matrix);
       }
