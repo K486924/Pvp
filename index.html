@@ -34,7 +34,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const WORLD_SIZE = 60;
 const HALF_WORLD = WORLD_SIZE / 2;
-const GRASS_SPACING = 0.32;
+const GRASS_SPACING = 0.16;
 const GRASS_URL = './assets/glb/tree/blade.glb';
 
 const scene = new THREE.Scene();
@@ -109,7 +109,7 @@ function scatterGrass(sourceGeometry, material) {
   const start = -HALF_WORLD + (WORLD_SIZE - (columns - 1) * GRASS_SPACING) / 2;
   for (let z = 0; z < columns; z++) {
     for (let x = 0; x < columns; x++) {
-      const px = start + x * GRASS_SPACING + (random() - 0.5) * 0.10;
+      const px = start + x * GRASS_SPACING + (random() - 0.5) * 0.045;
       const pz = start + z * GRASS_SPACING + (random() - 0.5) * 0.10;
       dummy.position.set(px, 0, pz);
       dummy.rotation.set(0, random() * Math.PI * 2, 0);
