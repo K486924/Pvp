@@ -225,7 +225,8 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
     });
     updateGrassChunks();
   },undefined,error=>console.error("Grass GLB failed to load:",error));
-  // Grid helpers stay available for world-scale inspection, but are hidden in the grass view.\n  const minorGrid = new THREE.GridHelper(16000,160,0x9aa58e,0x87937e); minorGrid.position.y=0; minorGrid.visible=false; scene.add(minorGrid);\n  const majorGrid = new THREE.GridHelper(16000,16,0xc5c9b7,0xabb49e); majorGrid.position.y=0.15; majorGrid.visible=false; scene.add(majorGrid);
+  // Grid overlays are removed so no grid lines interrupt the grass coverage.
+
   const edgePts=[new THREE.Vector3(-8000,1,-8000),new THREE.Vector3(8000,1,-8000),new THREE.Vector3(8000,1,8000),new THREE.Vector3(-8000,1,8000),new THREE.Vector3(-8000,1,-8000)];
   const edge = new THREE.Line(new THREE.BufferGeometry().setFromPoints(edgePts),new THREE.LineBasicMaterial({color:0xe3e6d7})); scene.add(edge);
   let pointers=new Map(),pinchStart=0,radiusStart=radius;
