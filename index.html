@@ -87,42 +87,41 @@ function seededRandom(seed) {
   };
 }
 
-function makeGroundTexture() {
+// Keep a lightweight fallback until the uploaded seamless texture finishes loading.
+ground.material.map = makeFallbackGroundTexture();
+ground.material.color.set(0xffffff);
+ground.material.needsUpdate = true;
+
+function makeFallbackGroundTexture() {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 512;
+  canvas.width = canvas.height = 128;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#536f35';
-  ctx.fillRect(0, 0, 512, 512);
-  const rand = seededRandom(92171);
-  for (let i = 0; i < 42000; i++) {
-    const x = rand() * 512, y = rand() * 512;
-    const light = rand() > 0.52;
-    ctx.fillStyle = light ? 'rgba(151,177,82,0.20)' : 'rgba(22,48,20,0.19)';
-    ctx.fillRect(x, y, 1 + rand() * 2, 1 + rand() * 2);
-  }
-  for (let i = 0; i < 9000; i++) {
-    const x = rand() * 512, y = rand() * 512;
-    const a = rand() * Math.PI * 2;
-    const len = 2 + rand() * 8;
-    ctx.strokeStyle = rand() > 0.5 ? 'rgba(178,198,105,0.30)' : 'rgba(25,55,21,0.28)';
-    ctx.lineWidth = 0.6 + rand() * 0.7;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
-    ctx.stroke();
-  }
+  ctx.fillRect(0, 0, 128, 128);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(6, 6);
-  texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  texture.repeat.set(WORLD_SIZE / 12, WORLD_SIZE / 12);
   texture.needsUpdate = true;
   return texture;
 }
 
-ground.material.map = makeGroundTexture();
-ground.material.color.set(0xffffff);
-ground.material.needsUpdate = true;
+new THREE.TextureLoader().load('./assets/grass/grass.png', texture => {
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  // One texture tile covers 12 metres of ground.
+  texture.repeat.set(WORLD_SIZE / 12, WORLD_SIZE / 12);
+  texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  ground.material.map = texture;
+  ground.material.color.set(0xffffff);
+  ground.material.needsUpdate = true;
+}, undefined, error => {
+  console.error('Ground grass texture failed to load:', error);
+});
+
 
 function makeTuftGeometry(source) {
   const parts = [];
