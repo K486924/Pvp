@@ -23,7 +23,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </script>
 </head>
 <body>
-<div id="hud"><strong>PvP · GRASS FIELD</strong><div>WORLD 60 × 60 METRES</div><div id="status">Preparing grass…</div><div id="tree-status">Preparing forests…</div></div>
+<div id="hud"><strong>PvP · GRASS FIELD</strong><div>WORLD 16,000 × 16,000 METRES</div><div id="status">Preparing grass…</div><div id="tree-status">Preparing forests…</div></div>
 <div id="help">WASD move · Mouse look · Shift sprint</div>
 <div id="joystick"><div id="stick"></div></div>
 <div id="lookhint">Drag to look</div>
@@ -32,7 +32,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const WORLD_SIZE = 60;
+const WORLD_SIZE = 16000;
 const HALF_WORLD = WORLD_SIZE / 2;
 const CHUNK_SIZE = 10;
 const NEAR_SPACING = 0.18;
@@ -203,25 +203,36 @@ function updateGrassChunks(force = false) {
   const now = performance.now();
   if (!force && now - lastChunkUpdate < 350) return;
   lastChunkUpdate = now;
-  for (let cz = 0; cz < WORLD_SIZE / CHUNK_SIZE; cz++) {
-    for (let cx = 0; cx < WORLD_SIZE / CHUNK_SIZE; cx++) {
-      const key = cx + ',' + cz;
+  const wanted = new Map();
+  const centerX = Math.floor((camera.position.x + HALF_WORLD) / CHUNK_SIZE);
+  const centerZ = Math.floor((camera.position.z + HALF_WORLD) / CHUNK_SIZE);
+  // Only inspect nearby chunks. Never loop over the full 1,600 x 1,600 world grid.
+  const chunkRadius = Math.ceil(MID_RADIUS / CHUNK_SIZE) + 1;
+  for (let dz = -chunkRadius; dz <= chunkRadius; dz++) {
+    for (let dx = -chunkRadius; dx <= chunkRadius; dx++) {
+      const cx = centerX + dx, cz = centerZ + dz;
+      if (cx < 0 || cz < 0 || cx >= WORLD_SIZE / CHUNK_SIZE || cz >= WORLD_SIZE / CHUNK_SIZE) continue;
       const level = chunkLevel(cx, cz);
-      const existing = chunkMeshes.get(key);
-      if (existing && existing.userData.grassLevel === level) continue;
-      if (existing) {
-        scene.remove(existing);
-        existing.dispose();
-        chunkMeshes.delete(key);
-      }
-      if (level !== 0) buildChunk(cx, cz, level);
+      if (level !== 0) wanted.set(cx + ',' + cz, level);
     }
+  }
+  for (const [key, existing] of chunkMeshes) {
+    const level = wanted.get(key);
+    if (level === existing.userData.grassLevel) wanted.delete(key);
+    else {
+      scene.remove(existing);
+      existing.dispose();
+      chunkMeshes.delete(key);
+    }
+  }
+  for (const [key, level] of wanted) {
+    const [cx, cz] = key.split(',').map(Number);
+    buildChunk(cx, cz, level);
   }
   let instances = 0;
   for (const mesh of chunkMeshes.values()) instances += mesh.count;
   statusEl.textContent = instances.toLocaleString() + ' nearby grass tufts · chunk LOD';
 }
-
 function startGrass(sourceGeometry, material) {
   tuftGeometry = makeTuftGeometry(sourceGeometry);
   grassMaterial = material;
