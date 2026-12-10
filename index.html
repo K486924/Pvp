@@ -616,6 +616,44 @@ const zombies=[];
 let playerHealth=100;
 let zombieKills=0;
 const zombieClock=new THREE.Clock();
+
+// Lightweight stylized blood: short-lived droplets plus capped ground marks.
+const bloodEffects=[];
+const bloodDropletGeometry=new THREE.SphereGeometry(0.035,5,4);
+const bloodStainGeometry=new THREE.CircleGeometry(0.24,9);
+const bloodRed=0x8f1018;
+const bloodDark=0x4b080d;
+function spawnBlood(x,y,z,intensity=1){
+  const count=intensity>1?13:6;
+  for(let i=0;i<count;i++){
+    const material=new THREE.MeshBasicMaterial({color:i%3===0?bloodDark:bloodRed,transparent:true,opacity:0.92,depthWrite:false});
+    const drop=new THREE.Mesh(bloodDropletGeometry,material);
+    drop.position.set(x+(Math.random()-0.5)*0.24,y+(Math.random()-0.5)*0.25,z+(Math.random()-0.5)*0.24);
+    const angle=Math.random()*Math.PI*2,speed=(0.8+Math.random()*2.2)*intensity;
+    bloodEffects.push({mesh:drop,material,age:0,life:0.55+Math.random()*0.5,vx:Math.cos(angle)*speed,vy:(0.6+Math.random()*2.0)*intensity,vz:Math.sin(angle)*speed,stain:false});
+    scene.add(drop);
+  }
+  if(intensity>1){
+    const stain=new THREE.Mesh(bloodStainGeometry,new THREE.MeshBasicMaterial({color:bloodDark,transparent:true,opacity:0.48,depthWrite:false,side:THREE.DoubleSide}));
+    stain.rotation.x=-Math.PI/2;stain.position.set(x,0.018,z);stain.scale.setScalar(0.75+Math.random()*0.65);
+    bloodEffects.push({mesh:stain,material:stain.material,age:0,life:18,vx:0,vy:0,vz:0,stain:true});
+    scene.add(stain);
+    const stains=bloodEffects.filter(f=>f.stain);
+    if(stains.length>12){const old=stains[0];scene.remove(old.mesh);old.mesh.geometry===bloodStainGeometry||old.mesh.geometry===bloodDropletGeometry;old.material.dispose();bloodEffects.splice(bloodEffects.indexOf(old),1);}
+  }
+}
+function updateBloodEffects(dt){
+  for(let i=bloodEffects.length-1;i>=0;i--){
+    const f=bloodEffects[i];f.age+=dt;
+    if(!f.stain){
+      f.vy-=7.5*dt;f.mesh.position.x+=f.vx*dt;f.mesh.position.y+=f.vy*dt;f.mesh.position.z+=f.vz*dt;
+      if(f.mesh.position.y<0.035){f.mesh.position.y=0.035;f.vy=0;f.vx*=0.35;f.vz*=0.35;}
+      f.material.opacity=Math.max(0,0.92-f.age/f.life);
+    }else f.material.opacity=Math.max(0,0.48*(1-f.age/f.life));
+    if(f.age>=f.life){scene.remove(f.mesh);f.material.dispose();bloodEffects.splice(i,1);}
+  }
+}
+const zombieClock=new THREE.Clock();
 function seededZombie(seed){let s=seed|0;return()=>{s=(s+0x6d2b79f5)|0;let t=Math.imul(s^s>>>15,1|s);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296;};}
 function makeBone(material){const mesh=new THREE.Mesh(zombieShared.limb,material);return mesh;}
 function placeBone(mesh,a,b,width=1){const mid=new THREE.Vector3().addVectors(a,b).multiplyScalar(0.5);const dir=new THREE.Vector3().subVectors(b,a);mesh.position.copy(mid);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().normalize());mesh.scale.set(width,dir.length(),width);}
@@ -766,6 +804,7 @@ function updateZombieBrains(dt,now){
     }
     if(z.health<=0&&!z.dying){
       z.dying=true;z.deathTime=0;z.vx=0;z.vz=0;
+      spawnBlood(z.x,0.75,z.z,1.5);
       zombieKills++;
       continue;
     }
@@ -866,6 +905,7 @@ function updateZombieBrains(dt,now){
       if(distance<range&&Math.abs(delta)<(attack.type==='thrust'?0.58:1.12)){
         attack.hitSet.add(z);
         z.health-=attack.type==='heavy'?3:1;
+        spawnBlood(z.x,1.05,z.z,1);
         z.stun=0.52;z.hitFlash=0.16;
         z.vx+=-Math.sin(yaw)*2.6;z.vz+=-Math.cos(yaw)*2.6;
         z.state='chase';
@@ -1114,6 +1154,7 @@ function animate(now) {
   camera.position.y+=(playerPosition.y+2.35-camera.position.y)*Math.min(1,dt*7);
   camera.lookAt(playerPosition.x,playerPosition.y+1.22+Math.tan(pitch)*2.8,playerPosition.z);
   updateFallbackSlashes(dt);
+  updateBloodEffects(dt);
   if(effekseerContext)effekseerContext.update(dt*60);
   updateGrassChunks();
   renderer.render(scene,camera);
