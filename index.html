@@ -849,6 +849,8 @@ function updateZombieBrains(dt,now){
     z.root.position.set(z.x,0,z.z);
     // Hit reactions visibly recoil the body and throw the arms back.
     animateZombie(z,dt);
+    z.root.rotation.z=0;z.torso.rotation.x=0;
+    for(const limb of z.limbs)limb.armUpper.rotation.z=0;
     if(z.stun>0){
       const recoil=Math.sin((0.48-z.stun)/0.48*Math.PI);
       z.root.rotation.z=Math.sin(z.yaw)*0.32*recoil;
