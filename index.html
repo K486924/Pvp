@@ -11,7 +11,7 @@
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18231a;touch-action:none}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 #hud{position:fixed;top:env(safe-area-inset-top,10px);left:12px;z-index:5;padding:9px 12px;border:1px solid #ffffff22;border-radius:10px;background:#101810b8;color:#e8eee5;font-size:12px;letter-spacing:.03em;pointer-events:none;backdrop-filter:blur(8px)}
-#status{color:#b8c9a8;margin-top:3px}
+#status,#tree-status{color:#b8c9a8;margin-top:3px}
 #help{position:fixed;right:12px;top:env(safe-area-inset-top,10px);z-index:5;padding:8px 10px;border-radius:9px;background:#101810a8;color:#dce5d7;font-size:11px;pointer-events:none;text-align:right}
 #joystick{position:fixed;left:22px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:118px;height:118px;border:1px solid #ffffff55;border-radius:50%;background:#10181055;z-index:8;touch-action:none}
 #stick{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#dce8d2aa;border:1px solid #ffffff88;box-shadow:0 2px 12px #0006;pointer-events:none}
@@ -23,7 +23,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </script>
 </head>
 <body>
-<div id="hud"><strong>PvP · GRASS FIELD</strong><div>WORLD 60 × 60 METRES</div><div id="status">Preparing grass…</div></div>
+<div id="hud"><strong>PvP · GRASS FIELD</strong><div>WORLD 60 × 60 METRES</div><div id="status">Preparing grass…</div><div id="tree-status">Preparing forests…</div></div>
 <div id="help">WASD move · Mouse look · Shift sprint</div>
 <div id="joystick"><div id="stick"></div></div>
 <div id="lookhint">Drag to look</div>
@@ -40,6 +40,7 @@ const MID_SPACING = 0.42;
 const NEAR_RADIUS = 10;
 const MID_RADIUS = 22;
 const GRASS_URL = './assets/glb/tree/blade.glb';
+const TREE_URL = './assets/glb/tree/tree1.glb';
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bb9a0);
@@ -258,6 +259,53 @@ function loadGrass() {
   });
 }
 loadGrass();
+
+function loadForests() {
+  const treeStatus = document.getElementById('tree-status');
+  const loader = new GLTFLoader();
+  loader.load(TREE_URL, gltf => {
+    const source = gltf.scene;
+    source.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(source);
+    const size = new THREE.Vector3();
+    bounds.getSize(size);
+    if (!Number.isFinite(size.y) || size.y <= 0) {
+      treeStatus.textContent = 'Tree model has invalid dimensions';
+      return;
+    }
+
+    // Normalize the model to a consistent, modest tree height.
+    const targetHeight = 5.5;
+    const scale = targetHeight / size.y;
+    const positions = [
+      [-24.0,-9.0],[-19.5,-8.0],[-25.0,-2.0],[-20.5,0.0],[-16.5,3.0],[-23.0,7.0],[-18.0,9.0],
+      [24.0,-9.0],[19.5,-8.0],[25.0,-2.0],[20.5,0.0],[16.5,3.0],[23.0,7.0],[18.0,9.0]
+    ];
+    const rand = seededRandom(44021);
+    const forests = new THREE.Group();
+    forests.name = 'Left and Right Small Forests';
+
+    for (const [baseX, baseZ] of positions) {
+      const tree = source.clone(true);
+      tree.scale.setScalar(scale * (0.88 + rand() * 0.24));
+      tree.updateMatrixWorld(true);
+      const treeBounds = new THREE.Box3().setFromObject(tree);
+      tree.position.set(
+        baseX + (rand() - 0.5) * 1.4,
+        -treeBounds.min.y,
+        baseZ + (rand() - 0.5) * 1.4
+      );
+      tree.rotation.y = rand() * Math.PI * 2;
+      forests.add(tree);
+    }
+    scene.add(forests);
+    treeStatus.textContent = '2 small forests · 14 trees';
+  }, undefined, error => {
+    console.error('Tree model failed to load:', error);
+    treeStatus.textContent = 'Tree model failed to load';
+  });
+}
+loadForests();
 
 let yaw = 0;
 let pitch = 0;
