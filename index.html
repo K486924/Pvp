@@ -545,7 +545,7 @@ function animateStarterOperator(rig,dt,vx,vz,moving,sprinting) {
         [1,0.015,0,0,0,0,-0.28,0,0,0,0,0,0,0,0,0]
       ]);
     }
-    const [lean,torsoYaw,pelvisYaw,shoulderX,shoulderY,shoulderZ,elbowX,wristX,wristY,wristZ,leftShoulderX,leftShoulderY,leftShoulderZ,leftElbowX,leftLegX,rightLegX]=pose;
+    const [lean,torsoYaw,pelvisYaw,shoulderX,shoulderY,shoulderZ,elbowX,wristX,wristY,wristZ,leftShoulderX,leftShoulderY,leftShoulderZ,leftElbowX,leftLegX,rightLegX=0]=pose;
     rig.torso.rotation.x+=lean;
     rig.torso.rotation.y=torsoYaw;
     rig.pelvis.rotation.y=pelvisYaw;
