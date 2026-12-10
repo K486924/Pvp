@@ -119,6 +119,7 @@ button{font:inherit;color:inherit}
 </script>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
+import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js";
 (() => {
   const root = document.getElementById("world");
   const renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:"high-performance"});
@@ -141,10 +142,59 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.m
   scene.add(new THREE.HemisphereLight(0xe8f0ff,0x46513e,2.0));
   const sun = new THREE.DirectionalLight(0xffffff,2.0);
   sun.position.set(-5000,9000,4000); scene.add(sun);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(16000,16000),new THREE.MeshStandardMaterial({color:0x68765e,roughness:1,metalness:0}));
+  // Seamless grass carpet: a small generated texture repeats over the entire 16 km map.
+  function makeGrassTexture(){
+    const size=512, canvas=document.createElement("canvas"); canvas.width=canvas.height=size;
+    const ctx=canvas.getContext("2d");
+    ctx.fillStyle="#456b32"; ctx.fillRect(0,0,size,size);
+    let seed=93217; const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+    for(let i=0;i<6500;i++){
+      const x=rand()*size,y=rand()*size,len=2+rand()*12;
+      const hue=rand()<.5? "#628c3e" : rand()<.5? "#789b49" : "#355a2a";
+      ctx.strokeStyle=hue;ctx.globalAlpha=.25+rand()*.45;ctx.lineWidth=.5+rand()*1.2;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+(rand()-.5)*4,y-len*.5,x+(rand()-.5)*5,y-len);ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+    const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+    tex.repeat.set(320,320);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+    return tex;
+  }
+  const grassTexture=makeGrassTexture();
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(16000,16000),new THREE.MeshStandardMaterial({map:grassTexture,color:0xffffff,roughness:1,metalness:0}));
   ground.rotation.x=-Math.PI/2; ground.position.y=-2; scene.add(ground);
-  const minorGrid = new THREE.GridHelper(16000,160,0x9aa58e,0x87937e); minorGrid.position.y=0; scene.add(minorGrid);
-  const majorGrid = new THREE.GridHelper(16000,16,0xc5c9b7,0xabb49e); majorGrid.position.y=0.15; scene.add(majorGrid);
+
+  // Detailed GLB grass clumps around the playable focus; the seamless grass carpet
+  // continues across the full map without millions of individual blade meshes.
+  const grassInstances=[];
+  const grassLoader=new GLTFLoader();
+  grassLoader.load("./assets/glb/tree/grass.glb",gltf=>{
+    const sources=[];
+    gltf.scene.updateMatrixWorld(true);
+    gltf.scene.traverse(obj=>{
+      if(!obj.isMesh||!obj.geometry) return;
+      const geo=obj.geometry.clone();geo.applyMatrix4(obj.matrixWorld);
+      sources.push({geometry:geo,material:Array.isArray(obj.material)?obj.material[0]:obj.material});
+    });
+    if(!sources.length) return;
+    const count=48*48, spacing=3.5;
+    for(const src of sources){
+      const mat=src.material.clone();
+      mat.side=THREE.DoubleSide;
+      const inst=new THREE.InstancedMesh(src.geometry,mat,count);
+      inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+      const dummy=new THREE.Object3D();let index=0;
+      for(let z=0;z<48;z++)for(let x=0;x<48;x++){
+        const px=(x-23.5)*spacing+(Math.random()-.5)*1.1;
+        const pz=(z-23.5)*spacing+(Math.random()-.5)*1.1;
+        dummy.position.set(px,0,pz);
+        dummy.rotation.y=Math.random()*Math.PI*2;
+        const scale=.8+Math.random()*.45;dummy.scale.setScalar(scale);
+        dummy.updateMatrix();inst.setMatrixAt(index++,dummy.matrix);
+      }
+      inst.computeBoundingSphere();scene.add(inst);grassInstances.push(inst);
+    }
+  },undefined,error=>console.warn("Grass GLB failed to load:",error));
+  // Grid helpers stay available for world-scale inspection, but are hidden in the grass view.\n  const minorGrid = new THREE.GridHelper(16000,160,0x9aa58e,0x87937e); minorGrid.position.y=0; minorGrid.visible=false; scene.add(minorGrid);\n  const majorGrid = new THREE.GridHelper(16000,16,0xc5c9b7,0xabb49e); majorGrid.position.y=0.15; majorGrid.visible=false; scene.add(majorGrid);
   const edgePts=[new THREE.Vector3(-8000,1,-8000),new THREE.Vector3(8000,1,-8000),new THREE.Vector3(8000,1,8000),new THREE.Vector3(-8000,1,8000),new THREE.Vector3(-8000,1,-8000)];
   const edge = new THREE.Line(new THREE.BufferGeometry().setFromPoints(edgePts),new THREE.LineBasicMaterial({color:0xe3e6d7})); scene.add(edge);
   let pointers=new Map(),pinchStart=0,radiusStart=radius;
