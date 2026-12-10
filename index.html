@@ -15,7 +15,15 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #help{position:fixed;right:12px;top:env(safe-area-inset-top,10px);z-index:5;padding:8px 10px;border-radius:9px;background:#101810a8;color:#dce5d7;font-size:11px;pointer-events:none;text-align:right}
 #joystick{position:fixed;left:22px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:118px;height:118px;border:1px solid #ffffff55;border-radius:50%;background:#10181055;z-index:8;touch-action:none}
 #stick{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#dce8d2aa;border:1px solid #ffffff88;box-shadow:0 2px 12px #0006;pointer-events:none}
-#lookhint{position:fixed;right:18px;bottom:calc(32px + env(safe-area-inset-bottom,0px));z-index:4;color:#e6eee0a0;font-size:11px;pointer-events:none}
+#lookhint{position:fixed;right:18px;bottom:calc(224px + env(safe-area-inset-bottom,0px));z-index:4;color:#e6eee0a0;font-size:11px;pointer-events:none}
+#attack-controls{position:fixed;right:16px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:12;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.attack-btn{width:76px;height:58px;border:1px solid #d9e8d088;border-radius:13px;background:linear-gradient(145deg,#26392fdc,#101a15ee);color:#edf6e9;box-shadow:0 5px 18px #0008;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 11px system-ui;letter-spacing:.06em;touch-action:none;pointer-events:auto;user-select:none;-webkit-user-select:none}
+.attack-btn small{font-size:9px;color:#b9cbb2;font-weight:500;letter-spacing:.02em}
+.attack-btn:active,.attack-btn.pressed{background:linear-gradient(145deg,#607b52,#263c2d);transform:scale(.96);border-color:#dfffc2}
+#attack-slash{border-color:#b5d9d2aa}
+#attack-heavy{border-color:#d5a968aa}
+#attack-thrust{border-color:#8db9e9aa}
+@media(max-width:420px){#attack-controls{right:10px;gap:7px}.attack-btn{width:66px;height:54px}#lookhint{right:12px}}
 @media(hover:hover) and (pointer:fine){#joystick,#lookhint{display:none}#help{font-size:12px}}
 </style>
 <script type="importmap">
@@ -24,9 +32,14 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </head>
 <body>
 <div id="hud"><strong>PvP · GRASS FIELD</strong><div>WORLD 16,000 × 16,000 METRES</div><div id="status">Preparing grass…</div><div id="tree-status">Preparing forests…</div><div id="time-status">DAY · 12:00</div></div>
-<div id="help">WASD move · Mouse look · Shift sprint</div>
+<div id="help">Move · Drag to turn · Shift sprint · 1 / 2 / 3 attack</div>
 <div id="joystick"><div id="stick"></div></div>
-<div id="lookhint">Drag to look</div>
+<div id="lookhint">Drag to turn</div>
+<div id="attack-controls" aria-label="Sword attacks">
+  <button class="attack-btn" id="attack-thrust" data-attack="thrust" type="button">THRUST<small>3 · PIERCE</small></button>
+  <button class="attack-btn" id="attack-heavy" data-attack="heavy" type="button">HEAVY<small>2 · POWER</small></button>
+  <button class="attack-btn" id="attack-slash" data-attack="slash" type="button">SLASH<small>1 · QUICK</small></button>
+</div>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -416,9 +429,10 @@ function createStarterOperator() {
     shoulder.add(makeOperatorLimb(0.28,0.07,0.058,suit));
     const elbow=new THREE.Group(); elbow.position.y=-0.28; shoulder.add(elbow);
     elbow.add(makeOperatorLimb(0.25,0.056,0.046,suit));
-    const hand=new THREE.Mesh(new THREE.BoxGeometry(0.075,0.09,0.09),dark);
-    hand.position.y=-0.255; elbow.add(hand);
-    return {shoulder,elbow};
+    const hand=new THREE.Group(); hand.position.y=-0.255; elbow.add(hand);
+    const glove=new THREE.Mesh(new THREE.BoxGeometry(0.075,0.09,0.09),dark);
+    hand.add(glove);
+    return {shoulder,elbow,hand};
   }
   function buildLeg(side) {
     const hip=new THREE.Group(); hip.position.set(side*0.12,-0.05,0); pelvis.add(hip);
@@ -431,9 +445,30 @@ function createStarterOperator() {
   }
   const leftArm=buildArm(-1), rightArm=buildArm(1);
   const leftLeg=buildLeg(-1), rightLeg=buildLeg(1);
+
+  // Compact steel sword, attached to the operator's right-hand pivot.
+  const swordGroup=new THREE.Group();
+  swordGroup.name='Starter Sword';
+  const steel=new THREE.MeshStandardMaterial({color:0xb9c9ce,metalness:0.78,roughness:0.24});
+  const edge=new THREE.MeshStandardMaterial({color:0xe5f3f4,metalness:0.82,roughness:0.18});
+  const grip=new THREE.Mesh(new THREE.CylinderGeometry(0.027,0.032,0.22,8),dark);
+  grip.position.y=0.105;
+  const guard=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.055,0.09),dark);
+  guard.position.y=-0.025;
+  const blade=new THREE.Mesh(new THREE.BoxGeometry(0.085,0.88,0.035),steel);
+  blade.position.y=-0.49;
+  const bladeEdge=new THREE.Mesh(new THREE.BoxGeometry(0.012,0.82,0.008),edge);
+  bladeEdge.position.set(-0.037,-0.49,-0.021);
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.17,4),steel);
+  tip.position.y=-1.015;
+  tip.rotation.z=Math.PI;
+  swordGroup.add(grip,guard,blade,bladeEdge,tip);
+  swordGroup.rotation.z=0.06;
+  rightArm.hand.add(swordGroup);
+
   root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
   scene.add(root);
-  return {root,pelvis,torso,headPivot,leftArm,rightArm,leftLeg,rightLeg,phase:0};
+  return {root,pelvis,torso,headPivot,leftArm,rightArm,leftLeg,rightLeg,swordGroup,phase:0,attack:null};
 }
 function animateStarterOperator(rig,dt,vx,vz,moving,sprinting) {
   const speed=Math.hypot(vx,vz);
@@ -459,6 +494,34 @@ function animateStarterOperator(rig,dt,vx,vz,moving,sprinting) {
   rig.rightArm.shoulder.rotation.set(-rSwing*0.42-0.28,0,side*0.10,'YXZ');
   rig.leftArm.elbow.rotation.x=-0.28;
   rig.rightArm.elbow.rotation.x=-0.28;
+
+  // Attacks animate the sword arm independently of locomotion, so movement
+  // and camera turning remain active during every strike.
+  if (rig.attack) {
+    const a=rig.attack;
+    a.elapsed+=dt;
+    const p=THREE.MathUtils.clamp(a.elapsed/a.duration,0,1);
+    const pulse=Math.sin(Math.PI*p);
+    if (a.type==='slash') {
+      const sweep=Math.sin(p*Math.PI*2-Math.PI/2);
+      rig.rightArm.shoulder.rotation.set(0.78+0.12*pulse,0,sweep*1.12,'YXZ');
+      rig.rightArm.elbow.rotation.set(0.58+0.24*pulse,0,0,'YXZ');
+      rig.rightArm.hand.rotation.z=-sweep*0.28;
+    } else if (a.type==='heavy') {
+      const hit=p>0.34?Math.sin(Math.PI*(p-0.34)/0.66):0;
+      rig.rightArm.shoulder.rotation.set(-0.9+hit*2.05,0,-0.18+hit*0.24,'YXZ');
+      rig.rightArm.elbow.rotation.set(0.22+hit*0.78,0,0,'YXZ');
+      rig.rightArm.hand.rotation.z=0.18*hit;
+    } else {
+      rig.rightArm.shoulder.rotation.set(1.22+0.28*pulse,0,0.035,'YXZ');
+      rig.rightArm.elbow.rotation.set(0.16-0.42*pulse,0,0,'YXZ');
+      rig.rightArm.hand.rotation.x=-0.22*pulse;
+    }
+    if (p>=1) {
+      rig.attack=null;
+      rig.rightArm.hand.rotation.set(0,0,0);
+    }
+  }
 }
 
 let yaw = 0;
@@ -466,6 +529,136 @@ let pitch = 0;
 const playerPosition = new THREE.Vector3(0,0,22);
 const playerOperator = createStarterOperator();
 playerOperator.root.position.copy(playerPosition);
+
+let effekseerContext=null;
+let effekseerLoadPromise=null;
+const effekseerEffects=new Map();
+const fallbackSlashes=[];
+const attackReadyAt={slash:0,heavy:0,thrust:0};
+const attackConfig={
+  slash:{duration:0.42,cooldown:0.30},
+  heavy:{duration:0.88,cooldown:0.82},
+  thrust:{duration:0.58,cooldown:0.58}
+};
+
+function createFallbackSlash(type) {
+  const colors={slash:0x9de7dc,heavy:0xffc36c,thrust:0x9ccfff};
+  const group=new THREE.Group();
+  const material=new THREE.MeshBasicMaterial({
+    color:colors[type],transparent:true,opacity:0.9,
+    blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide
+  });
+  const arc=new THREE.Mesh(
+    new THREE.TorusGeometry(type==='heavy'?1.18:0.92,0.035,6,30,Math.PI*1.2),
+    material
+  );
+  arc.rotation.z=-0.58;
+  group.add(arc);
+  group.position.set(
+    playerPosition.x-Math.sin(yaw)*0.95,
+    1.22,
+    playerPosition.z-Math.cos(yaw)*0.95
+  );
+  group.rotation.y=yaw;
+  group.rotation.x=type==='thrust'?0.25:0.55;
+  scene.add(group);
+  fallbackSlashes.push({group,material,age:0,duration:type==='heavy'?0.42:0.30});
+}
+
+function updateFallbackSlashes(dt) {
+  for(let i=fallbackSlashes.length-1;i>=0;i--){
+    const fx=fallbackSlashes[i];
+    fx.age+=dt;
+    const t=THREE.MathUtils.clamp(fx.age/fx.duration,0,1);
+    fx.material.opacity=(1-t)*0.9;
+    fx.group.scale.setScalar(0.75+t*0.55);
+    if(t>=1){
+      scene.remove(fx.group);
+      fx.group.traverse(o=>{
+        if(o.geometry)o.geometry.dispose();
+        if(o.material)o.material.dispose();
+      });
+      fallbackSlashes.splice(i,1);
+    }
+  }
+}
+
+async function ensureEffekseer() {
+  if(effekseerContext)return true;
+  if(!effekseerLoadPromise){
+    effekseerLoadPromise=(async()=>{
+      const runtime=await import('https://cdn.jsdelivr.net/npm/effekseer-for-web@1.80.8/dist/index.js');
+      const cdn='https://cdn.jsdelivr.net/npm/effekseer-for-web@1.80.8/dist/';
+      await runtime.initRuntime({
+        backend:'webgl',
+        scriptPath:cdn+'effekseer-webgl.js',
+        wasmPath:cdn+'effekseer-webgl.wasm'
+      });
+      effekseerContext=await runtime.createContext({
+        backend:'webgl',
+        graphicsContext:renderer.getContext()
+      });
+      effekseerContext.setRestorationOfStatesFlag(false);
+      const base='https://raw.githubusercontent.com/effekseer/ResourceData/master/samples/00_Basic/';
+      const effectFiles={
+        slash:base+'Simple_Ribbon_Sword.efkefc',
+        heavy:base+'Simple_Ring_Shape2.efkefc',
+        thrust:base+'Laser01.efkefc'
+      };
+      await Promise.all(Object.entries(effectFiles).map(async([name,url])=>{
+        try{effekseerEffects.set(name,await effekseerContext.loadEffect(url));}
+        catch(error){console.warn('Effekseer effect unavailable:',name,error);}
+      }));
+      return effekseerEffects.size>0;
+    })().catch(error=>{
+      console.warn('Effekseer runtime unavailable; using local slash effects.',error);
+      return false;
+    });
+  }
+  return effekseerLoadPromise;
+}
+
+function playEffekseerAttack(type) {
+  if(!effekseerContext)return;
+  const effect=effekseerEffects.get(type);
+  if(!effect)return;
+  const x=playerPosition.x-Math.sin(yaw)*0.95;
+  const y=1.2;
+  const z=playerPosition.z-Math.cos(yaw)*0.95;
+  const handle=effekseerContext.play(effect,x,y,z);
+  if(handle){
+    handle.setRotation(0,yaw,0);
+    const scale=type==='heavy'?1.35:type==='thrust'?0.9:1.0;
+    handle.setScale(scale,scale,scale);
+  }
+}
+
+function startMeleeAttack(type) {
+  const config=attackConfig[type];
+  if(!config)return;
+  const now=performance.now();
+  if(now<attackReadyAt[type])return;
+  attackReadyAt[type]=now+config.cooldown*1000;
+  playerOperator.attack={type,elapsed:0,duration:config.duration};
+  if(!effekseerContext)createFallbackSlash(type);
+  ensureEffekseer().then(ready=>{
+    if(ready)playEffekseerAttack(type);
+  });
+}
+
+document.querySelectorAll('[data-attack]').forEach(button=>{
+  button.addEventListener('pointerdown',event=>{
+    event.preventDefault();
+    event.stopPropagation();
+    startMeleeAttack(button.dataset.attack);
+    button.classList.add('pressed');
+  });
+  const release=()=>button.classList.remove('pressed');
+  button.addEventListener('pointerup',release);
+  button.addEventListener('pointercancel',release);
+  button.addEventListener('lostpointercapture',release);
+});
+
 const keys = Object.create(null);
 const move = {x:0,y:0};
 let lookPointer = null;
@@ -475,7 +668,7 @@ const joystick = document.getElementById('joystick');
 const stick = document.getElementById('stick');
 let joyPointer = null;
 
-addEventListener('keydown', e => { keys[e.code] = true; if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); });
+addEventListener('keydown', e => { keys[e.code] = true; if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); if(!e.repeat){if(e.code==='Digit1')startMeleeAttack('slash');if(e.code==='Digit2')startMeleeAttack('heavy');if(e.code==='Digit3')startMeleeAttack('thrust');} });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
@@ -492,8 +685,9 @@ document.addEventListener('mousemove', e => {
 });
 
 renderer.domElement.addEventListener('pointerdown', e => {
-  if (e.pointerType !== 'touch' || joyPointer !== null) return;
+  if (e.pointerType !== 'touch' || lookPointer !== null) return;
   lookPointer = e.pointerId;
+  renderer.domElement.setPointerCapture(e.pointerId);
   lastLookX = e.clientX;
   lastLookY = e.clientY;
 });
@@ -570,8 +764,15 @@ function animate(now) {
   camera.position.z+=(desiredZ-camera.position.z)*Math.min(1,dt*9);
   camera.position.y+=(playerPosition.y+2.65-camera.position.y)*Math.min(1,dt*7);
   camera.lookAt(playerPosition.x,playerPosition.y+1.15+Math.tan(pitch)*3.2,playerPosition.z);
+  updateFallbackSlashes(dt);
+  if(effekseerContext)effekseerContext.update(dt*60);
   updateGrassChunks();
   renderer.render(scene,camera);
+  if(effekseerContext){
+    effekseerContext.setCameraFromThree(camera);
+    effekseerContext.draw();
+    renderer.resetState();
+  }
 }
 requestAnimationFrame(animate);
 
