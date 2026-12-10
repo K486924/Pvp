@@ -639,7 +639,7 @@ function spawnBlood(x,y,z,intensity=1){
     bloodEffects.push({mesh:stain,material:stain.material,age:0,life:18,vx:0,vy:0,vz:0,stain:true});
     scene.add(stain);
     const stains=bloodEffects.filter(f=>f.stain);
-    if(stains.length>12){const old=stains[0];scene.remove(old.mesh);old.mesh.geometry===bloodStainGeometry||old.mesh.geometry===bloodDropletGeometry;old.material.dispose();bloodEffects.splice(bloodEffects.indexOf(old),1);}
+    if(stains.length>12){const old=stains[0];scene.remove(old.mesh);old.material.dispose();bloodEffects.splice(bloodEffects.indexOf(old),1);}
   }
 }
 function updateBloodEffects(dt){
