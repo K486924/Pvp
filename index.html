@@ -20,6 +20,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #start-game:active{transform:scale(.985);filter:brightness(1.12)}
 .menu-foot{margin-top:18px;color:#8c9c87;font-size:10px;letter-spacing:.08em}
 #menu-status{min-height:16px;margin-top:12px;color:#d2dfc7;font-size:11px}
+#offline-download{width:100%;min-height:46px;margin-top:12px;border:1px solid #879c7b88;border-radius:10px;background:#17251b;color:#dbe8d2;font-size:11px;font-weight:800;letter-spacing:.12em}#offline-download:disabled{opacity:.55}#offline-progress{height:4px;margin-top:10px;background:#ffffff20;border-radius:8px;overflow:hidden}#offline-progress-fill{height:100%;width:0;background:#b8d49b;transition:width .15s}#offline-detail{min-height:14px;margin-top:7px;color:#9eae96;font-size:10px}
 @media(orientation:portrait){.menu-panel{padding:28px 22px}#main-menu:after{content:'LANDSCAPE MODE RECOMMENDED';position:absolute;bottom:calc(20px + env(safe-area-inset-bottom,0px));font-size:9px;letter-spacing:.18em;color:#84927e}}
 
 #hud{position:fixed;top:env(safe-area-inset-top,10px);left:12px;z-index:5;padding:9px 12px;border:1px solid #ffffff22;border-radius:10px;background:#101810b8;color:#e8eee5;font-size:12px;letter-spacing:.03em;pointer-events:none;backdrop-filter:blur(8px)}
@@ -52,6 +53,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <div class="menu-subtitle">GRASS FIELD · ZOMBIE SURVIVAL</div>
     <button id="start-game" type="button">START GAME</button>
     <div id="menu-status">Fullscreen · Landscape</div>
+    <button id="offline-download" type="button">DOWNLOAD FOR OFFLINE</button>
+    <div id="offline-progress"><div id="offline-progress-fill"></div></div>
+    <div id="offline-detail">Download game assets once to play without internet.</div>
     <div class="menu-foot">MOVE · TURN · FIGHT · SURVIVE</div>
   </div>
 </div>
@@ -71,6 +75,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 let gameStarted = false;
+let offlineReady = false;
 const WORLD_SIZE = 16000;
 const HALF_WORLD = WORLD_SIZE / 2;
 const CHUNK_SIZE = 10;
@@ -1064,6 +1069,68 @@ function animate(now) {
   }
 }
 requestAnimationFrame(animate);
+
+
+const offlineButton=document.getElementById('offline-download');
+const offlineFill=document.getElementById('offline-progress-fill');
+const offlineDetail=document.getElementById('offline-detail');
+let offlineDownloadRunning=false;
+async function downloadOfflineAssets(){
+  if(offlineDownloadRunning)return;
+  offlineDownloadRunning=true;
+  offlineButton.disabled=true;
+  offlineButton.textContent='DOWNLOADING…';
+  try{
+    if(!('serviceWorker' in navigator)||!('caches' in window))throw new Error('Offline storage is not supported by this browser.');
+    const registration=await navigator.serviceWorker.register('./sw.js');
+    await navigator.serviceWorker.ready;
+    const files=[
+      './','./index.html',
+      './assets/glb/tree/blade.glb','./assets/glb/tree/tree1.glb','./assets/grass/grass.png',
+      'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+      'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.core.js',
+      'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js',
+      'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js',
+      'https://cdn.jsdelivr.net/npm/effekseer-for-web@1.80.8/dist/index.js',
+      'https://cdn.jsdelivr.net/npm/effekseer-for-web@1.80.8/dist/effekseer-webgl.js',
+      'https://cdn.jsdelivr.net/npm/effekseer-for-web@1.80.8/dist/effekseer-webgl.wasm',
+      'https://raw.githubusercontent.com/effekseer/ResourceData/master/samples/00_Basic/Simple_Ribbon_Sword.efkefc',
+      'https://raw.githubusercontent.com/effekseer/ResourceData/master/samples/00_Basic/Simple_Ring_Shape2.efkefc',
+      'https://raw.githubusercontent.com/effekseer/ResourceData/master/samples/00_Basic/Laser01.efkefc'
+    ];
+    const cache=await caches.open('pvp-offline-v1');
+    let done=0,failed=[];
+    for(const url of files){
+      try{
+        const request=new Request(url,{mode:'cors',cache:'reload'});
+        const response=await fetch(request);
+        if(!response.ok)throw new Error('HTTP '+response.status);
+        await cache.put(request,response.clone());
+      }catch(error){failed.push(url.split('/').slice(-1)[0]);}
+      done++;
+      offlineFill.style.width=(done/files.length*100)+'%';
+      offlineDetail.textContent='Downloaded '+done+' / '+files.length+' files';
+    }
+    offlineReady=failed.length===0;
+    if(offlineReady){
+      offlineButton.textContent='OFFLINE PACKAGE READY';
+      offlineDetail.textContent='All game files are saved on this device.';
+    }else{
+      offlineButton.textContent='RETRY OFFLINE DOWNLOAD';
+      offlineDetail.textContent=failed.length+' file(s) unavailable: '+failed.slice(0,3).join(', ')+(failed.length>3?'…':'');
+    }
+  }catch(error){
+    offlineButton.textContent='RETRY OFFLINE DOWNLOAD';
+    offlineDetail.textContent=error.message||'Download failed.';
+  }finally{
+    offlineDownloadRunning=false;
+    offlineButton.disabled=false;
+  }
+}
+offlineButton.addEventListener('click',downloadOfflineAssets);
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('Service worker unavailable:',error));
+}
 
 const mainMenu=document.getElementById('main-menu');
 const startButton=document.getElementById('start-game');
