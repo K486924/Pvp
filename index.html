@@ -376,8 +376,96 @@ function loadForests() {
 }
 loadForests();
 
+
+/* Tactical Ops-inspired procedural starter operator: no external model required. */
+function makeOperatorMaterial(color) {
+  return new THREE.MeshStandardMaterial({color,roughness:0.88,metalness:0.02});
+}
+function makeOperatorLimb(length,top,bottom,material) {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(top,bottom,length,8),material);
+  mesh.position.y = -length*0.5;
+  return mesh;
+}
+function createStarterOperator() {
+  const root = new THREE.Group();
+  root.name = 'Starter Tactical Operator';
+  const suit=makeOperatorMaterial(0x344454), vest=makeOperatorMaterial(0x596b55);
+  const dark=makeOperatorMaterial(0x17212a), skin=makeOperatorMaterial(0xb98d70);
+  const helmet=makeOperatorMaterial(0x263746);
+  const visor=new THREE.MeshStandardMaterial({color:0x70b9c7,roughness:0.35,metalness:0.25});
+  const pelvis=new THREE.Group(); pelvis.position.y=0.91; root.add(pelvis);
+  pelvis.add(new THREE.Mesh(new THREE.BoxGeometry(0.38,0.18,0.25),dark));
+  const torso=new THREE.Group(); torso.position.y=0.08; pelvis.add(torso);
+  const chest=new THREE.Mesh(new THREE.BoxGeometry(0.43,0.52,0.25),suit);
+  chest.position.y=0.25; torso.add(chest);
+  const armor=new THREE.Mesh(new THREE.BoxGeometry(0.47,0.41,0.29),vest);
+  armor.position.set(0,0.27,-0.015); torso.add(armor);
+  const pack=new THREE.Mesh(new THREE.BoxGeometry(0.31,0.38,0.15),dark);
+  pack.position.set(0,0.27,0.19); torso.add(pack);
+  const headPivot=new THREE.Group(); headPivot.position.y=0.53; torso.add(headPivot);
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.085,0.12,8),skin);
+  neck.position.y=0.045; headPivot.add(neck);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.16,12,10),skin);
+  head.position.y=0.19; headPivot.add(head);
+  const helmetShell=new THREE.Mesh(new THREE.SphereGeometry(0.18,12,9,0,Math.PI*2,0,Math.PI*0.62),helmet);
+  helmetShell.position.y=0.025; head.add(helmetShell);
+  const faceShield=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.065,0.055),visor);
+  faceShield.position.set(0,0.015,-0.15); head.add(faceShield);
+  function buildArm(side) {
+    const shoulder=new THREE.Group(); shoulder.position.set(side*0.255,0.43,0); torso.add(shoulder);
+    shoulder.add(makeOperatorLimb(0.28,0.07,0.058,suit));
+    const elbow=new THREE.Group(); elbow.position.y=-0.28; shoulder.add(elbow);
+    elbow.add(makeOperatorLimb(0.25,0.056,0.046,suit));
+    const hand=new THREE.Mesh(new THREE.BoxGeometry(0.075,0.09,0.09),dark);
+    hand.position.y=-0.255; elbow.add(hand);
+    return {shoulder,elbow};
+  }
+  function buildLeg(side) {
+    const hip=new THREE.Group(); hip.position.set(side*0.12,-0.05,0); pelvis.add(hip);
+    hip.add(makeOperatorLimb(0.43,0.09,0.072,suit));
+    const knee=new THREE.Group(); knee.position.y=-0.43; hip.add(knee);
+    knee.add(makeOperatorLimb(0.42,0.07,0.055,dark));
+    const boot=new THREE.Mesh(new THREE.BoxGeometry(0.13,0.10,0.25),dark);
+    boot.position.set(0,-0.41,-0.055); knee.add(boot);
+    return {hip,knee};
+  }
+  const leftArm=buildArm(-1), rightArm=buildArm(1);
+  const leftLeg=buildLeg(-1), rightLeg=buildLeg(1);
+  root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
+  scene.add(root);
+  return {root,pelvis,torso,headPivot,leftArm,rightArm,leftLeg,rightLeg,phase:0};
+}
+function animateStarterOperator(rig,dt,vx,vz,moving,sprinting) {
+  const speed=Math.hypot(vx,vz);
+  const localForward=-Math.sin(yaw)*vx-Math.cos(yaw)*vz;
+  const localStrafe=Math.cos(yaw)*vx-Math.sin(yaw)*vz;
+  const f=speed>0.001?localForward/speed:0;
+  const side=speed>0.001?localStrafe/speed:0;
+  rig.phase+=dt*(moving?(sprinting?13.2:9.0)*THREE.MathUtils.clamp(speed/5.2,0.45,1.5):1.5);
+  const wave=Math.sin(rig.phase), lift=Math.abs(wave), amount=moving?(sprinting?0.9:0.58):0;
+  const lSwing=wave*amount*f+wave*amount*0.62*side;
+  const rSwing=-wave*amount*f-wave*amount*0.62*side;
+  rig.root.rotation.y=yaw;
+  rig.pelvis.position.y=0.91-(moving?lift*(sprinting?0.065:0.03):Math.sin(rig.phase)*0.006);
+  rig.pelvis.rotation.z=-side*0.08;
+  rig.torso.rotation.x=moving?(sprinting?0.16:0.045)*Math.max(0,f):0.015;
+  rig.torso.rotation.z=-side*0.055;
+  rig.headPivot.rotation.x=-rig.torso.rotation.x*0.6;
+  rig.leftLeg.hip.rotation.set(lSwing,0,-side*0.08,'YXZ');
+  rig.rightLeg.hip.rotation.set(rSwing,0,side*0.08,'YXZ');
+  rig.leftLeg.knee.rotation.x=moving?-Math.max(0,-wave*f)*(sprinting?1.05:0.68)-0.04:-0.04;
+  rig.rightLeg.knee.rotation.x=moving?-Math.max(0,wave*f)*(sprinting?1.05:0.68)-0.04:-0.04;
+  rig.leftArm.shoulder.rotation.set(-lSwing*0.42-0.28,0,-side*0.10,'YXZ');
+  rig.rightArm.shoulder.rotation.set(-rSwing*0.42-0.28,0,side*0.10,'YXZ');
+  rig.leftArm.elbow.rotation.x=-0.28;
+  rig.rightArm.elbow.rotation.x=-0.28;
+}
+
 let yaw = 0;
 let pitch = 0;
+const playerPosition = new THREE.Vector3(0,0,22);
+const playerOperator = createStarterOperator();
+playerOperator.root.position.copy(playerPosition);
 const keys = Object.create(null);
 const move = {x:0,y:0};
 let lookPointer = null;
@@ -400,7 +488,7 @@ document.addEventListener('mousemove', e => {
   if (document.pointerLockElement !== renderer.domElement) return;
   yaw -= e.movementX * 0.0022;
   pitch -= e.movementY * 0.0020;
-  pitch = THREE.MathUtils.clamp(pitch, -1.35, 1.35);
+  pitch = THREE.MathUtils.clamp(pitch, -0.65, 0.65);
 });
 
 renderer.domElement.addEventListener('pointerdown', e => {
@@ -416,7 +504,7 @@ renderer.domElement.addEventListener('pointermove', e => {
   lastLookX = e.clientX;
   lastLookY = e.clientY;
   yaw -= dx * 0.004;
-  pitch = THREE.MathUtils.clamp(pitch - dy * 0.004, -1.35, 1.35);
+  pitch = THREE.MathUtils.clamp(pitch - dy * 0.004, -0.65, 0.65);
 });
 function stopLook(e) { if (e.pointerId === lookPointer) lookPointer = null; }
 renderer.domElement.addEventListener('pointerup', stopLook);
@@ -455,6 +543,8 @@ function animate(now) {
   updateDayNight(clock.getElapsedTime());
   const dt = Math.min((now - previous) / 1000, 0.04);
   previous = now;
+  const oldPlayerX = playerPosition.x;
+  const oldPlayerZ = playerPosition.z;
   const forward = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - move.y;
   const sideways = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + move.x;
   const length = Math.hypot(forward, sideways);
@@ -462,15 +552,26 @@ function animate(now) {
     const f = forward / Math.max(1,length);
     const s = sideways / Math.max(1,length);
     const speed = (keys.ShiftLeft || keys.ShiftRight) ? 8.5 : 5.2;
-    camera.position.x += (-Math.sin(yaw) * f + Math.cos(yaw) * s) * speed * dt;
-    camera.position.z += (-Math.cos(yaw) * f - Math.sin(yaw) * s) * speed * dt;
-    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -HALF_WORLD + 0.5, HALF_WORLD - 0.5);
-    camera.position.z = THREE.MathUtils.clamp(camera.position.z, -HALF_WORLD + 0.5, HALF_WORLD - 0.5);
+    playerPosition.x += (-Math.sin(yaw) * f + Math.cos(yaw) * s) * speed * dt;
+    playerPosition.z += (-Math.cos(yaw) * f - Math.sin(yaw) * s) * speed * dt;
+    playerPosition.x = THREE.MathUtils.clamp(playerPosition.x, -HALF_WORLD + 0.5, HALF_WORLD - 0.5);
+    playerPosition.z = THREE.MathUtils.clamp(playerPosition.z, -HALF_WORLD + 0.5, HALF_WORLD - 0.5);
   }
+  const velocityX = (playerPosition.x-oldPlayerX)/Math.max(dt,0.0001);
+  const velocityZ = (playerPosition.z-oldPlayerZ)/Math.max(dt,0.0001);
+  const moving = Math.hypot(velocityX,velocityZ)>0.08;
+  const sprinting = !!(keys.ShiftLeft||keys.ShiftRight) && moving;
+  playerOperator.root.position.copy(playerPosition);
+  animateStarterOperator(playerOperator,dt,velocityX,velocityZ,moving,sprinting);
+  const followDistance=5.8;
+  const desiredX=playerPosition.x+Math.sin(yaw)*followDistance;
+  const desiredZ=playerPosition.z+Math.cos(yaw)*followDistance;
+  camera.position.x+=(desiredX-camera.position.x)*Math.min(1,dt*9);
+  camera.position.z+=(desiredZ-camera.position.z)*Math.min(1,dt*9);
+  camera.position.y+=(playerPosition.y+2.65-camera.position.y)*Math.min(1,dt*7);
+  camera.lookAt(playerPosition.x,playerPosition.y+1.15+Math.tan(pitch)*3.2,playerPosition.z);
   updateGrassChunks();
-  camera.rotation.order = 'YXZ';
-  camera.rotation.set(pitch, yaw, 0);
-  renderer.render(scene, camera);
+  renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
 
