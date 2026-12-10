@@ -20,7 +20,7 @@ const CACHE_NAME='pvp-offline-v1';
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE_NAME);
-    await cache.addAll(['./','./index.html','./manifest.json','./assets/pvp-icon.svg']);
+    await cache.addAll(['./','./index.html','./manifest.json','./assets/pvp-icon.svg','./assets/pvp-icon-192.png','./assets/pvp-icon-512.png']);
     await self.skipWaiting();
   })());
 });
