@@ -1188,7 +1188,7 @@ async function downloadOfflineAssets(){
     const registration=await navigator.serviceWorker.register('./sw.js');
     await navigator.serviceWorker.ready;
     const files=[
-      './','./index.html','./manifest.json','./assets/pvp-icon.svg',
+      './','./index.html','./manifest.json','./assets/pvp-icon.svg','./assets/pvp-icon-192.png','./assets/pvp-icon-512.png',
       './assets/glb/tree/blade.glb','./assets/glb/tree/tree1.glb','./assets/grass/grass.png',
       'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
       'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.core.js',
@@ -1201,7 +1201,7 @@ async function downloadOfflineAssets(){
       'https://raw.githubusercontent.com/effekseer/ResourceData/master/samples/00_Basic/Simple_Ring_Shape2.efkefc',
       'https://raw.githubusercontent.com/effekseer/ResourceData/master/samples/00_Basic/Laser01.efkefc'
     ];
-    const cache=await caches.open('pvp-offline-v1');
+    const cache=await caches.open('pvp-offline-v2');
     let done=0,failed=[];
     for(const url of files){
       try{
