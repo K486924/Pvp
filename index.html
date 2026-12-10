@@ -272,7 +272,7 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
   }
   const frustum=new THREE.Frustum(),projection=new THREE.Matrix4();
   function updateChunkVisibility(renderCamera,focus){
-    projection.multiplyMatrices(renderCamera.projectionMatrix,renderCamera.matrixWorldInverse);frustum.setFromProjectionMatrix(projection);
+    renderCamera.updateMatrixWorld();renderCamera.matrixWorldInverse.copy(renderCamera.matrixWorld).invert();projection.multiplyMatrices(renderCamera.projectionMatrix,renderCamera.matrixWorldInverse);frustum.setFromProjectionMatrix(projection);
     visibleChunks=0;
     for(const ch of chunks.values()){
       const dist=Math.hypot(ch.sphere.center.x-focus.x,ch.sphere.center.z-focus.z);
@@ -353,7 +353,7 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
   document.getElementById("open-world").addEventListener("click",()=>{root.classList.add("active");resize();updateGameCamera();});
   document.getElementById("world-back").addEventListener("click",()=>{root.classList.remove("active");document.getElementById("menu").style.display="flex";});
   function animate(now){
-    requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);moveFreeCamera(dt);
+    requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(!root.classList.contains("active"))return;moveFreeCamera(dt);
     wind.uTime.value=now*.001;wind.uStrength.value=.1+.05*Math.sin(now*.0004)+.03*Math.sin(now*.0013);
     const focus=focusForCulling();wind.uGrassFocus.value.copy(focus);
     if(grassReady){
