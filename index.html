@@ -161,9 +161,9 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
 (() => {
   const root=document.getElementById("world");
   const CONFIG=Object.freeze({
-    mapSize:16000, chunkSize:64, density:16, viewDistance:320,
+    mapSize:16000, chunkSize:64, density:32, viewDistance:320,
     midDistance:176, nearDistance:80, midInstanceStep:2, midDrawRange:1440,
-    fadeStart:0.82, maxBuildsPerFrame:1, maxPooledChunks:100,
+    fadeStart:0.82, maxBuildsPerFrame:2, maxPooledChunks:100,
     maxPixelRatio:1.5, grassUrl:"./assets/glb/tree/grass.glb"
   });
   const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"high-performance"});
@@ -210,7 +210,7 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
     ctx.globalAlpha=1;const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(CONFIG.mapSize/50,CONFIG.mapSize/50);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return tex;
   }
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(CONFIG.mapSize,CONFIG.mapSize),new THREE.MeshStandardMaterial({map:makeGrassTexture(),roughness:1,metalness:0}));
-  ground.rotation.x=-Math.PI/2;ground.position.y=-2;ground.receiveShadow=false;scene.add(ground);
+  ground.rotation.x=-Math.PI/2;ground.position.y=0;ground.receiveShadow=false;scene.add(ground);
   const edgePoints=[[-8000,1,-8000],[8000,1,-8000],[8000,1,8000],[-8000,1,8000],[-8000,1,-8000]].map(p=>new THREE.Vector3(...p));
   scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(edgePoints),new THREE.LineBasicMaterial({color:0xe3e6d7})));
 
@@ -238,7 +238,11 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
   }
   function prepareSource(mesh){
     const geometry=mesh.geometry.clone();geometry.applyMatrix4(mesh.matrixWorld);
-    geometry.computeBoundingBox();const b=geometry.boundingBox;
+    geometry.computeBoundingBox();let b=geometry.boundingBox;
+    const size=new THREE.Vector3();b.getSize(size);
+    if(size.z>size.y&&size.z>=size.x)geometry.rotateX(Math.PI/2);
+    else if(size.x>size.y&&size.x>=size.z)geometry.rotateZ(-Math.PI/2);
+    geometry.computeBoundingBox();b=geometry.boundingBox;
     const height=Math.max(.001,b.max.y-b.min.y);
     geometry.translate(-(b.min.x+b.max.x)*.5,-b.min.y,-(b.min.z+b.max.z)*.5);
     geometry.computeBoundingBox();geometry.computeBoundingSphere();
@@ -280,12 +284,18 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
   let lastWindow="",lastWindowAt=0;
   function updateWindow(focus,now){
     const centerX=Math.floor(focus.x/CONFIG.chunkSize),centerZ=Math.floor(focus.z/CONFIG.chunkSize),signature=centerX+","+centerZ;
-    if(signature===lastWindow&&now-lastWindowAt<700)return;
+    if(signature===lastWindow&&now-lastWindowAt<220)return;
     lastWindow=signature;lastWindowAt=now;
+    const loadCamera=inspectionActive?freeCamera:gameCamera;
+    loadCamera.updateMatrixWorld();loadCamera.matrixWorldInverse.copy(loadCamera.matrixWorld).invert();
+    loadProjection.multiplyMatrices(loadCamera.projectionMatrix,loadCamera.matrixWorldInverse);loadFrustum.setFromProjectionMatrix(loadProjection);
     const radiusChunks=Math.ceil(CONFIG.viewDistance/CONFIG.chunkSize)+1,desired=[];
     for(let z=-radiusChunks;z<=radiusChunks;z++)for(let x=-radiusChunks;x<=radiusChunks;x++){
       const cx=centerX+x,cz=centerZ+z,dx=(cx+.5)*CONFIG.chunkSize-focus.x,dz=(cz+.5)*CONFIG.chunkSize-focus.z,d=Math.hypot(dx,dz);
-      if(d<=CONFIG.viewDistance+CONFIG.chunkSize*.8)desired.push({cx,cz,d,key:cx+","+cz});
+      if(d<=CONFIG.viewDistance+CONFIG.chunkSize*.8){
+        const bound=new THREE.Sphere(new THREE.Vector3((cx+.5)*CONFIG.chunkSize,8,(cz+.5)*CONFIG.chunkSize),Math.sqrt(2*Math.pow(CONFIG.chunkSize*.5,2)+18*18));
+        if(loadFrustum.intersectsSphere(bound))desired.push({cx,cz,d,key:cx+","+cz});
+      }
     }
     desired.sort((a,b)=>a.d-b.d);
     const keep=new Set(desired.map(v=>v.key));
@@ -293,7 +303,7 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
     buildQueue.length=0;
     for(const item of desired)if(!chunks.has(item.key))buildQueue.push(item);
   }
-  const frustum=new THREE.Frustum(),projection=new THREE.Matrix4();
+  const frustum=new THREE.Frustum(),projection=new THREE.Matrix4(),loadFrustum=new THREE.Frustum(),loadProjection=new THREE.Matrix4();
   function updateChunkVisibility(renderCamera,focus){
     renderCamera.updateMatrixWorld();renderCamera.matrixWorldInverse.copy(renderCamera.matrixWorld).invert();projection.multiplyMatrices(renderCamera.projectionMatrix,renderCamera.matrixWorldInverse);frustum.setFromProjectionMatrix(projection);
     visibleChunks=0;
@@ -335,12 +345,17 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
     gameTarget.set(player.position.x,player.position.y+1.1,player.position.z);document.getElementById("player-state").textContent=sprinting?"SPRINTING":moving?"WALKING":"IDLE";sprintButton.style.background=sprinting?"rgba(180,115,35,.9)":"rgba(0,0,0,.65)";
     updateGameCamera();
   }
+  const worldHud=document.getElementById("world-hud");
+  function updateGrassHud(){worldHud.textContent="WORLD SIZE: 16,000 × 16,000 m\nAREA: 256 km²\nPOSITION: "+Math.round(player.position.x)+", "+Math.round(player.position.z)+"\nGRASS: "+(grassError?"ERROR — "+grassError:grassReady?"STREAMING · "+chunks.size+" CHUNKS":"LOADING MODEL…");}
+  updateGrassHud();
   grassLoader.load(CONFIG.grassUrl,gltf=>{
-    gltf.scene.updateMatrixWorld(true);
-    gltf.scene.traverse(obj=>{if(obj.isMesh&&obj.geometry&&obj.material)grassSources.push(prepareSource(obj));});
-    if(!grassSources.length){grassError="GLB contains no mesh geometry";return;}
-    grassReady=true;updateWindow(focusForCulling(),performance.now());
-  },undefined,error=>{grassError=error?.message||"Grass GLB failed to load";console.error("Grass GLB failed:",error);});
+    try{
+      gltf.scene.updateMatrixWorld(true);
+      gltf.scene.traverse(obj=>{if(obj.isMesh&&obj.geometry&&obj.material)grassSources.push(prepareSource(obj));});
+      if(!grassSources.length){grassError="GLB contains no mesh geometry";updateGrassHud();return;}
+      grassReady=true;lastWindow="";updateWindow(focusForCulling(),performance.now());updateGrassHud();
+    }catch(error){grassError="Grass setup failed: "+(error?.message||error);console.error("Grass setup failed:",error);updateGrassHud();}
+  },undefined,error=>{grassError=error?.message||"Grass GLB failed to load";console.error("Grass GLB failed:",error);updateGrassHud();});
 
   let pointers=new Map(),pinchStart=0,radiusStart=radius,lastPointer=null;
   renderer.domElement.addEventListener("pointerdown",e=>{
@@ -406,7 +421,7 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
     if(grassReady){
       updateWindow(focus,now);
       for(let i=0;i<CONFIG.maxBuildsPerFrame&&buildQueue.length;i++){const item=buildQueue.shift();if(!chunks.has(item.key))acquire(item.cx,item.cz);}
-      updateChunkVisibility(inspectionActive?freeCamera:gameCamera,focus);
+      updateChunkVisibility(inspectionActive?freeCamera:gameCamera,focus);updateGrassHud();
     }
     activeCamera=inspectionActive?freeCamera:gameCamera;renderer.render(scene,activeCamera);
     frames++;if(now-fpsTime>=500){fps=frames*1000/(now-fpsTime);frames=0;fpsTime=now;const info=renderer.info.render;stats.textContent="FPS: "+fps.toFixed(1)+"\nDRAW CALLS: "+info.calls+"\nTRIANGLES: "+info.triangles+"\nVISIBLE CHUNKS: "+visibleChunks+(grassError?"\nGRASS: "+grassError:"");}
