@@ -345,8 +345,8 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
     gameTarget.set(player.position.x,player.position.y+1.1,player.position.z);document.getElementById("player-state").textContent=sprinting?"SPRINTING":moving?"WALKING":"IDLE";sprintButton.style.background=sprinting?"rgba(180,115,35,.9)":"rgba(0,0,0,.65)";
     updateGameCamera();
   }
-  const worldHud=document.getElementById("world-hud");
-  function updateGrassHud(){worldHud.textContent="WORLD SIZE: 16,000 × 16,000 m\nAREA: 256 km²\nPOSITION: "+Math.round(player.position.x)+", "+Math.round(player.position.z)+"\nGRASS: "+(grassError?"ERROR — "+grassError:grassReady?"STREAMING · "+chunks.size+" CHUNKS":"LOADING MODEL…");}
+  const worldHud=document.getElementById("world-hud");let lastGrassHudText="";
+  function updateGrassHud(){const value="WORLD SIZE: 16,000 × 16,000 m\nAREA: 256 km²\nPOSITION: "+Math.round(player.position.x)+", "+Math.round(player.position.z)+"\nGRASS: "+(grassError?"ERROR — "+grassError:grassReady?"STREAMING · "+chunks.size+" CHUNKS":"LOADING MODEL…");if(value!==lastGrassHudText){worldHud.textContent=value;lastGrassHudText=value;}}
   updateGrassHud();
   grassLoader.load(CONFIG.grassUrl,gltf=>{
     try{
