@@ -602,7 +602,7 @@ function createZombie(index){
     x:startX,z:startZ,vx:0,vz:0,yaw:rand()*Math.PI*2,
     state:'wander',stateTime:0,thinkAt:0,attackAt:0,health:3+Math.floor(rand()*3),
     maxHealth:0,stepPhase:rand()*Math.PI*2,stepLeft:rand()>0.5,footL:null,footR:null,
-    lastKnownX:startX,lastKnownZ:startZ,path:[],pathAt:0,stun:0,heardNoise:0,seed:index};
+    lastKnownX:startX,lastKnownZ:startZ,path:[],pathAt:performance.now()+index*180,stun:0,heardNoise:0,seed:index};
 }
 function zombieBlocked(x,z,ignoreRadius=0){
   for(const tree of treeObstacles){const dx=x-tree.x,dz=z-tree.z;if(dx*dx+dz*dz<(tree.radius+0.72+ignoreRadius)**2)return true;}
@@ -696,7 +696,9 @@ function updateZombieBrains(dt,now){
     const dx=playerPosition.x-z.x,dz=playerPosition.z-z.z;
     const distance=Math.hypot(dx,dz);
     const sprintNoise=!!(keys.ShiftLeft||keys.ShiftRight)&&Math.hypot(move.x,move.y)>0.15;
-    const canSee=distance<20&&Math.abs(dx)/Math.max(distance,0.001)<0.94;
+    const facingX=-Math.sin(z.yaw),facingZ=-Math.cos(z.yaw);
+    const viewDot=distance>0.001?(facingX*dx+facingZ*dz)/distance:1;
+    const canSee=distance<20&&viewDot>0.38;
     const canHear=distance<(sprintNoise?29:distance<9?13:0);
     if(canSee||canHear){z.lastKnownX=playerPosition.x;z.lastKnownZ=playerPosition.z;if(distance<20)z.state='chase';else if(z.state==='wander')z.state='investigate';}
     if(z.state==='chase'&&distance>27){z.state='search';z.stateTime=0;}
