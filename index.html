@@ -1238,34 +1238,30 @@ if('serviceWorker' in navigator){
 const mainMenu=document.getElementById('main-menu');
 const startButton=document.getElementById('start-game');
 const menuStatus=document.getElementById('menu-status');
-startButton.addEventListener('click',async()=>{
+startButton.addEventListener('click',()=>{
   if(gameStarted)return;
-  startButton.disabled=true;
-  menuStatus.textContent='Entering fullscreen…';
-  let fullscreenOK=false,landscapeOK=false;
-  try{
-    if(!document.fullscreenElement&&document.documentElement.requestFullscreen){
-      await document.documentElement.requestFullscreen({navigationUI:'hide'});
-    }
-    fullscreenOK=!!document.fullscreenElement;
-  }catch(error){fullscreenOK=false;}
-  try{
-    if(screen.orientation&&screen.orientation.lock){
-      await screen.orientation.lock('landscape');
-      landscapeOK=true;
-    }
-  }catch(error){landscapeOK=false;}
+
+  // Start gameplay immediately inside the user's tap. Fullscreen and
+  // orientation APIs are optional enhancements and must never block it.
   gameStarted=true;
+  startButton.disabled=true;
+  menuStatus.textContent='Starting…';
   mainMenu.style.display='none';
   document.body.classList.add('playing');
-  if(!fullscreenOK||!landscapeOK){
-    // Browser or platform may deny orientation/fullscreen; gameplay still starts.
-    menuStatus.textContent='Use your device rotation control for landscape.';
-  }
   previous=performance.now();
+
   renderer.setSize(innerWidth,innerHeight);
   camera.aspect=innerWidth/innerHeight;
   camera.updateProjectionMatrix();
+
+  if(!document.fullscreenElement&&document.documentElement.requestFullscreen){
+    document.documentElement.requestFullscreen({navigationUI:'hide'})
+      .catch(error=>console.warn('Fullscreen unavailable:',error));
+  }
+  if(screen.orientation&&screen.orientation.lock){
+    screen.orientation.lock('landscape')
+      .catch(error=>console.info('Rotate device to landscape:',error));
+  }
 });
 
 addEventListener('resize', () => {
