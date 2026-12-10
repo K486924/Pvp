@@ -313,8 +313,8 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
       const inRange=dist<CONFIG.viewDistance+CONFIG.chunkSize*.72;
       const inFrustum=frustum.intersectsSphere(ch.sphere);
       const lod=dist<CONFIG.nearDistance?"near":dist<CONFIG.midDistance?"mid":"far";
-      ch.lod=lod;ch.group.visible=inRange&&inFrustum&&lod!=="far";
-      for(const pair of ch.meshes){pair.near.visible=ch.group.visible&&lod==="near";pair.mid.visible=ch.group.visible&&lod==="mid";}
+      ch.lod=lod;ch.group.visible=inRange&&inFrustum;
+      for(const pair of ch.meshes){pair.near.visible=ch.group.visible&&lod==="near";pair.mid.visible=ch.group.visible&&(lod==="mid"||lod==="far");}
       ch.border.visible=showBorders&&inRange;
       if(ch.border.visible){ch.border.material.color.set(lod==="near"?0x45e36b:lod==="mid"?0xffb347:0x55aaff);ch.border.visible=true;}
       if(ch.group.visible)visibleChunks++;
