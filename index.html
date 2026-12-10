@@ -483,47 +483,83 @@ function animateStarterOperator(rig,dt,vx,vz,moving,sprinting) {
   const f=speed>0.001?localForward/speed:0;
   const side=speed>0.001?localStrafe/speed:0;
   rig.phase+=dt*(moving?(sprinting?13.2:9.0)*THREE.MathUtils.clamp(speed/5.2,0.45,1.5):1.5);
-  const wave=Math.sin(rig.phase), lift=Math.abs(wave), amount=moving?(sprinting?0.9:0.58):0;
+  const wave=Math.sin(rig.phase),lift=Math.abs(wave),amount=moving?(sprinting?0.9:0.58):0;
   const lSwing=wave*amount*f+wave*amount*0.62*side;
   const rSwing=-wave*amount*f-wave*amount*0.62*side;
   rig.root.rotation.y=yaw;
   rig.pelvis.position.y=0.91-(moving?lift*(sprinting?0.065:0.03):Math.sin(rig.phase)*0.006);
-  rig.pelvis.rotation.z=-side*0.08;
-  rig.torso.rotation.x=moving?(sprinting?0.16:0.045)*Math.max(0,f):0.015;
-  rig.torso.rotation.z=-side*0.055;
-  rig.headPivot.rotation.x=-rig.torso.rotation.x*0.6;
+  rig.pelvis.rotation.set(0,0,-side*0.08);
+  rig.torso.rotation.set(moving?(sprinting?0.16:0.045)*Math.max(0,f):0.015,0,-side*0.055);
+  rig.headPivot.rotation.set(-rig.torso.rotation.x*0.6,0,side*0.035);
   rig.leftLeg.hip.rotation.set(lSwing,0,-side*0.08,'YXZ');
   rig.rightLeg.hip.rotation.set(rSwing,0,side*0.08,'YXZ');
   rig.leftLeg.knee.rotation.x=moving?-Math.max(0,-wave*f)*(sprinting?1.05:0.68)-0.04:-0.04;
   rig.rightLeg.knee.rotation.x=moving?-Math.max(0,wave*f)*(sprinting?1.05:0.68)-0.04:-0.04;
   rig.leftArm.shoulder.rotation.set(-lSwing*0.42-0.28,0,-side*0.10,'YXZ');
   rig.rightArm.shoulder.rotation.set(-rSwing*0.42-0.28,0,side*0.10,'YXZ');
-  rig.leftArm.elbow.rotation.x=-0.28;
-  rig.rightArm.elbow.rotation.x=-0.28;
+  rig.leftArm.elbow.rotation.set(-0.28,0,0);
+  rig.rightArm.elbow.rotation.set(-0.28,0,0);
+  rig.leftArm.hand.rotation.set(0,0,0);
+  rig.rightArm.hand.rotation.set(0,0,0);
 
-  // Attacks animate the sword arm independently of locomotion, so movement
-  // and camera turning remain active during every strike.
-  if (rig.attack) {
+  // Each attack is a four-stage full-body motion: anticipation, strike,
+  // follow-through and recovery. Values are interpolated every frame.
+  if(rig.attack){
     const a=rig.attack;
     a.elapsed+=dt;
     const p=THREE.MathUtils.clamp(a.elapsed/a.duration,0,1);
-    const pulse=Math.sin(Math.PI*p);
-    if (a.type==='slash') {
-      const sweep=Math.sin(p*Math.PI*2-Math.PI/2);
-      rig.rightArm.shoulder.rotation.set(0.78+0.12*pulse,0,sweep*1.12,'YXZ');
-      rig.rightArm.elbow.rotation.set(0.58+0.24*pulse,0,0,'YXZ');
-      rig.rightArm.hand.rotation.z=-sweep*0.28;
-    } else if (a.type==='heavy') {
-      const hit=p>0.34?Math.sin(Math.PI*(p-0.34)/0.66):0;
-      rig.rightArm.shoulder.rotation.set(-0.9+hit*2.05,0,-0.18+hit*0.24,'YXZ');
-      rig.rightArm.elbow.rotation.set(0.22+hit*0.78,0,0,'YXZ');
-      rig.rightArm.hand.rotation.z=0.18*hit;
-    } else {
-      rig.rightArm.shoulder.rotation.set(1.22+0.28*pulse,0,0.035,'YXZ');
-      rig.rightArm.elbow.rotation.set(0.16-0.42*pulse,0,0,'YXZ');
-      rig.rightArm.hand.rotation.x=-0.22*pulse;
+    const smooth=t=>t*t*(3-2*t);
+    const sample=(frames)=>{
+      let i=0;
+      while(i<frames.length-2&&p>frames[i+1][0])i++;
+      const from=frames[i],to=frames[i+1];
+      const t=smooth(THREE.MathUtils.clamp((p-from[0])/(to[0]-from[0]),0,1));
+      return from.slice(1).map((v,n)=>THREE.MathUtils.lerp(v,to[n+1],t));
+    };
+    let pose;
+    if(a.type==='slash'){
+      // Pull across the chest, then fully extend and rotate through a wide cut.
+      pose=sample([
+        [0,0.04,0,0.02,0.50,-0.92,-0.18,-0.62,0.12,0.02,0.02,0.05,0.10,0.30,-0.08,0.06],
+        [0.24,0.18,-0.10,0.04,1.02,-1.28,-0.28,-0.72,0.05,0.10,0.25,0.12,0.18,0.72,-0.18,0.10],
+        [0.56,0.30,0.12,0.02,1.12,1.35,-0.10,-0.18,-0.12,-0.12,-0.12,0.16,-0.12,0.25,-0.04,0.02],
+        [0.78,0.12,0.08,0.02,0.62,0.62,-0.30,-0.24,0.08,-0.02,0.12,0.05,0.08,0.18,-0.02,0.02],
+        [1,0.015,0,0,0,0, -0.28,0,0,0,0,0,0,0,0,0]
+      ]);
+    }else if(a.type==='heavy'){
+      // Load the blade high behind the shoulder, then drive it down with a braced body.
+      pose=sample([
+        [0,0.02,0,0,-0.95,0.28,-0.18,-0.92,0,0,0.05,0.18,0.10,0.52,-0.10,0.05],
+        [0.30,-0.16,-0.10,0,-1.42,0.38,-0.10,-1.18,-0.05,0.02,0.42,0.28,0.12,0.88,-0.28,0.22],
+        [0.60,0.40,0.12,0,1.48,0.12,-0.05,-0.12,0.05,-0.04,-0.42,-0.08,-0.08,0.92,-0.46,0.48],
+        [0.82,0.24,0.08,0,0.82,0.04,-0.32,-0.08,0.02,0,0.18,0.05,0.05,0.30,-0.12,0.12],
+        [1,0.015,0,0,0,0,-0.28,0,0,0,0,0,0,0,0,0]
+      ]);
+    }else{
+      // Compress, step into range and spear the sword straight ahead.
+      pose=sample([
+        [0,0.02,0,0,0.48,0.02,-0.16,-0.88,0.02,0,0.05,0.10,0.05,0.18,-0.05,0.02],
+        [0.24,-0.08,-0.08,0,0.16,0.02,-0.18,-1.08,0.02,0,0.20,0.12,0.08,0.45,-0.18,0.10],
+        [0.62,0.32,0.12,0,1.52,0.02,-0.04,-0.02,0,0, -0.12,-0.04,-0.04,0.08,0.52,-0.30],
+        [0.82,0.16,0.08,0,1.02,0.02,-0.24,-0.12,0,0,0.08,0.02,0.02,0.20,0.18,-0.08],
+        [1,0.015,0,0,0,0,-0.28,0,0,0,0,0,0,0,0,0]
+      ]);
     }
-    if (p>=1) {
+    const [lean,torsoYaw,pelvisYaw,shoulderX,shoulderY,shoulderZ,elbowX,wristX,wristY,wristZ,leftShoulderX,leftShoulderY,leftShoulderZ,leftElbowX,leftLegX,rightLegX]=pose;
+    rig.torso.rotation.x+=lean;
+    rig.torso.rotation.y=torsoYaw;
+    rig.pelvis.rotation.y=pelvisYaw;
+    rig.rightArm.shoulder.rotation.set(shoulderX,shoulderY,shoulderZ,'YXZ');
+    rig.rightArm.elbow.rotation.set(elbowX,0,0);
+    rig.rightArm.hand.rotation.set(wristX,wristY,wristZ);
+    rig.leftArm.shoulder.rotation.set(leftShoulderX,leftShoulderY,leftShoulderZ,'YXZ');
+    rig.leftArm.elbow.rotation.x=leftElbowX;
+    rig.leftLeg.hip.rotation.x+=leftLegX;
+    rig.rightLeg.hip.rotation.x+=rightLegX;
+    // The head counterbalances the torso so the operator stays visually focused.
+    rig.headPivot.rotation.x=-rig.torso.rotation.x*0.42;
+    rig.headPivot.rotation.y=-torsoYaw*0.22;
+    if(p>=1){
       rig.attack=null;
       rig.rightArm.hand.rotation.set(0,0,0);
     }
