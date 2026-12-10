@@ -356,7 +356,7 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
   });
   const endPointer=e=>{pointers.delete(e.pointerId);if(!pointers.size)lastPointer=null;};
   renderer.domElement.addEventListener("pointerup",endPointer);renderer.domElement.addEventListener("pointercancel",endPointer);
-  renderer.domElement.addEventListener("wheel",e=>{e.preventDefault();if(inspectionActive){freeCamera.position.addScaledVector(new THREE.Vector3(0,0,-1).applyQuaternion(freeCamera.quaternion),-e.deltaY*.08);}else{radius=THREE.MathUtils.clamp(radius*Math.exp(e.deltaY*.001),900,24000);updateGameCamera();}},{passive:false});
+  renderer.domElement.addEventListener("wheel",e=>{e.preventDefault();if(inspectionActive){freeCamera.position.addScaledVector(new THREE.Vector3(0,0,-1).applyQuaternion(freeCamera.quaternion),-e.deltaY*.08);}else{radius=THREE.MathUtils.clamp(radius*Math.exp(e.deltaY*.001),7,32);updateGameCamera();}},{passive:false});
 
   const panel=document.getElementById("inspect-panel"),toggle=document.getElementById("inspect-toggle"),stats=document.getElementById("inspect-stats");
   function setInspection(on){
