@@ -58,6 +58,11 @@ button{font:inherit;color:inherit}
 #move-vertical{display:flex;flex-direction:column;gap:6px}
 #move-vertical button{min-width:58px;min-height:38px}
 #inspect-panel .wide{width:100%}
+#player-controls{position:absolute;left:16px;bottom:18px;z-index:5;display:flex;align-items:end;gap:14px;pointer-events:none}
+#player-pad{width:116px;height:116px;border:1px solid rgba(255,255,255,.75);border-radius:50%;background:rgba(0,0,0,.28);position:relative;touch-action:none;pointer-events:auto}
+#player-knob{position:absolute;width:44px;height:44px;left:35px;top:35px;border-radius:50%;background:rgba(255,255,255,.72);border:1px solid #fff;pointer-events:none}
+#sprint-button{pointer-events:auto;border:1px solid #fff;background:rgba(0,0,0,.65);border-radius:50%;width:76px;height:76px;font:800 11px Arial;letter-spacing:.08em;touch-action:none}
+#player-state{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:5;background:rgba(0,0,0,.55);padding:7px 11px;font:11px Arial;letter-spacing:.1em;pointer-events:none}
 
 </style>
 </head>
@@ -107,6 +112,8 @@ button{font:inherit;color:inherit}
   <div id="world-hud">WORLD SIZE: 16,000 × 16,000 m<br>AREA: 256 km²<br>POSITION: 0, 0</div>
   <div id="world-help">GAME CAMERA: DRAG / PINCH · PRESS C FOR INSPECTION</div>
   <div id="inspect-stats">FPS: --\nDRAW CALLS: --\nTRIANGLES: --\nVISIBLE CHUNKS: --</div>
+  <div id="player-controls"><div id="player-pad"><div id="player-knob"></div></div><button id="sprint-button">SPRINT</button></div>
+  <div id="player-state">WASD / JOYSTICK · SHIFT TO SPRINT</div>
   <button id="inspect-toggle">FREE CAMERA · C</button>
   <div id="inspect-panel">
     <div class="inspect-row"><strong>INSPECTION CAMERA</strong><button id="inspect-close">CLOSE</button></div>
@@ -168,11 +175,27 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
   const gameCamera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,40000);
   const freeCamera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,6000);
   const gameTarget=new THREE.Vector3(0,0,0);
-  let radius=10500,theta=Math.PI/4,phi=.78;
+  const player=new THREE.Group();player.position.set(0,0,0);scene.add(player);
+  const playerParts={legs:[],arms:[]};
+  const skin=new THREE.MeshStandardMaterial({color:0xc88f68,roughness:.82}),jacket=new THREE.MeshStandardMaterial({color:0x263b48,roughness:.9}),pants=new THREE.MeshStandardMaterial({color:0x202329,roughness:1}),boots=new THREE.MeshStandardMaterial({color:0x111316,roughness:.9}),accent=new THREE.MeshStandardMaterial({color:0xb98a45,metalness:.25,roughness:.6});
+  function bodyPart(parent,geo,mat,pos){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);m.castShadow=false;m.receiveShadow=false;parent.add(m);return m;}
+  const torso=bodyPart(player,new THREE.CapsuleGeometry(.43,.72,5,10),jacket,[0,1.38,0]);torso.scale.set(.92,1,.62);
+  bodyPart(player,new THREE.SphereGeometry(.29,16,12),skin,[0,2.12,0]);
+  bodyPart(player,new THREE.BoxGeometry(.34,.08,.08),accent,[0,1.82,-.27]);
+  bodyPart(player,new THREE.BoxGeometry(.28,.1,.06),boots,[0,2.18,-.255]);
+  for(const side of [-1,1]){
+    const leg=new THREE.Group();leg.position.set(side*.2,.93,0);player.add(leg);playerParts.legs.push(leg);
+    bodyPart(leg,new THREE.CapsuleGeometry(.15,.55,4,8),pants,[0,-.36,0]);bodyPart(leg,new THREE.BoxGeometry(.25,.13,.42),boots,[0,-.7,-.1]);
+    const arm=new THREE.Group();arm.position.set(side*.48,1.72,0);player.add(arm);playerParts.arms.push(arm);
+    bodyPart(arm,new THREE.CapsuleGeometry(.12,.48,4,8),jacket,[0,-.3,0]);bodyPart(arm,new THREE.SphereGeometry(.12,10,8),skin,[0,-.62,0]);
+  }
+  const shadowDisc=new THREE.Mesh(new THREE.CircleGeometry(.55,20),new THREE.MeshBasicMaterial({color:0x172018,transparent:true,opacity:.28,depthWrite:false}));shadowDisc.rotation.x=-Math.PI/2;shadowDisc.position.y=.015;player.add(shadowDisc);
+  let walkPhase=0,playerMoving=false,playerSprinting=false;
+  let radius=14,theta=0,phi=.92;
   function updateGameCamera(){
     phi=THREE.MathUtils.clamp(phi,.12,1.48);
-    gameCamera.position.set(gameTarget.x+radius*Math.sin(phi)*Math.sin(theta),gameTarget.y+radius*Math.cos(phi),gameTarget.z+radius*Math.sin(phi)*Math.cos(theta));
-    gameCamera.lookAt(gameTarget);
+    gameCamera.position.set(player.position.x+radius*Math.sin(phi)*Math.sin(theta),player.position.y+radius*Math.cos(phi)+1.1,player.position.z+radius*Math.sin(phi)*Math.cos(theta));
+    gameTarget.set(player.position.x,player.position.y+1.1,player.position.z);gameCamera.lookAt(gameTarget);
   }
   updateGameCamera();
   let activeCamera=gameCamera,inspectionActive=false,freeYaw=0,freePitch=-.3;
@@ -287,7 +310,31 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
       if(ch.group.visible)visibleChunks++;
     }
   }
-  const focusForCulling=()=>inspectionActive&&!freezeCulling?freeCamera.position:gameTarget;
+  const focusForCulling=()=>inspectionActive&&!freezeCulling?freeCamera.position:player.position;
+  const playerPad=document.getElementById("player-pad"),playerKnob=document.getElementById("player-knob"),sprintButton=document.getElementById("sprint-button");
+  let playerStick={x:0,y:0},playerPadPointer=null,sprintTouch=false;
+  function updatePlayerStick(e){const r=playerPad.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),k=Math.min(1,48/Math.max(1,len));playerStick.x=dx/48*k;playerStick.y=dy/48*k;playerKnob.style.transform="translate("+playerStick.x*36+"px,"+playerStick.y*36+"px)";}
+  function resetPlayerStick(){playerPadPointer=null;playerStick.x=playerStick.y=0;playerKnob.style.transform="translate(0,0)";}
+  playerPad.addEventListener("pointerdown",e=>{e.stopPropagation();playerPadPointer=e.pointerId;playerPad.setPointerCapture(e.pointerId);updatePlayerStick(e);});
+  playerPad.addEventListener("pointermove",e=>{if(e.pointerId===playerPadPointer)updatePlayerStick(e);});
+  for(const ev of ["pointerup","pointercancel","lostpointercapture"])playerPad.addEventListener(ev,resetPlayerStick);
+  sprintButton.addEventListener("pointerdown",e=>{e.stopPropagation();sprintTouch=true;sprintButton.setPointerCapture(e.pointerId);});
+  for(const ev of ["pointerup","pointercancel","lostpointercapture"])sprintButton.addEventListener(ev,()=>sprintTouch=false);
+  function updatePlayer(dt){
+    if(inspectionActive)return;
+    const f=playerStick.y*-1+(keys.has("w")?1:0)-(keys.has("s")?1:0),r=playerStick.x+(keys.has("d")?1:0)-(keys.has("a")?1:0),len=Math.hypot(f,r),moving=len>.08,sprinting=moving&&(sprintTouch||keys.has("shift"));
+    playerMoving=moving;playerSprinting=sprinting;
+    if(moving){
+      const forward=new THREE.Vector3(-Math.sin(theta),0,-Math.cos(theta)),right=new THREE.Vector3(Math.cos(theta),0,-Math.sin(theta));
+      const direction=right.multiplyScalar(r/Math.max(1,len)).add(forward.multiplyScalar(f/Math.max(1,len))).normalize();
+      player.position.addScaledVector(direction,(sprinting?9.5:4.2)*dt);player.rotation.y=Math.atan2(-direction.x,-direction.z);walkPhase+=dt*(sprinting?13:8);
+    }
+    const swing=moving?Math.sin(walkPhase)*(sprinting?.82:.52):0;
+    playerParts.legs[0].rotation.x=swing;playerParts.legs[1].rotation.x=-swing;playerParts.arms[0].rotation.x=-swing*.8;playerParts.arms[1].rotation.x=swing*.8;
+    player.position.y=moving?Math.abs(Math.sin(walkPhase*2))*(sprinting?.075:.035):0;
+    gameTarget.set(player.position.x,player.position.y+1.1,player.position.z);document.getElementById("player-state").textContent=sprinting?"SPRINTING":moving?"WALKING":"IDLE";sprintButton.style.background=sprinting?"rgba(180,115,35,.9)":"rgba(0,0,0,.65)";
+    updateGameCamera();
+  }
   grassLoader.load(CONFIG.grassUrl,gltf=>{
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse(obj=>{if(obj.isMesh&&obj.geometry&&obj.material)grassSources.push(prepareSource(obj));});
@@ -304,8 +351,8 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
     if(!pointers.has(e.pointerId))return;const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pointers.size===1){
       if(inspectionActive){freeYaw-=(e.clientX-prev.x)*.004;freePitch=THREE.MathUtils.clamp(freePitch-(e.clientY-prev.y)*.003,-1.48,1.48);freeCamera.rotation.order="YXZ";freeCamera.rotation.set(freePitch,freeYaw,0);}
-      else {theta-=(e.clientX-prev.x)*.004;phi-=(e.clientY-prev.y)*.003;updateGameCamera();}
-    }else if(pointers.size===2&&!inspectionActive){const a=[...pointers.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(pinchStart>0)radius=THREE.MathUtils.clamp(radiusStart*pinchStart/d,900,24000);updateGameCamera();}
+      else {theta-=(e.clientX-prev.x)*.004;phi=THREE.MathUtils.clamp(phi-(e.clientY-prev.y)*.003,.3,1.35);updateGameCamera();}
+    }else if(pointers.size===2&&!inspectionActive){const a=[...pointers.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(pinchStart>0)radius=THREE.MathUtils.clamp(radiusStart*pinchStart/d,7,32);updateGameCamera();}
   });
   const endPointer=e=>{pointers.delete(e.pointerId);if(!pointers.size)lastPointer=null;};
   renderer.domElement.addEventListener("pointerup",endPointer);renderer.domElement.addEventListener("pointercancel",endPointer);
@@ -353,7 +400,7 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
   document.getElementById("open-world").addEventListener("click",()=>{root.classList.add("active");resize();updateGameCamera();});
   document.getElementById("world-back").addEventListener("click",()=>{root.classList.remove("active");document.getElementById("menu").style.display="flex";});
   function animate(now){
-    requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(!root.classList.contains("active"))return;moveFreeCamera(dt);
+    requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(!root.classList.contains("active"))return;moveFreeCamera(dt);updatePlayer(dt);
     wind.uTime.value=now*.001;wind.uStrength.value=.1+.05*Math.sin(now*.0004)+.03*Math.sin(now*.0013);
     const focus=focusForCulling();wind.uGrassFocus.value.copy(focus);
     if(grassReady){
