@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#18231a">
+<title>PvP — Grass Field</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18231a;touch-action:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;top:env(safe-area-inset-top,10px);left:12px;z-index:5;padding:9px 12px;border:1px solid #ffffff22;border-radius:10px;background:#101810b8;color:#e8eee5;font-size:12px;letter-spacing:.03em;pointer-events:none;backdrop-filter:blur(8px)}
+#status{color:#b8c9a8;margin-top:3px}
+#help{position:fixed;right:12px;top:env(safe-area-inset-top,10px);z-index:5;padding:8px 10px;border-radius:9px;background:#101810a8;color:#dce5d7;font-size:11px;pointer-events:none;text-align:right}
+#joystick{position:fixed;left:22px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:118px;height:118px;border:1px solid #ffffff55;border-radius:50%;background:#10181055;z-index:8;touch-action:none}
+#stick{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#dce8d2aa;border:1px solid #ffffff88;box-shadow:0 2px 12px #0006;pointer-events:none}
+#lookhint{position:fixed;right:18px;bottom:calc(32px + env(safe-area-inset-bottom,0px));z-index:4;color:#e6eee0a0;font-size:11px;pointer-events:none}
+@media(hover:hover) and (pointer:fine){#joystick,#lookhint{display:none}#help{font-size:12px}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="hud"><strong>PvP · GRASS FIELD</strong><div>WORLD 60 × 60 METRES</div><div id="status">Preparing grass…</div></div>
+<div id="help">WASD move · Mouse look · Shift sprint</div>
+<div id="joystick"><div id="stick"></div></div>
+<div id="lookhint">Drag to look</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const WORLD_SIZE = 60;
+const HALF_WORLD = WORLD_SIZE / 2;
+const GRASS_SPACING = 0.32;
+const GRASS_URL = './assets/glb/tree/blade.glb';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9bb9a0);
+scene.fog = new THREE.Fog(0x9bb9a0, 24, 58);
+
+const camera = new THREE.PerspectiveCamera(74, innerWidth / innerHeight, 0.08, 100);
+camera.position.set(0, 1.65, 22);
+
+const renderer = new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xe8f2ff, 0x52633b, 1.8));
+const sun = new THREE.DirectionalLight(0xfff2d8, 1.25);
+sun.position.set(-18, 28, 12);
+scene.add(sun);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE),
+  new THREE.MeshStandardMaterial({color:0x536f35,roughness:1,metalness:0})
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.015;
+ground.receiveShadow = false;
+scene.add(ground);
+
+const statusEl = document.getElementById('status');
+const random = (() => { let s = 0x4d595df4; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
+
+function makeTuftGeometry(source) {
+  const parts = [];
+  const angles = [0, Math.PI * 2 / 3, Math.PI * 4 / 3];
+  for (let i = 0; i < angles.length; i++) {
+    const g = source.clone();
+    const scale = i === 0 ? 1 : 0.88 + i * 0.035;
+    const obj = new THREE.Object3D();
+    obj.rotation.y = angles[i] + (i ? 0.12 : 0);
+    obj.rotation.z = i === 0 ? 0 : (i === 1 ? -0.10 : 0.10);
+    obj.scale.setScalar(scale);
+    obj.position.set(Math.cos(angles[i]) * 0.035, 0, Math.sin(angles[i]) * 0.035);
+    obj.updateMatrix();
+    g.applyMatrix4(obj.matrix);
+    parts.push(g);
+  }
+  const merged = mergeGeometries(parts, false);
+  for (const g of parts) g.dispose();
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
+  return merged;
+}
+
+function makeFallbackBlade() {
+  const blade = new THREE.PlaneGeometry(0.17, 0.43, 1, 2);
+  blade.translate(0, 0.215, 0);
+  const material = new THREE.MeshStandardMaterial({color:0x6d9b3d,roughness:1,side:THREE.DoubleSide});
+  return {geometry:blade,material};
+}
+
+function scatterGrass(sourceGeometry, material) {
+  const tuft = makeTuftGeometry(sourceGeometry);
+  const columns = Math.floor(WORLD_SIZE / GRASS_SPACING);
+  const count = columns * columns;
+  const grass = new THREE.InstancedMesh(tuft, material, count);
+  grass.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+  grass.frustumCulled = true;
+  const dummy = new THREE.Object3D();
+  const tint = new THREE.Color();
+  let index = 0;
+  const start = -HALF_WORLD + (WORLD_SIZE - (columns - 1) * GRASS_SPACING) / 2;
+  for (let z = 0; z < columns; z++) {
+    for (let x = 0; x < columns; x++) {
+      const px = start + x * GRASS_SPACING + (random() - 0.5) * 0.10;
+      const pz = start + z * GRASS_SPACING + (random() - 0.5) * 0.10;
+      dummy.position.set(px, 0, pz);
+      dummy.rotation.set(0, random() * Math.PI * 2, 0);
+      const scale = 0.9 + random() * 0.28;
+      dummy.scale.set(scale, scale, scale);
+      dummy.updateMatrix();
+      grass.setMatrixAt(index, dummy.matrix);
+      const shade = 0.88 + random() * 0.24;
+      tint.setRGB(shade, shade, shade);
+      grass.setColorAt(index, tint);
+      index++;
+    }
+  }
+  grass.instanceMatrix.needsUpdate = true;
+  if (grass.instanceColor) grass.instanceColor.needsUpdate = true;
+  scene.add(grass);
+  statusEl.textContent = count.toLocaleString() + ' grass tufts loaded';
+  sourceGeometry.dispose();
+}
+
+function loadGrass() {
+  const loader = new GLTFLoader();
+  loader.load(GRASS_URL, gltf => {
+    gltf.scene.updateMatrixWorld(true);
+    let source = null;
+    let sourceMaterial = null;
+    gltf.scene.traverse(node => {
+      if (!source && node.isMesh) {
+        source = node.geometry.clone();
+        source.applyMatrix4(node.matrixWorld);
+        sourceMaterial = Array.isArray(node.material) ? node.material[0] : node.material;
+      }
+    });
+    if (!source) throw new Error('No mesh found in blade.glb');
+    const material = sourceMaterial ? sourceMaterial.clone() : new THREE.MeshStandardMaterial({color:0x6d9b3d});
+    material.side = THREE.DoubleSide;
+    material.roughness = 1;
+    scatterGrass(source, material);
+  }, undefined, error => {
+    console.error('Grass model failed to load:', error);
+    const fallback = makeFallbackBlade();
+    scatterGrass(fallback.geometry, fallback.material);
+    statusEl.textContent = 'Using fallback grass · blade.glb unavailable';
+  });
+}
+loadGrass();
+
+let yaw = 0;
+let pitch = 0;
+const keys = Object.create(null);
+const move = {x:0,y:0};
+let lookPointer = null;
+let lastLookX = 0;
+let lastLookY = 0;
+const joystick = document.getElementById('joystick');
+const stick = document.getElementById('stick');
+let joyPointer = null;
+
+addEventListener('keydown', e => { keys[e.code] = true; if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); });
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+renderer.domElement.addEventListener('click', () => {
+  if (matchMedia('(hover:hover) and (pointer:fine)').matches && document.pointerLockElement !== renderer.domElement) {
+    renderer.domElement.requestPointerLock?.();
+  }
+});
+document.addEventListener('mousemove', e => {
+  if (document.pointerLockElement !== renderer.domElement) return;
+  yaw -= e.movementX * 0.0022;
+  pitch -= e.movementY * 0.0020;
+  pitch = THREE.MathUtils.clamp(pitch, -1.35, 1.35);
+});
+
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch' || joyPointer !== null) return;
+  lookPointer = e.pointerId;
+  lastLookX = e.clientX;
+  lastLookY = e.clientY;
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (e.pointerId !== lookPointer) return;
+  const dx = e.clientX - lastLookX;
+  const dy = e.clientY - lastLookY;
+  lastLookX = e.clientX;
+  lastLookY = e.clientY;
+  yaw -= dx * 0.004;
+  pitch = THREE.MathUtils.clamp(pitch - dy * 0.004, -1.35, 1.35);
+});
+function stopLook(e) { if (e.pointerId === lookPointer) lookPointer = null; }
+renderer.domElement.addEventListener('pointerup', stopLook);
+renderer.domElement.addEventListener('pointercancel', stopLook);
+
+joystick.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  joyPointer = e.pointerId;
+  joystick.setPointerCapture(e.pointerId);
+  updateJoystick(e);
+});
+joystick.addEventListener('pointermove', e => { if (e.pointerId === joyPointer) updateJoystick(e); });
+function releaseJoystick(e) {
+  if (e.pointerId !== joyPointer) return;
+  joyPointer = null;
+  move.x = move.y = 0;
+  stick.style.transform = 'translate(0px,0px)';
+}
+joystick.addEventListener('pointerup', releaseJoystick);
+joystick.addEventListener('pointercancel', releaseJoystick);
+function updateJoystick(e) {
+  const r = joystick.getBoundingClientRect();
+  let dx = e.clientX - (r.left + r.width / 2);
+  let dy = e.clientY - (r.top + r.height / 2);
+  const max = 38;
+  const len = Math.hypot(dx,dy);
+  if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+  move.x = dx / max;
+  move.y = dy / max;
+  stick.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+}
+
+let previous = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min((now - previous) / 1000, 0.04);
+  previous = now;
+  const forward = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - move.y;
+  const sideways = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + move.x;
+  const length = Math.hypot(forward, sideways);
+  if (length > 0.001) {
+    const f = forward / Math.max(1,length);
+    const s = sideways / Math.max(1,length);
+    const speed = (keys.ShiftLeft || keys.ShiftRight) ? 8.5 : 5.2;
+    camera.position.x += (-Math.sin(yaw) * f + Math.cos(yaw) * s) * speed * dt;
+    camera.position.z += (-Math.cos(yaw) * f - Math.sin(yaw) * s) * speed * dt;
+    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -HALF_WORLD + 0.5, HALF_WORLD - 0.5);
+    camera.position.z = THREE.MathUtils.clamp(camera.position.z, -HALF_WORLD + 0.5, HALF_WORLD - 0.5);
+  }
+  camera.rotation.order = 'YXZ';
+  camera.rotation.set(pitch, yaw, 0);
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
