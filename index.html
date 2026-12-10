@@ -65,7 +65,7 @@ moon.position.set(18, -8, -12);
 scene.add(moon);
 
 // A complete in-game day lasts three minutes. Lighting and fog follow the sun.
-const DAY_LENGTH = 180;
+const CYCLE_LENGTH = 240; // 2 minutes of daylight + 2 minutes of night
 const daySky = new THREE.Color(0x9bb9a0);
 const nightSky = new THREE.Color(0x08111f);
 const duskSky = new THREE.Color(0x9a6550);
@@ -76,7 +76,7 @@ const clock = new THREE.Clock();
 const skyColor = new THREE.Color();
 
 function updateDayNight(elapsed) {
-  const cycle = (elapsed % DAY_LENGTH) / DAY_LENGTH;
+  const cycle = (elapsed % CYCLE_LENGTH) / CYCLE_LENGTH;
   const angle = cycle * Math.PI * 2 - Math.PI / 2;
   const sunHeight = Math.sin(angle);
   const daylight = THREE.MathUtils.smoothstep(sunHeight, -0.18, 0.28);
