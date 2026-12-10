@@ -10,6 +10,18 @@
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18231a;touch-action:none}
 canvas{display:block;width:100%;height:100%;touch-action:none}
+
+#main-menu{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 42%,#344936cc 0%,#111b16f2 68%,#080d0b 100%);color:#edf3e8}
+.menu-panel{width:min(440px,100%);text-align:center;padding:34px 26px;border:1px solid #c5d5b533;border-radius:22px;background:linear-gradient(155deg,#1a281fd9,#0b120fee);box-shadow:0 24px 90px #0009;backdrop-filter:blur(12px)}
+.menu-kicker{font-size:10px;letter-spacing:.34em;color:#a8bc9b;margin-bottom:14px}
+.menu-title{font-size:clamp(38px,10vw,64px);line-height:.95;letter-spacing:.10em;font-weight:900;margin:0;text-shadow:0 8px 28px #0009}
+.menu-subtitle{font-size:11px;letter-spacing:.22em;color:#a7b7a0;margin:14px 0 30px}
+#start-game{width:100%;min-height:58px;border:1px solid #d8e8c5;border-radius:12px;background:linear-gradient(135deg,#c3d5a8,#718d62);color:#10180f;font-size:15px;font-weight:900;letter-spacing:.2em;box-shadow:0 8px 28px #0006;touch-action:manipulation}
+#start-game:active{transform:scale(.985);filter:brightness(1.12)}
+.menu-foot{margin-top:18px;color:#8c9c87;font-size:10px;letter-spacing:.08em}
+#menu-status{min-height:16px;margin-top:12px;color:#d2dfc7;font-size:11px}
+@media(orientation:portrait){.menu-panel{padding:28px 22px}#main-menu:after{content:'LANDSCAPE MODE RECOMMENDED';position:absolute;bottom:calc(20px + env(safe-area-inset-bottom,0px));font-size:9px;letter-spacing:.18em;color:#84927e}}
+
 #hud{position:fixed;top:env(safe-area-inset-top,10px);left:12px;z-index:5;padding:9px 12px;border:1px solid #ffffff22;border-radius:10px;background:#101810b8;color:#e8eee5;font-size:12px;letter-spacing:.03em;pointer-events:none;backdrop-filter:blur(8px)}
 #status,#tree-status{color:#b8c9a8;margin-top:3px}
 #enemy-status,#health-status{color:#c8d5c2;margin-top:3px}
@@ -33,6 +45,16 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 </script>
 </head>
 <body>
+<div id="main-menu">
+  <div class="menu-panel">
+    <div class="menu-kicker">SURVIVAL FIELD OPERATIONS</div>
+    <h1 class="menu-title">PvP</h1>
+    <div class="menu-subtitle">GRASS FIELD · ZOMBIE SURVIVAL</div>
+    <button id="start-game" type="button">START GAME</button>
+    <div id="menu-status">Fullscreen · Landscape</div>
+    <div class="menu-foot">MOVE · TURN · FIGHT · SURVIVE</div>
+  </div>
+</div>
 <div id="hud"><strong>PvP · GRASS FIELD</strong><div>WORLD 16,000 × 16,000 METRES</div><div id="status">Preparing grass…</div><div id="tree-status">Preparing forests…</div><div id="time-status">DAY · 12:00</div>
 <div id="enemy-status">5 zombies nearby</div><div id="health-status">HEALTH · 100</div></div>
 <div id="help">Move · Drag to turn · Shift sprint · 1 / 2 / 3 attack</div>
@@ -48,6 +70,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+let gameStarted = false;
 const WORLD_SIZE = 16000;
 const HALF_WORLD = WORLD_SIZE / 2;
 const CHUNK_SIZE = 10;
@@ -998,6 +1021,7 @@ function updateJoystick(e) {
 let previous = performance.now();
 function animate(now) {
   requestAnimationFrame(animate);
+  if(!gameStarted){renderer.render(scene,camera);return;}
   updateDayNight(clock.getElapsedTime());
   const dt = Math.min((now - previous) / 1000, 0.04);
   previous = now;
@@ -1040,6 +1064,39 @@ function animate(now) {
   }
 }
 requestAnimationFrame(animate);
+
+const mainMenu=document.getElementById('main-menu');
+const startButton=document.getElementById('start-game');
+const menuStatus=document.getElementById('menu-status');
+startButton.addEventListener('click',async()=>{
+  if(gameStarted)return;
+  startButton.disabled=true;
+  menuStatus.textContent='Entering fullscreen…';
+  let fullscreenOK=false,landscapeOK=false;
+  try{
+    if(!document.fullscreenElement&&document.documentElement.requestFullscreen){
+      await document.documentElement.requestFullscreen({navigationUI:'hide'});
+    }
+    fullscreenOK=!!document.fullscreenElement;
+  }catch(error){fullscreenOK=false;}
+  try{
+    if(screen.orientation&&screen.orientation.lock){
+      await screen.orientation.lock('landscape');
+      landscapeOK=true;
+    }
+  }catch(error){landscapeOK=false;}
+  gameStarted=true;
+  mainMenu.style.display='none';
+  document.body.classList.add('playing');
+  if(!fullscreenOK||!landscapeOK){
+    // Browser or platform may deny orientation/fullscreen; gameplay still starts.
+    menuStatus.textContent='Use your device rotation control for landscape.';
+  }
+  previous=performance.now();
+  renderer.setSize(innerWidth,innerHeight);
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+});
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
