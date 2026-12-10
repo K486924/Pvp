@@ -161,10 +161,10 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
 (() => {
   const root=document.getElementById("world");
   const CONFIG=Object.freeze({
-    mapSize:16000, chunkSize:64, density:32, viewDistance:320,
+    mapSize:16000, chunkSize:64, density:64, viewDistance:320,
     midDistance:176, nearDistance:80, midInstanceStep:2, midDrawRange:1440,
     fadeStart:0.82, maxBuildsPerFrame:2, maxPooledChunks:100,
-    maxPixelRatio:1.5, grassUrl:"./assets/glb/tree/grass.glb"
+    maxPixelRatio:1.5, grassUrl:"./assets/glb/tree/blade.glb"
   });
   const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"high-performance"});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,CONFIG.maxPixelRatio));
@@ -226,9 +226,12 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
       shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nuniform float uTime; uniform vec2 uWindDir; uniform float uStrength; varying vec2 vGrassXZ;");
       shader.vertexShader=shader.vertexShader.replace("#include <begin_vertex>",`#include <begin_vertex>
         float bladeHeight=clamp(position.y/${Math.max(height,.001).toFixed(4)},0.0,1.0);
-        float gust=sin(uTime*.65+position.x*.13+position.z*.09)*.35;
-        float flutter=sin(uTime*2.8+position.x*.7)*.12;
-        transformed.xz+=uWindDir*(uStrength*(1.0+gust+flutter)*bladeHeight*bladeHeight);
+        vec3 bladeWorldPos=(modelMatrix*instanceMatrix*vec4(position,1.0)).xyz;
+        vec3 localWind=normalize(inverse(mat3(instanceMatrix))*vec3(uWindDir.x,0.0,uWindDir.y));
+        float gust=sin(uTime*.65+bladeWorldPos.x*.13+bladeWorldPos.z*.09)*.35;
+        float flutter=sin(uTime*2.8+bladeWorldPos.x*.7+bladeWorldPos.z*.43)*.12;
+        float bend=uStrength*(1.0+gust+flutter)*bladeHeight*bladeHeight;
+        transformed.xz+=localWind.xz*bend;
       `);
       shader.vertexShader=shader.vertexShader.replace("#include <worldpos_vertex>","#include <worldpos_vertex>\nvGrassXZ=worldPosition.xz;");
       shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\nuniform vec3 uGrassFocus; uniform float uGrassViewDistance; uniform float uGrassFadeStart; varying vec2 vGrassXZ;");
@@ -240,8 +243,7 @@ import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/
     const geometry=mesh.geometry.clone();geometry.applyMatrix4(mesh.matrixWorld);
     geometry.computeBoundingBox();let b=geometry.boundingBox;
     const size=new THREE.Vector3();b.getSize(size);
-    if(size.z>size.y&&size.z>=size.x)geometry.rotateX(Math.PI/2);
-    else if(size.x>size.y&&size.x>=size.z)geometry.rotateZ(-Math.PI/2);
+    // blade.glb is authored Y-up with its base at Y=0; preserve its verified orientation.
     geometry.computeBoundingBox();b=geometry.boundingBox;
     const height=Math.max(.001,b.max.y-b.min.y);
     geometry.translate(-(b.min.x+b.max.x)*.5,-b.min.y,-(b.min.z+b.max.z)*.5);
