@@ -90,7 +90,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bb9a0);
 scene.fog = new THREE.Fog(0x9bb9a0, 24, 58);
 
-const camera = new THREE.PerspectiveCamera(74, innerWidth / innerHeight, 0.08, 100);
+const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.08, 100);
 camera.position.set(0, 1.65, 22);
 
 const renderer = new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
@@ -660,13 +660,13 @@ function createZombie(index){
   root.scale.setScalar(scale);
   scene.add(root);
   const startX=(index-2)*5.2+(rand()-0.5)*1.6;
-  const startZ=-17-rand()*13;
+  const startZ=-10-rand()*7;
   root.position.set(startX,0,startZ);
   return {root,skin,torso,head,limbs,scale,proportions,rand,
     x:startX,z:startZ,vx:0,vz:0,yaw:rand()*Math.PI*2,
     state:'wander',stateTime:0,thinkAt:0,attackAt:0,health:3+Math.floor(rand()*3),
     maxHealth:0,stepPhase:rand()*Math.PI*2,stepLeft:rand()>0.5,footL:null,footR:null,
-    lastKnownX:startX,lastKnownZ:startZ,path:[],pathAt:performance.now()+index*180,stun:0,heardNoise:0,seed:index};
+    lastKnownX:startX,lastKnownZ:startZ,path:[],pathAt:performance.now()+index*180,stun:0,hitFlash:0,deathTime:0,dying:false,heardNoise:0,seed:index};
 }
 function zombieBlocked(x,z,ignoreRadius=0){
   for(const tree of treeObstacles){const dx=x-tree.x,dz=z-tree.z;if(dx*dx+dz*dz<(tree.radius+0.72+ignoreRadius)**2)return true;}
@@ -754,7 +754,21 @@ function spawnZombies(){
 function updateZombieBrains(dt,now){
   let alive=0;
   for(const z of zombies){
-    if(z.health<=0){if(!z.dead){z.dead=true;scene.remove(z.root);zombieKills++;}continue;}
+    if(z.dying){
+      z.deathTime+=dt;
+      const t=THREE.MathUtils.clamp(z.deathTime/0.9,0,1);
+      z.root.rotation.z=THREE.MathUtils.lerp(0,Math.PI*0.48,t);
+      z.root.position.y=-0.05-t*0.72;
+      z.root.scale.setScalar(z.scale*(1-t*0.35));
+      z.root.traverse(o=>{if(o.isMesh&&o.material&&'transparent'in o.material){o.material.transparent=true;o.material.opacity=1-t;}});
+      if(t>=1){scene.remove(z.root);z.dead=true;}
+      continue;
+    }
+    if(z.health<=0&&!z.dying){
+      z.dying=true;z.deathTime=0;z.vx=0;z.vz=0;
+      zombieKills++;
+      continue;
+    }
     alive++;
     z.stateTime+=dt;
     const dx=playerPosition.x-z.x,dz=playerPosition.z-z.z;
@@ -762,63 +776,102 @@ function updateZombieBrains(dt,now){
     const sprintNoise=!!(keys.ShiftLeft||keys.ShiftRight)&&Math.hypot(move.x,move.y)>0.15;
     const facingX=-Math.sin(z.yaw),facingZ=-Math.cos(z.yaw);
     const viewDot=distance>0.001?(facingX*dx+facingZ*dz)/distance:1;
-    const canSee=distance<20&&viewDot>0.38;
-    const canHear=distance<(sprintNoise?29:distance<9?13:0);
-    if(canSee||canHear){z.lastKnownX=playerPosition.x;z.lastKnownZ=playerPosition.z;if(distance<20)z.state='chase';else if(z.state==='wander')z.state='investigate';}
-    if(z.state==='chase'&&distance>27){z.state='search';z.stateTime=0;}
+    const canSee=distance<32&&viewDot>0.05;
+    const canHear=distance<(sprintNoise?42:distance<12?16:0);
+    if(canSee||canHear){
+      z.lastKnownX=playerPosition.x;z.lastKnownZ=playerPosition.z;
+      if(distance<30)z.state='chase';
+      else if(z.state==='wander')z.state='investigate';
+    }
+    if(z.state==='chase'&&distance>38){z.state='search';z.stateTime=0;}
     if(z.state==='search'&&z.stateTime>5){z.state='wander';z.stateTime=0;z.path=[];}
     if(z.state==='investigate'&&Math.hypot(z.lastKnownX-z.x,z.lastKnownZ-z.z)<1.8){z.state='search';z.stateTime=0;}
-    if(z.state==='wander'&&z.stateTime>4+z.seed){z.lastKnownX=z.x+(z.rand()-0.5)*22;z.lastKnownZ=z.z+(z.rand()-0.5)*22;z.state='investigate';z.stateTime=0;z.path=[];}
-    if(distance<1.55&&z.state==='chase'){
-      z.state='attack';
-      z.stateTime=0;
+    if(z.state==='wander'&&z.stateTime>4+z.seed){
+      z.lastKnownX=z.x+(z.rand()-0.5)*22;z.lastKnownZ=z.z+(z.rand()-0.5)*22;
+      z.state='investigate';z.stateTime=0;z.path=[];
     }
+    if(distance<1.9&&z.state==='chase'){z.state='attack';z.stateTime=0;}
     if(z.state==='attack'){
-      if(distance>2.15){z.state='chase';z.stateTime=0;}
-      else if(now>z.attackAt){z.attackAt=now+1250;z.stun=0.22;playerHealth=Math.max(0,playerHealth-(5+z.seed%4));healthStatus.textContent='HEALTH · '+playerHealth;}
+      if(distance>2.65){z.state='chase';z.stateTime=0;}
+      else if(now>z.attackAt){
+        z.attackAt=now+1050;
+        z.attackWindup=0.22;
+      }
     }
+    if(z.attackWindup>0){
+      z.attackWindup-=dt;
+      if(z.attackWindup<=0&&distance<2.7){
+        playerHealth=Math.max(0,playerHealth-(7+z.seed%5));
+        healthStatus.textContent=playerHealth>0?'HEALTH · '+playerHealth:'YOU ARE DOWN · refresh to restart';
+        z.attackRecover=0.35;
+      }
+    }
+    if(z.attackRecover>0)z.attackRecover=Math.max(0,z.attackRecover-dt);
     if(z.stun>0)z.stun=Math.max(0,z.stun-dt);
-    if(z.state==='attack'){z.vx*=0.65;z.vz*=0.65;}
-    else if(z.stun===0){
-      if(now>z.pathAt){
-        findZombiePath(z);
-        z.pathAt=now+1100+z.seed*90;
+    if(z.hitFlash>0)z.hitFlash=Math.max(0,z.hitFlash-dt);
+    if(z.hitFlash>0)z.skin.emissive.setHex(0x552016);
+    else z.skin.emissive.setHex(0x000000);
+    if(z.stun>0){
+      z.vx*=0.82;z.vz*=0.82;
+    }else if(z.state==='attack'){
+      z.vx*=0.65;z.vz*=0.65;
+    }else{
+      if(now>z.pathAt){findZombiePath(z);z.pathAt=now+850+z.seed*70;}
+      let vx=0,vz=0;
+      if(z.state==='chase'||z.state==='investigate'){
+        // Direct pursuit keeps the horde responsive; local pathfinding remains the obstacle fallback.
+        const tx=z.state==='chase'?playerPosition.x:z.lastKnownX;
+        const tz=z.state==='chase'?playerPosition.z:z.lastKnownZ;
+        vx=tx-z.x;vz=tz-z.z;
+        let len=Math.hypot(vx,vz);if(len>0.05){vx/=len;vz/=len;}
+        if(zombieBlocked(z.x+vx*0.8,z.z+vz*0.8)&&z.path.length){
+          const wp=z.path[0];vx=wp.x-z.x;vz=wp.z-z.z;len=Math.hypot(vx,vz);
+          if(len>0.05){vx/=len;vz/=len;}
+        }
+      }else{
+        const tx=z.lastKnownX,tz=z.lastKnownZ;
+        vx=tx-z.x;vz=tz-z.z;const len=Math.hypot(vx,vz);
+        if(len>0.05){vx/=len;vz/=len;}
       }
-      let tx=z.lastKnownX,tz=z.lastKnownZ;
-      if(z.state==='wander'){tx=z.lastKnownX;tz=z.lastKnownZ;}
-      if(z.path.length){
-        const waypoint=z.path[0];
-        if(Math.hypot(waypoint.x-z.x,waypoint.z-z.z)<1.4)z.path.shift();
-        if(z.path.length){tx=z.path[0].x;tz=z.path[0].z;}
+      for(const other of zombies){
+        if(other===z||other.dying||other.health<=0)continue;
+        const ox=z.x-other.x,oz=z.z-other.z,od=Math.hypot(ox,oz);
+        if(od>0.01&&od<1.8){vx+=ox/od*0.55;vz+=oz/od*0.55;}
       }
-      let vx=tx-z.x,vz=tz-z.z,len=Math.hypot(vx,vz);
-      if(len>0.05){vx/=len;vz/=len;}else{vx=0;vz=0;}
-      // Short-range separation prevents the group from collapsing into one point.
-      for(const other of zombies){if(other===z||other.health<=0)continue;const ox=z.x-other.x,oz=z.z-other.z,od=Math.hypot(ox,oz);if(od>0.01&&od<1.8){vx+=ox/od*0.7;vz+=oz/od*0.7;}}
-      z.vx+=(vx*z.proportions.speed-z.vx)*Math.min(1,dt*3.2);
-      z.vz+=(vz*z.proportions.speed-z.vz)*Math.min(1,dt*3.2);
+      const speed=z.proportions.speed*(z.state==='chase'?1.25:1);
+      z.vx+=(vx*speed-z.vx)*Math.min(1,dt*4.5);
+      z.vz+=(vz*speed-z.vz)*Math.min(1,dt*4.5);
       const nextX=z.x+z.vx*dt,nextZ=z.z+z.vz*dt;
       if(!zombieBlocked(nextX,nextZ)){z.x=nextX;z.z=nextZ;}
       else{z.pathAt=0;z.vx*=0.25;z.vz*=0.25;}
       if(Math.hypot(z.vx,z.vz)>0.1)z.yaw=Math.atan2(-z.vx,-z.vz);
     }
     z.root.position.set(z.x,0,z.z);
+    // Hit reactions visibly recoil the body and throw the arms back.
     animateZombie(z,dt);
-    // Sword strikes damage each zombie once per swing, inside a short forward arc.
+    if(z.stun>0){
+      const recoil=Math.sin((0.48-z.stun)/0.48*Math.PI);
+      z.root.rotation.z=Math.sin(z.yaw)*0.32*recoil;
+      z.torso.rotation.x=-0.42*recoil;
+      for(const limb of z.limbs){limb.armUpper.rotation.z=(limb.side>0?1:-1)*0.75*recoil;}
+    }
     const attack=playerOperator.attack;
     if(attack&&!attack.hitSet)attack.hitSet=new Set();
-    if(attack&&attack.elapsed>attack.duration*0.18&&attack.elapsed<attack.duration*0.82&&!attack.hitSet.has(z)){
-      const range=attack.type==='thrust'?3.0:2.65;
+    if(attack&&attack.elapsed>attack.duration*0.12&&attack.elapsed<attack.duration*0.9&&!attack.hitSet.has(z)){
+      const range=attack.type==='thrust'?3.5:3.0;
       const angle=Math.atan2(-(z.x-playerPosition.x),-(z.z-playerPosition.z));
       const delta=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw));
-      if(distance<range&&Math.abs(delta)<(attack.type==='thrust'?0.38:0.9)){
-        attack.hitSet.add(z);z.health-=attack.type==='heavy'?3:1;z.stun=0.48;z.vx+=-Math.sin(yaw)*1.4;z.vz+=-Math.cos(yaw)*1.4;
-        if(z.health<=0){scene.remove(z.root);z.dead=true;zombieKills++;}
+      if(distance<range&&Math.abs(delta)<(attack.type==='thrust'?0.58:1.12)){
+        attack.hitSet.add(z);
+        z.health-=attack.type==='heavy'?3:1;
+        z.stun=0.52;z.hitFlash=0.16;
+        z.vx+=-Math.sin(yaw)*2.6;z.vz+=-Math.cos(yaw)*2.6;
+        z.state='chase';
+        z.lastKnownX=playerPosition.x;z.lastKnownZ=playerPosition.z;
       }
     }
   }
   zombieStatus.textContent=alive+' zombies · '+zombieKills+' killed';
-  if(playerHealth<=0)healthStatus.textContent='YOU ARE DOWN · refresh to restart';
 }
 spawnZombies();
 
@@ -1051,13 +1104,13 @@ function animate(now) {
   playerOperator.root.position.copy(playerPosition);
   animateStarterOperator(playerOperator,dt,velocityX,velocityZ,moving,sprinting);
   updateZombieBrains(dt,now);
-  const followDistance=5.8;
+  const followDistance=4.25;
   const desiredX=playerPosition.x+Math.sin(yaw)*followDistance;
   const desiredZ=playerPosition.z+Math.cos(yaw)*followDistance;
   camera.position.x+=(desiredX-camera.position.x)*Math.min(1,dt*9);
   camera.position.z+=(desiredZ-camera.position.z)*Math.min(1,dt*9);
-  camera.position.y+=(playerPosition.y+2.65-camera.position.y)*Math.min(1,dt*7);
-  camera.lookAt(playerPosition.x,playerPosition.y+1.15+Math.tan(pitch)*3.2,playerPosition.z);
+  camera.position.y+=(playerPosition.y+2.35-camera.position.y)*Math.min(1,dt*7);
+  camera.lookAt(playerPosition.x,playerPosition.y+1.22+Math.tan(pitch)*2.8,playerPosition.z);
   updateFallbackSlashes(dt);
   if(effekseerContext)effekseerContext.update(dt*60);
   updateGrassChunks();
