@@ -34,7 +34,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const WORLD_SIZE = 60;
 const HALF_WORLD = WORLD_SIZE / 2;
-const GRASS_SPACING = 0.08;
+const CHUNK_SIZE = 10;
+const NEAR_SPACING = 0.18;
+const MID_SPACING = 0.42;
+const NEAR_RADIUS = 10;
+const MID_RADIUS = 22;
 const GRASS_URL = './assets/glb/tree/blade.glb';
 
 const scene = new THREE.Scene();
@@ -65,18 +69,69 @@ ground.receiveShadow = false;
 scene.add(ground);
 
 const statusEl = document.getElementById('status');
-const random = (() => { let s = 0x4d595df4; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
+const chunkMeshes = new Map();
+let tuftGeometry = null;
+let grassMaterial = null;
+let grassReady = false;
+let lastChunkUpdate = 0;
+let grassModelFailed = false;
+
+function seededRandom(seed) {
+  let s = seed | 0;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ s >>> 15, 1 | s);
+    t ^= t + Math.imul(t ^ t >>> 7, 61 | t);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function makeGroundTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#536f35';
+  ctx.fillRect(0, 0, 512, 512);
+  const rand = seededRandom(92171);
+  for (let i = 0; i < 42000; i++) {
+    const x = rand() * 512, y = rand() * 512;
+    const light = rand() > 0.52;
+    ctx.fillStyle = light ? 'rgba(151,177,82,0.20)' : 'rgba(22,48,20,0.19)';
+    ctx.fillRect(x, y, 1 + rand() * 2, 1 + rand() * 2);
+  }
+  for (let i = 0; i < 9000; i++) {
+    const x = rand() * 512, y = rand() * 512;
+    const a = rand() * Math.PI * 2;
+    const len = 2 + rand() * 8;
+    ctx.strokeStyle = rand() > 0.5 ? 'rgba(178,198,105,0.30)' : 'rgba(25,55,21,0.28)';
+    ctx.lineWidth = 0.6 + rand() * 0.7;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+    ctx.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(6, 6);
+  texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  texture.needsUpdate = true;
+  return texture;
+}
+
+ground.material.map = makeGroundTexture();
+ground.material.color.set(0xffffff);
+ground.material.needsUpdate = true;
 
 function makeTuftGeometry(source) {
   const parts = [];
   const angles = [0, Math.PI * 2 / 3, Math.PI * 4 / 3];
   for (let i = 0; i < angles.length; i++) {
     const g = source.clone();
-    const scale = i === 0 ? 1 : 0.88 + i * 0.035;
     const obj = new THREE.Object3D();
     obj.rotation.y = angles[i] + (i ? 0.12 : 0);
-    obj.rotation.z = i === 0 ? 0 : (i === 1 ? -0.10 : 0.10);
-    obj.scale.setScalar(scale);
+    obj.rotation.z = i === 1 ? -0.10 : (i === 2 ? 0.10 : 0);
+    obj.scale.setScalar(i === 0 ? 1 : 0.88 + i * 0.035);
     obj.position.set(Math.cos(angles[i]) * 0.035, 0, Math.sin(angles[i]) * 0.035);
     obj.updateMatrix();
     g.applyMatrix4(obj.matrix);
@@ -84,7 +139,6 @@ function makeTuftGeometry(source) {
   }
   const merged = mergeGeometries(parts, false);
   for (const g of parts) g.dispose();
-  merged.computeBoundingBox();
   merged.computeBoundingSphere();
   return merged;
 }
@@ -92,41 +146,88 @@ function makeTuftGeometry(source) {
 function makeFallbackBlade() {
   const blade = new THREE.PlaneGeometry(0.17, 0.43, 1, 2);
   blade.translate(0, 0.215, 0);
-  const material = new THREE.MeshStandardMaterial({color:0x6d9b3d,roughness:1,side:THREE.DoubleSide});
-  return {geometry:blade,material};
+  return blade;
 }
 
-function scatterGrass(sourceGeometry, material) {
-  const tuft = makeTuftGeometry(sourceGeometry);
-  const columns = Math.floor(WORLD_SIZE / GRASS_SPACING);
+function chunkLevel(cx, cz) {
+  const minX = cx * CHUNK_SIZE - HALF_WORLD;
+  const minZ = cz * CHUNK_SIZE - HALF_WORLD;
+  const maxX = minX + CHUNK_SIZE;
+  const maxZ = minZ + CHUNK_SIZE;
+  const px = THREE.MathUtils.clamp(camera.position.x, minX, maxX);
+  const pz = THREE.MathUtils.clamp(camera.position.z, minZ, maxZ);
+  const distance = Math.hypot(camera.position.x - px, camera.position.z - pz);
+  if (distance <= NEAR_RADIUS) return 1;
+  if (distance <= MID_RADIUS) return 2;
+  return 0;
+}
+
+function buildChunk(cx, cz, level) {
+  const spacing = level === 1 ? NEAR_SPACING : MID_SPACING;
+  const columns = Math.ceil(CHUNK_SIZE / spacing);
   const count = columns * columns;
-  const grass = new THREE.InstancedMesh(tuft, material, count);
-  grass.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-  grass.frustumCulled = true;
+  const mesh = new THREE.InstancedMesh(tuftGeometry, grassMaterial, count);
+  mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+  mesh.frustumCulled = true;
+  mesh.position.set(cx * CHUNK_SIZE - HALF_WORLD + CHUNK_SIZE / 2, 0, cz * CHUNK_SIZE - HALF_WORLD + CHUNK_SIZE / 2);
+  const rand = seededRandom((cx + 1) * 73856093 ^ (cz + 1) * 19349663 ^ level * 83492791);
   const dummy = new THREE.Object3D();
   const tint = new THREE.Color();
   let index = 0;
-  const start = -HALF_WORLD + (WORLD_SIZE - (columns - 1) * GRASS_SPACING) / 2;
   for (let z = 0; z < columns; z++) {
     for (let x = 0; x < columns; x++) {
-      const px = start + x * GRASS_SPACING + (random() - 0.5) * 0.02;
-      const pz = start + z * GRASS_SPACING + (random() - 0.5) * 0.10;
+      const px = -CHUNK_SIZE / 2 + (x + 0.5) * (CHUNK_SIZE / columns) + (rand() - 0.5) * spacing * 0.55;
+      const pz = -CHUNK_SIZE / 2 + (z + 0.5) * (CHUNK_SIZE / columns) + (rand() - 0.5) * spacing * 0.55;
       dummy.position.set(px, 0, pz);
-      dummy.rotation.set(0, random() * Math.PI * 2, 0);
-      const scale = 0.9 + random() * 0.28;
+      dummy.rotation.set(0, rand() * Math.PI * 2, 0);
+      const scale = 0.88 + rand() * 0.24;
       dummy.scale.set(scale, scale, scale);
       dummy.updateMatrix();
-      grass.setMatrixAt(index, dummy.matrix);
-      const shade = 0.88 + random() * 0.24;
+      mesh.setMatrixAt(index, dummy.matrix);
+      const shade = 0.84 + rand() * 0.30;
       tint.setRGB(shade, shade, shade);
-      grass.setColorAt(index, tint);
+      mesh.setColorAt(index, tint);
       index++;
     }
   }
-  grass.instanceMatrix.needsUpdate = true;
-  if (grass.instanceColor) grass.instanceColor.needsUpdate = true;
-  scene.add(grass);
-  statusEl.textContent = count.toLocaleString() + ' grass tufts loaded';
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.userData.grassLevel = level;
+  scene.add(mesh);
+  chunkMeshes.set(cx + ',' + cz, mesh);
+}
+
+function updateGrassChunks(force = false) {
+  if (!grassReady) return;
+  const now = performance.now();
+  if (!force && now - lastChunkUpdate < 350) return;
+  lastChunkUpdate = now;
+  for (let cz = 0; cz < WORLD_SIZE / CHUNK_SIZE; cz++) {
+    for (let cx = 0; cx < WORLD_SIZE / CHUNK_SIZE; cx++) {
+      const key = cx + ',' + cz;
+      const level = chunkLevel(cx, cz);
+      const existing = chunkMeshes.get(key);
+      if (existing && existing.userData.grassLevel === level) continue;
+      if (existing) {
+        scene.remove(existing);
+        existing.dispose();
+        chunkMeshes.delete(key);
+      }
+      if (level !== 0) buildChunk(cx, cz, level);
+    }
+  }
+  let instances = 0;
+  for (const mesh of chunkMeshes.values()) instances += mesh.count;
+  statusEl.textContent = instances.toLocaleString() + ' nearby grass tufts · chunk LOD';
+}
+
+function startGrass(sourceGeometry, material) {
+  tuftGeometry = makeTuftGeometry(sourceGeometry);
+  grassMaterial = material;
+  grassMaterial.side = THREE.DoubleSide;
+  grassMaterial.roughness = 1;
+  grassReady = true;
+  updateGrassChunks(true);
   sourceGeometry.dispose();
 }
 
@@ -143,16 +244,17 @@ function loadGrass() {
         sourceMaterial = Array.isArray(node.material) ? node.material[0] : node.material;
       }
     });
-    if (!source) throw new Error('No mesh found in blade.glb');
+    if (!source) {
+      console.error('No mesh found in blade.glb');
+      startGrass(makeFallbackBlade(), new THREE.MeshStandardMaterial({color:0x6d9b3d}));
+      return;
+    }
     const material = sourceMaterial ? sourceMaterial.clone() : new THREE.MeshStandardMaterial({color:0x6d9b3d});
-    material.side = THREE.DoubleSide;
-    material.roughness = 1;
-    scatterGrass(source, material);
+    startGrass(source, material);
   }, undefined, error => {
     console.error('Grass model failed to load:', error);
-    const fallback = makeFallbackBlade();
-    scatterGrass(fallback.geometry, fallback.material);
-    statusEl.textContent = 'Using fallback grass · blade.glb unavailable';
+    grassModelFailed = true;
+    startGrass(makeFallbackBlade(), new THREE.MeshStandardMaterial({color:0x6d9b3d}));
   });
 }
 loadGrass();
@@ -247,6 +349,7 @@ function animate(now) {
     camera.position.x = THREE.MathUtils.clamp(camera.position.x, -HALF_WORLD + 0.5, HALF_WORLD - 0.5);
     camera.position.z = THREE.MathUtils.clamp(camera.position.z, -HALF_WORLD + 0.5, HALF_WORLD - 0.5);
   }
+  updateGrassChunks();
   camera.rotation.order = 'YXZ';
   camera.rotation.set(pitch, yaw, 0);
   renderer.render(scene, camera);
