@@ -275,7 +275,9 @@ buildRobe();buildHood();makeFocus();
     dash(){if(!seq&&dashTime<=0)dashTime=.42},
     stagger(){if(seq!==fall)play(hurt,-1)},
     fall(){if(seq!==fall)play(fall,-1)},
-    helmet(on){hoodOn=on;helm.visible=false;bare.visible=!on;buildHood();},\n    outfit(n){outfitIndex=(n+robeNames.length)%robeNames.length;buildRobe();buildHood()},\n    focus(n){focusIndex=(n+focusNames.length)%focusNames.length;makeFocus()},
+    helmet(on){hoodOn=on;helm.visible=false;bare.visible=!on;buildHood();},
+    outfit(n){outfitIndex=(n+robeNames.length)%robeNames.length;buildRobe();buildHood()},
+    focus(n){focusIndex=(n+focusNames.length)%focusNames.length;makeFocus()},
     update(dt){
       clock+=dt;const T=Object.assign({},base);let rate=12;
       if(dashTime>0){dashTime=Math.max(0,dashTime-dt);const q=1-dashTime/.42;root.position.z=1.15*Math.sin(Math.PI*q);const pulse=Math.sin(Math.PI*q);Object.assign(T,{torso:[.62,0,0],head:[-.18,0,0],shR:[-.45,0,-.55],elR:[-1.15,0,0],shL:[-.35,0,.55],elL:[-1.1,0,0],hipL:[-.9,0,0],hipR:[.75,0,0],knL:[1.15,0,0],knR:[.35,0,0],y:[-.08+pulse*.04,0,0],cape:[.9,0,0]});rate=24;if(dashTime===0)root.position.z=0;}
