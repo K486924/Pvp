@@ -521,31 +521,34 @@ uniform float uWaveScale;
 uniform float uSpeedScale;
 uniform vec4 uWaveA[7]; // dir.x, dir.z, amplitude, wavelength
 uniform vec3 uWaveB[7]; // steepness, speed, unused
+uniform vec2 uPoolOrigin;
 varying vec2 vPoolXZ;
 varying vec3 vWorldPos;
 varying vec3 vWaveNormal;
 varying vec2 vUv;
 void main(){
   vec3 p=position;
+  vec2 worldXZ=position.xz+uPoolOrigin;
+  // The plane is already rotated into the X/Z ground plane; local Y is height.
   vec3 dPdx=vec3(1.0,0.0,0.0);
   vec3 dPdz=vec3(0.0,0.0,1.0);
   for(int i=0;i<7;i++){
     vec2 dir=normalize(uWaveA[i].xy);
     float amp=uWaveA[i].z*uWaveScale*uWaveEnabled;
     float k=6.28318530718/max(.001,uWaveA[i].w);
-    float phase=k*dot(dir,position.xy)-uWaveB[i].y*uSpeedScale*uTime;
+    float phase=k*dot(dir,worldXZ)-uWaveB[i].y*uSpeedScale*uTime;
     float sn=sin(phase),cs=cos(phase);
     float q=uWaveB[i].x;
     p.x+=q*amp*dir.x*cs;
-    p.y+=q*amp*dir.y*cs;
-    p.z+=amp*sn;
+    p.z+=q*amp*dir.y*cs;
+    p.y+=amp*sn;
     float common=-q*amp*k*sn;
-    dPdx+=vec3(common*dir.x*dir.x,common*dir.x*dir.y,amp*k*dir.x*cs);
-    dPdz+=vec3(common*dir.x*dir.y,common*dir.y*dir.y,amp*k*dir.y*cs);
+    dPdx+=vec3(common*dir.x*dir.x,amp*k*dir.x*cs,common*dir.x*dir.y);
+    dPdz+=vec3(common*dir.x*dir.y,amp*k*dir.y*cs,common*dir.y*dir.y);
   }
   vec3 n=normalize(cross(dPdz,dPdx));
   vWaveNormal=n;
-  vPoolXZ=position.xy;
+  vPoolXZ=position.xz;
   vUv=uv;
   vec4 world=modelMatrix*vec4(p,1.0);
   vWorldPos=world.xyz;
@@ -591,10 +594,11 @@ void main(){
   vec2 refractUV=screenUV+n.xz*uDistortion;
   vec3 refracted=texture2D(uRefraction,clamp(refractUV,vec2(.002),vec2(.998))).rgb;
   // A shallow-to-deep absorption gradient; edge softness comes from a noisy shoreline mask.
-  float depth=clamp(.22+abs(vPoolXZ.x)*.025+abs(vPoolXZ.y)*.025,0.0,1.0);
+  float edgeDistance=min(6.0-abs(vPoolXZ.x),6.0-abs(vPoolXZ.y));
+  float depth=1.0-smoothstep(.0,4.8,edgeDistance);
   vec3 waterColor=mix(uShallow,uDeep,depth);
   float edgeNoise=noise2(vPoolXZ*2.8+uTime*.025);
-  float edge= smoothstep(.0,.18,min(6.0-abs(vPoolXZ.x),6.0-abs(vPoolXZ.y))+(edgeNoise-.5)*.12);
+  float edge=smoothstep(.0,.34,edgeDistance+(edgeNoise-.5)*.14);
   waterColor=mix(waterColor,vec3(.48,.88,.83),.10*(1.0-edge));
   vec3 color=mix(waterColor,refracted,.28);
   if(uStage2>.5){
@@ -648,8 +652,8 @@ function createPool(){
   poolRefraction=new THREE.WebGLRenderTarget(Math.max(1,Math.floor(innerWidth*quality[poolQuality].target)),Math.max(1,Math.floor(innerHeight*quality[poolQuality].target)),{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:true});
   poolWaveUniforms={
     uTime:{value:0},uWaveEnabled:{value:1},uWaveScale:{value:POOL_CONFIG.waveScale},uSpeedScale:{value:POOL_CONFIG.speedScale},
-    uWaveA:{value:wavesA},uWaveB:{value:wavesB},uStage2:{value:1},uFresnel:{value:POOL_CONFIG.fresnelScale},
-    uDistortion:{value:POOL_CONFIG.refractionStrength},uResolution:{value:new THREE.Vector2(innerWidth*quality[poolQuality].target,innerHeight*quality[poolQuality].target)},
+    uWaveA:{value:wavesA},uWaveB:{value:wavesB},uPoolOrigin:{value:new THREE.Vector2(POOL_CONFIG.center.x,POOL_CONFIG.center.z)},uStage2:{value:1},uFresnel:{value:POOL_CONFIG.fresnelScale},
+    uDistortion:{value:POOL_CONFIG.refractionStrength},uResolution:{value:new THREE.Vector2()},
     uRefraction:{value:poolRefraction.texture},uShallow:{value:new THREE.Color(POOL_CONFIG.shallowColor)},uDeep:{value:new THREE.Color(POOL_CONFIG.deepColor)}
   };
   const material=new THREE.ShaderMaterial({uniforms:poolWaveUniforms,vertexShader:poolBaseVertex,fragmentShader:poolFragment,transparent:true,depthWrite:false,side:THREE.DoubleSide});
@@ -665,7 +669,7 @@ function applyPoolQuality(){
   poolWater.geometry=new THREE.PlaneGeometry(11.85,11.85,q.segments,q.segments);
   poolWater.geometry.rotateX(-Math.PI/2);old.dispose();
   poolRefraction.setSize(Math.max(1,Math.floor(innerWidth*q.target)),Math.max(1,Math.floor(innerHeight*q.target)));
-  poolWaveUniforms.uResolution.value.set(Math.max(1,innerWidth*q.target),Math.max(1,innerHeight*q.target));
+  renderer.getDrawingBufferSize(poolWaveUniforms.uResolution.value);
 }
 function renderPoolScene(){
   if(!poolWater){renderer.render(scene,camera);return;}
