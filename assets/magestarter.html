@@ -13,8 +13,9 @@ button.on{background:#e3b23c}
 </style></head><body>
 <div id="hint">Drag to orbit · Pinch / scroll to zoom · Choose a robe and focus</div>
 <div id="ui">
-<button id="g">Girl</button><button id="r">Hair: spiky</button><button id="h" class="on">Helmet</button><button id="a">Attack</button><button data-hold="block">Block</button>
-<button data-hold="sprint">Sprint</button><button data-hold="back">Back</button><button id="d">Dash</button><button id="s">Stagger</button><button id="f">Fall</button>
+<button id="g">Female</button><button id="outfit">Robe: Acolyte</button><button id="focus">Focus: Ashwood</button>
+<button id="hood" class="on">Hood</button><button id="a">Cast spell</button><button data-hold="block">Ward</button>
+<button data-hold="sprint">Run</button><button data-hold="back">Backstep</button><button id="s">Stagger</button><button id="f">Fall</button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -331,13 +332,14 @@ const ring=new THREE.Mesh(new THREE.RingGeometry(.8,1,24),new THREE.MeshBasicMat
 ring.rotation.x=-Math.PI/2;ring.position.set(0,.02,1.2);scene.add(ring);
 spawn();
 const $=id=>document.getElementById(id);
-let hs=0;
-const names=()=>female?['long','ponytail','bob','twin braids','bun']:['spiky','side sweep','top knot','layered','cropped'];
-const label=()=>$('r').textContent='Hair: '+names()[hs];
-$('r').onclick=()=>{hs=(hs+1)%3;knight.hair(hs);label();if(helmet)$('h').click()};
-$('g').onclick=()=>{female=!female;$('g').classList.toggle('on',female);hs=0;spawn();label()};
-$('h').onclick=()=>{helmet=!helmet;$('h').classList.toggle('on',helmet);knight.helmet(helmet)};
-$('a').onclick=()=>knight.attack();$('d').onclick=()=>knight.dash();$('s').onclick=()=>knight.stagger();$('f').onclick=()=>knight.fall();
+let outfit=0,focus=0;
+const outfitNames=['Acolyte','Forest Sage','Astral Scholar','Ember Adept','Storm Warden','Pilgrim','Blood Oracle','Moss Witch'];
+const focusLabels=['Ashwood','Moonstaff','Sunspire','Thornbranch','Crystal Rod','Bone Scepter','Runed Oak','Frost Wand','Ember Wand','Storm Fork','Oracle Crook','Star Relic'];
+$('outfit').onclick=()=>{outfit=(outfit+1)%8;knight.outfit(outfit);$('outfit').textContent='Robe: '+outfitNames[outfit]};
+$('focus').onclick=()=>{focus=(focus+1)%12;knight.focus(focus);$('focus').textContent='Focus: '+focusLabels[focus]};
+$('g').onclick=()=>{female=!female;$('g').textContent=female?'Male':'Female';spawn();knight.outfit(outfit);knight.focus(focus);};
+$('hood').onclick=()=>{helmet=!helmet;$('hood').classList.toggle('on',helmet);knight.helmet(helmet)};
+$('a').onclick=()=>knight.attack();$('s').onclick=()=>knight.stagger();$('f').onclick=()=>knight.fall();
 let held=null;
 document.querySelectorAll('[data-hold]').forEach(b=>{
   b.onpointerdown=()=>{held=b.dataset.hold;b.classList.add('on')};
