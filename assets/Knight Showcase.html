@@ -74,27 +74,64 @@ function createKnight(opt){
   const crown=()=>mesh(bare,new THREE.SphereGeometry(.184,12,5,0,PI*2,0,PI*.42),hm,0,.27,0);
   const tuft=(p,r,h,t,rad,y,tilt)=>{const s=mesh(p,new THREE.ConeGeometry(r,h,4),hm,Math.sin(t)*rad,y,Math.cos(t)*rad);s.rotation.order='YXZ';s.rotation.set(PI,t,tilt||0);s.scale.z=.4};
   function style(n){
-    bare.clear();locks.clear();crown();
+    bare.clear();locks.clear();
+    // A fuller rear/top hair cap closes the gaps that exposed the male scalp.
+    const cap=mesh(bare,new THREE.SphereGeometry(.185,12,8),hm,0,.27,-.055);
+    cap.scale.set(1.02,.78,.88);
     if(!F){
-      arc(bare,.179,.165,.14,.25);
-      if(n===0)for(let i=-2;i<=2;i++)mesh(bare,new THREE.ConeGeometry(.055,.17,4),hair,i*.065,.38,.12).rotation.set(2.5,0,i*.2);
-      if(n===1)for(let i=-3;i<=3;i++)tuft(bare,.03,.06,i*.23,.17,.3,.5); // side sweep
-      if(n===2){ball(bare,.085,hm,0,.41,-.14);cyl(bare,.05,.05,.03,gold,0,.38,-.12).rotation.x=-.7} // top knot
+      // Side and back panels make every male cut wrap around the skull.
+      arc(bare,.184,.17,.19,.235);
+      [-1,1].forEach(s=>{
+        const side=mesh(bare,new THREE.SphereGeometry(.075,8,6),hm,s*.145,.205,-.025);
+        side.scale.set(.62,1.5,1.05);
+      });
+      if(n===0){ // textured spiky
+        for(let i=-3;i<=3;i++)tuft(bare,.032,.12,i*.19,.17,.34,.48+i*.04);
+        for(let i=-2;i<=2;i++)tuft(bare,.025,.075,i*.25,.16,.27,-.35);
+      }else if(n===1){ // swept side part
+        for(let i=-4;i<=4;i++)tuft(bare,.035,.105,i*.16,.16,.32,.48);
+        for(let i=0;i<5;i++){const q=mesh(bare,new THREE.ConeGeometry(.04,.16,5),hm,.09+i*.018,.35,.105-i*.045);q.rotation.z=-.45;q.rotation.x=2.5;}
+      }else if(n===2){ // short top knot
+        for(let i=-3;i<=3;i++)tuft(bare,.027,.085,i*.2,.15,.31,.15);
+        ball(locks,.075,hm,0,.43,-.14);
+        cyl(locks,.05,.05,.035,gold,0,.405,-.14).rotation.x=-.7;
+      }else if(n===3){ // medium layered swept-back hair
+        for(let i=-4;i<=4;i++)tuft(bare,.03,.1,i*.17,.17,.32,-.35);
+        [-1,1].forEach(s=>{const l=cyl(locks,.045,.018,.28,hm,s*.15,.08,-.055,7);l.rotation.z=s*.12;l.rotation.x=.12;});
+      }else{ // short cropped cut with a clean fringe
+        for(let i=-4;i<=4;i++)tuft(bare,.026,.065,i*.15,.15,.305,.25);
+        for(let i=-3;i<=3;i++)mesh(bare,new THREE.BoxGeometry(.055,.045,.045),hm,i*.045,.245,.13).rotation.z=-i*.025;
+      }
       return;
     }
-    for(let i=-5;i<=5;i++)tuft(bare,.026,i%2?.07:.09,i*.21,.174,.292,i*.04); // bangs
-    arc(locks,.179,.19,.2,.22);
-    if(n===2){arc(locks,.19,.205,.12,.07);arc(locks,.205,.15,.07,-.025);return} // bob
-    [-1,1].forEach(s=>{ // two strands in front of the ears
-      cyl(locks,.032,.014,.36,hair,s*.158,.14,.05).scale.z=.6;
+    // Female fringe and a continuous back layer, shared by all five styles.
+    for(let i=-5;i<=5;i++)tuft(bare,.027,i%2?.075:.095,i*.2,.174,.302,i*.035);
+    arc(bare,.184,.18,.2,.22);
+    [-1,1].forEach(s=>{
+      const side=cyl(locks,.035,.018,.38,hm,s*.158,.105,.005,7);
+      side.scale.z=.72;side.rotation.z=s*.06;
     });
-    if(n===0){ // long fall over the cape
-      const f=cyl(locks,.18,.14,.72,hair,0,-.15,-.235,8);f.scale.z=.3;f.rotation.x=.2;
-      for(let i=-2;i<=2;i++)mesh(locks,new THREE.ConeGeometry(.04,.14,4),hair,i*.055,-.55,-.31).rotation.x=PI+.2;
-    }else{ // ponytail
-      ball(locks,.075,gold,0,.26,-.2).scale.set(.8,.6,.8);
-      ball(locks,.1,hair,0,.23,-.26);
-      cyl(locks,.095,.02,.55,hair,0,-.04,-.29).rotation.x=.15;
+    if(n===0){ // long flowing hair
+      const f=cyl(locks,.19,.15,.76,hm,0,-.17,-.205,9);f.scale.z=.42;f.rotation.x=.16;
+      for(let i=-3;i<=3;i++)mesh(locks,new THREE.ConeGeometry(.035,.16,5),hm,i*.052,-.55,-.29).rotation.x=PI+.15;
+    }else if(n===1){ // high ponytail
+      ball(locks,.075,gold,0,.27,-.19).scale.set(.8,.6,.8);
+      ball(locks,.105,hm,0,.24,-.27);
+      const tail=cyl(locks,.095,.025,.58,hm,0,-.055,-.31,8);tail.rotation.x=.12;
+    }else if(n===2){ // shoulder-length bob
+      arc(locks,.19,.205,.16,.12);
+      for(let s of [-1,1]){const l=cyl(locks,.05,.025,.42,hm,s*.16,-.12,-.015,7);l.rotation.z=s*.12;}
+    }else if(n===3){ // braided twin tails
+      [-1,1].forEach(s=>{
+        ball(locks,.07,hm,s*.16,.22,-.19);
+        for(let j=0;j<4;j++){const b=ball(locks,.043,hm,s*(.17+j*.018),.12-j*.105,-.22-j*.025);b.scale.set(.85,1.2,.85);}
+        cyl(locks,.022,.018,.045,gold,s*.17,-.31,-.29,6);
+      });
+    }else{ // elegant bun with loose side locks
+      ball(locks,.105,hm,0,.29,-.22).scale.set(1,.9,.85);
+      ball(locks,.09,hm,0,.43,-.22);
+      cyl(locks,.018,.018,.09,gold,0,.43,-.13,8);
+      [-1,1].forEach(s=>{const l=cyl(locks,.035,.012,.28,hm,s*.17,.02,.08,7);l.rotation.z=s*.12;});
     }
   }
   style(0);
@@ -209,7 +246,7 @@ ring.rotation.x=-Math.PI/2;ring.position.set(0,.02,1.2);scene.add(ring);
 spawn();
 const $=id=>document.getElementById(id);
 let hs=0;
-const names=()=>female?['long','ponytail','bob']:['spiky','side sweep','top knot'];
+const names=()=>female?['long','ponytail','bob','twin braids','bun']:['spiky','side sweep','top knot','layered','cropped'];
 const label=()=>$('r').textContent='Hair: '+names()[hs];
 $('r').onclick=()=>{hs=(hs+1)%3;knight.hair(hs);label();if(helmet)$('h').click()};
 $('g').onclick=()=>{female=!female;$('g').classList.toggle('on',female);hs=0;spawn();label()};
