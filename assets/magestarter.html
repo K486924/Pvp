@@ -179,6 +179,9 @@ if(torso.children[0])torso.children[0].visible=false;
 if(torso.children[1])torso.children[1].visible=false;
 if(hips.children[0])hips.children[0].visible=false;
 if(hips.children[1])hips.children[1].visible=false;
+if(cape)cape.visible=false;
+if(shR.children[0])shR.children[0].visible=false;
+if(shL.children[0])shL.children[0].visible=false;
 wr.children.forEach(o=>o.visible=false);sd.visible=false;
 const robeMats=[[0x29283a,0x51445f,0xb8a477],[0x203b32,0x3f6652,0xb9a06c],[0x302343,0x655080,0xc4b0dd],[0x382820,0x815c3c,0xd2b47c],[0x202d3c,0x4d687b,0xa9c1cc],[0x3c3935,0x837967,0xd2c4a3],[0x3b202b,0x783e50,0xc58d72],[0x263329,0x586e4d,0xb6a66e]];
 const robeNames=['Acolyte','Forest Sage','Astral Scholar','Ember Adept','Storm Warden','Pilgrim','Blood Oracle','Moss Witch'];
@@ -193,8 +196,9 @@ function buildRobe(){
  const shell=robeMesh(new THREE.CylinderGeometry(.29,long?.43:.34,h,10,1,true),main,root,0,(top+bottom)/2,0);shell.scale.z=.78;
  for(const s of [-1,1]){
   const edge=robeMesh(new THREE.BoxGeometry(.025,h*.94,.018),trim,root,s*.115,(top+bottom)/2,.235);edge.rotation.z=s*.025;
-  const sleeve=robeMesh(new THREE.CylinderGeometry(.105,.125,.59,8,1,true),main,shR,0,-.12,0);sleeve.rotation.z=-.12;
-  const cuff=robeMesh(new THREE.TorusGeometry(.105,.012,5,10),accent,shR,0,-.405,0);cuff.rotation.x=Math.PI/2;
+  const arm=s<0?shR:shL;
+  const sleeve=robeMesh(new THREE.CylinderGeometry(.105,.125,.59,8,1,true),main,arm,0,-.12,0);sleeve.rotation.z=-s*.12;
+  const cuff=robeMesh(new THREE.TorusGeometry(.105,.012,5,10),accent,arm,0,-.405,0);cuff.rotation.x=Math.PI/2;
  }
  const yoke=robeMesh(new THREE.CylinderGeometry(.285,.31,.19,10,1,true),trim,root,0,1.51,0);yoke.scale.z=.8;
  robeMesh(new THREE.IcosahedronGeometry(.045,0),accent,root,0,1.48,.245);
