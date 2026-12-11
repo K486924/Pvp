@@ -1010,6 +1010,7 @@ const spiderEnemy = (() => {
     scene.add(upper,lower,knee,foot);
     legs.push({side,hipZ:hipZ[i],footZ:footZ[i],upper,lower,knee,foot,plant:null,from:null,to:null,step:1});
   }
+  const v=(x,y,z)=>new THREE.Vector3(x,y,z), up=v(0,1,0);
   const bloodGeo=new THREE.SphereGeometry(1,6,5), stainGeo=new THREE.CircleGeometry(1,12);
   const blood=[],stains=[];
   for(let i=0;i<36;i++){
@@ -1019,7 +1020,6 @@ const spiderEnemy = (() => {
   for(let i=0;i<16;i++){
     const m=new THREE.Mesh(stainGeo,darkStainMat);m.rotation.x=-Math.PI/2;m.visible=false;scene.add(m);stains.push(m);
   }
-  const v=(x,y,z)=>new THREE.Vector3(x,y,z), up=v(0,1,0);
   const smooth=t=>t*t*(3-2*t);
   function bone(mesh,a,b,r){const d=b.clone().sub(a),len=Math.max(.001,d.length());mesh.position.copy(a).addScaledVector(d,.5);mesh.scale.set(r,len,r);mesh.quaternion.setFromUnitVectors(up,d.multiplyScalar(1/len));}
   function spawnBlood(position,count=5){
