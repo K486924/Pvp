@@ -155,14 +155,16 @@ function createKnight(opt){
   let seq=null,i=0,t=0,hit=-1,queued=false,clock=0,dashTime=0;
   const play=(s,h)=>{seq=s;i=0;t=0;hit=h;queued=false};
   const api={group:root,move:null,hair:style,
-    attack(){if(!seq)play(combo[0],0);else if(hit>=0)queued=true},\n    dash(){if(!seq&&dashTime<=0)dashTime=.42},
+    attack(){if(!seq)play(combo[0],0);else if(hit>=0)queued=true},
+    dash(){if(!seq&&dashTime<=0)dashTime=.42},
     stagger(){if(seq!==fall)play(hurt,-1)},
     fall(){if(seq!==fall)play(fall,-1)},
     helmet(on){helm.visible=on;bare.visible=!on},
     update(dt){
-      clock+=dt;const T=Object.assign({},base);let rate=12;\n      if(dashTime>0){dashTime=Math.max(0,dashTime-dt);const q=1-dashTime/.42;root.position.z=1.15*Math.sin(Math.PI*q);const pulse=Math.sin(Math.PI*q);Object.assign(T,{torso:[.62,0,0],head:[-.18,0,0],shR:[-.45,0,-.55],elR:[-1.15,0,0],shL:[-.35,0,.55],elL:[-1.1,0,0],hipL:[-.9,0,0],hipR:[.75,0,0],knL:[1.15,0,0],knR:[.35,0,0],y:[-.08+pulse*.04,0,0],cape:[.9,0,0]});rate=24;if(dashTime===0)root.position.z=0;}
+      clock+=dt;const T=Object.assign({},base);let rate=12;
+      if(dashTime>0){dashTime=Math.max(0,dashTime-dt);const q=1-dashTime/.42;root.position.z=1.15*Math.sin(Math.PI*q);const pulse=Math.sin(Math.PI*q);Object.assign(T,{torso:[.62,0,0],head:[-.18,0,0],shR:[-.45,0,-.55],elR:[-1.15,0,0],shL:[-.35,0,.55],elL:[-1.1,0,0],hipL:[-.9,0,0],hipR:[.75,0,0],knL:[1.15,0,0],knR:[.35,0,0],y:[-.08+pulse*.04,0,0],cape:[.9,0,0]});rate=24;if(dashTime===0)root.position.z=0;}
       const m=api.move;
-      if(seq){
+      if(dashTime>0){}else if(seq){
         Object.assign(T,seq[i][2]);rate=seq[i][1];t+=dt;
         if(t>=seq[i][0]){t=0;i++;
           if(i>=seq.length){ if(queued&&hit<3)play(combo[hit+1],hit+1); else seq=null }
