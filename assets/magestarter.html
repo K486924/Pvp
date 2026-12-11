@@ -174,7 +174,7 @@ function createKnight(opt){
 
 
 // ===== MAGE WARDROBE + FOCUS COLLECTION =====
-wr.visible=false; sd.visible=false;
+wr.children.forEach(o=>o.visible=false); wr.visible=true; sd.visible=false;
 const wardrobe=new THREE.Group();root.add(wardrobe);
 const robeMats=[
   [0x292b3d,0x6e5260,0xb49a70],[0x183c38,0x315f54,0xc0a56d],
