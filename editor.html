@@ -23,7 +23,7 @@ scene.add(new THREE.HemisphereLight(0xdcebd8,0x536047,1.35));const sun=new THREE
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshStandardMaterial({color:0x627c4c,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;ground.name='Ground';ground.userData.editorGround=true;scene.add(ground);
 const grid=new THREE.GridHelper(120,120,0x87967b,0x586b55);grid.position.y=.015;scene.add(grid);
 const cameraTarget=new THREE.Vector3(0,0,0);let yaw=.68,pitch=.48,dist=28;function updateCamera(){camera.position.set(cameraTarget.x+Math.sin(yaw)*Math.cos(pitch)*dist,cameraTarget.y+Math.sin(pitch)*dist,cameraTarget.z+Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(cameraTarget)}
-const controls=new TransformControls(camera,renderer.domElement);controls.setSize(1);controls.setSpace('world');controls.addEventListener('dragging-changed',e=>{orbitEnabled=!e.value});scene.add(controls);
+const controls=new TransformControls(camera,renderer.domElement);controls.setSize(1);controls.setSpace('world');controls.addEventListener('dragging-changed',e=>{orbitEnabled=!e.value});scene.add(controls.getHelper());
 let orbitEnabled=true,tool='select',selected=[],objects=[],grass=[],groups=[],vegetationHidden=false,brushRadius=5,brushStrength=.6,activeMaterial='stone',paintColor='#879080',pointer=null,history=[],future=[],activePointers=new Set(),dragStart=null,wallStart=null;
 const mats={stone:0x85877f,wood:0x795536,grass:0x66834b,dirt:0x72583e,sand:0xc1a36d,metal:0x7b8790,brick:0x985c48};
 const raycaster=new THREE.Raycaster(),ndc=new THREE.Vector2();const snap=v=>Math.round(v*2)/2;
