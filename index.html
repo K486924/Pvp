@@ -660,7 +660,7 @@ const spiderEnemy = (() => {
   const hipZ=[.82,.28,-.32,-.88], footZ=[2.35,.85,-.8,-2.25];
   for(let i=0;i<4;i++)for(const side of [-1,1]){
     const upper=new THREE.Mesh(boneGeo,armor),lower=new THREE.Mesh(boneGeo,shell),knee=new THREE.Mesh(jointGeo,armor),foot=new THREE.Mesh(jointGeo,shell);
-    root.add(upper,lower,knee,foot);
+    scene.add(upper,lower,knee,foot);
     legs.push({side,hipZ:hipZ[i],footZ:footZ[i],upper,lower,knee,foot,plant:null,from:null,to:null,step:1});
   }
   const bloodGeo=new THREE.SphereGeometry(1,6,5), stainGeo=new THREE.CircleGeometry(1,12);
@@ -744,6 +744,12 @@ const spiderEnemy = (() => {
       playerDamage(12);
     }
     if(state==='WANDER'&&distance<19){state='CHASE';stateTime=0;}
+    for(const p of blood){
+      if(p.life<=0)continue;
+      p.life-=dt;p.velocity.y-=5.8*dt;p.mesh.position.addScaledVector(p.velocity,dt);
+      p.mesh.scale.multiplyScalar(Math.max(.9,1-dt*1.8));
+      if(p.life<=0)p.mesh.visible=false;
+    }
   }
   function damage(amount,origin){
     if(dead)return;
