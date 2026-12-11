@@ -200,8 +200,8 @@ function createKnight(opt){
   ];
   const hurt=[[.18,22,{torso:[-.5,.25,0],head:[-.4,0,0],shR:[.3,0,-.9],shL:[.2,0,.9],hipR:[.5,0,0],knR:[.5,0,0]}],[.55,7,{torso:[.4,-.15,.1],head:[.3,0,.2],knL:[.6,0,0],knR:[.6,0,0],hipL:[-.4,0,0],y:[-.15,0,0]}]];
   const fall=[[.2,15,{torso:[-.4,0,0],head:[-.3,0,0],knL:[.6,0,0],knR:[.6,0,0]}],[1.5,8,{root:[-1.52,0,0],y:[.22,0,0],shR:[-.3,0,-1.2],shL:[-.3,0,1.2],hipL:[-.2,0,.15],head:[.2,0,0]}],[.6,6,{root:[-.5,0,0],y:[-.35,0,0],hipL:[-1.5,0,0],knL:[1.9,0,0],hipR:[-.4,0,0],knR:[1.6,0,0],torso:[.7,0,0]}]];
-  let seq=null,i=0,t=0,hit=-1,queued=false,clock=0,dashTime=0;
-  const play=(s,h)=>{seq=s;i=0;t=0;hit=h;queued=false};
+  let seq=null,i=0,t=0,hit=-1,queued=false,clock=0,dashTime=0,attackStartZ=0;
+  const play=(s,h)=>{seq=s;i=0;t=0;hit=h;queued=false;attackStartZ=root.position.z};
   const api={group:root,move:null,hair:style,
     attack(){if(!seq)play(combo[0],0);else if(hit>=0)queued=true},
     dash(){if(!seq&&dashTime<=0)dashTime=.42},
@@ -226,6 +226,14 @@ function createKnight(opt){
         else Object.assign(T,{shL:[-.6,-.3,0],elL:[-.8,0,0],sd:[1.3,.2,0]});
         rate=20;
       }else{T.y=[Math.sin(clock*2)*.012,0,0];T.torso=[Math.sin(clock*2)*.02,0,0]}
+      // Each attack carries the knight forward through the swing, not just in place.
+      if(seq){
+        const total=seq.reduce((sum,phase)=>sum+phase[0],0);
+        const elapsed=seq.slice(0,i).reduce((sum,phase)=>sum+phase[0],0)+t;
+        const p=Math.max(0,Math.min(1,elapsed/total));
+        const eased=p*p*(3-2*p);
+        root.position.z=attackStartZ+0.72*eased;
+      }
       const k=1-Math.exp(-rate*dt);
       for(const n in base){for(let a=0;a<3;a++)P[n][a]+=(T[n][a]-P[n][a])*k;
         if(J[n])J[n].rotation.set(...P[n])}
