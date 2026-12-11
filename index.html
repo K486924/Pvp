@@ -68,14 +68,14 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #horse-jump{right:16px;bottom:calc(22px + env(safe-area-inset-bottom,0px));min-width:84px;height:66px;border-color:#d7e8b8;background:linear-gradient(145deg,#d5e6a8,#718d52)}
 #horse-dismount:active,#horse-jump:active{transform:scale(.95);filter:brightness(1.12)}
 #horse-jump:disabled{opacity:.55}
-</style>
+</style><style>#workshop-modal{display:none;position:fixed;inset:0;z-index:60;background:#070c0bea;padding:12px}#workshop-modal.open{display:block}#workshop-frame{width:100%;height:100%;border:1px solid #9caf8a66;border-radius:14px;background:#171c25}#workshop-close{position:absolute;right:22px;top:22px;z-index:2;border:1px solid #a8bc9b;border-radius:9px;background:#18251d;color:#e8eadf;padding:10px 14px;font-weight:800}</style>
 <style>
 #workshop-modal{display:none;position:fixed;inset:0;z-index:60;background:#070c0bea;padding:12px;}
 #workshop-modal.open{display:block}
 #workshop-frame{width:100%;height:100%;border:1px solid #9caf8a66;border-radius:14px;background:#171c25}
 #workshop-close{position:absolute;right:22px;top:22px;z-index:2;border:1px solid #a8bc9b;border-radius:9px;background:#18251d;color:#e8eadf;padding:10px 14px;font-weight:800}
 </style>
-<div id="workshop-modal"><button id="workshop-close" type="button">BACK TO GAME</button><iframe id="workshop-frame" title="Character Workshop"></iframe></div>
+
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -105,7 +105,7 @@ open.addEventListener('click',()=>{if(!frame.srcdoc)frame.srcdoc=workshopSource;
 close.addEventListener('click',()=>modal.classList.remove('open'));
 })();
 </script>
-<div id="hud"><strong>PvP · GRASS FIELD</strong><div>WORLD 16,000 × 16,000 METRES</div><div id="status">Preparing grass…</div><div id="tree-status">Preparing forests…</div><div id="time-status">DAY · 12:00</div>
+<div id="workshop-modal"><button id="workshop-close" type="button">BACK TO GAME</button><iframe id="workshop-frame" title="Character Workshop"></iframe></div><div id="hud"><strong>PvP · GRASS FIELD</strong><div>WORLD 16,000 × 16,000 METRES</div><div id="status">Preparing grass…</div><div id="tree-status">Preparing forests…</div><div id="time-status">DAY · 12:00</div>
 </div>
 <div id="help">Move · Drag to turn · Shift sprint · 1 / 2 / 3 attack</div>
 <div id="joystick"><div id="stick"></div></div>
