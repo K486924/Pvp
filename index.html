@@ -99,7 +99,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <div class="pool-row"><label for="pool-speed">Wave speed</label><input id="pool-speed" type="range" min="0" max="2.5" step=".05" value="1"></div>
     <div class="pool-row"><label for="pool-fresnel">Reflection</label><input id="pool-fresnel" type="range" min="0" max="1.5" step=".05" value="1"></div>
     <div class="pool-row"><label for="pool-distortion">Refraction</label><input id="pool-distortion" type="range" min="0" max=".08" step=".002" value=".025"></div>
-    <div class="pool-note">Pool is outside the east edge of the right-hand forest. Stage 3 adds animated caustic shimmer and foam at the waterline and wave crests.</div>
+    <div class="pool-row"><label for="pool-caustic-scale">Caustic scale</label><input id="pool-caustic-scale" type="range" min=".5" max="5" step=".1" value="2.4"></div>
+    <div class="pool-row"><label for="pool-caustic-strength">Caustic strength</label><input id="pool-caustic-strength" type="range" min="0" max="2" step=".05" value="1"></div>
+    <div class="pool-row"><label for="pool-foam-amount">Foam amount</label><input id="pool-foam-amount" type="range" min="0" max="2" step=".05" value="1"></div>
+    <div class="pool-row"><label for="pool-foam-softness">Foam edge softness</label><input id="pool-foam-softness" type="range" min=".04" max=".8" step=".02" value=".28"></div>
+    <div class="pool-note">Low quality disables caustics. Caustics are drawn only on the submerged pool floor; foam follows the shoreline and steep wave faces.</div>
   </div>
 </div>
 <script>
@@ -501,7 +505,8 @@ loadForests();
    A dense local grid is displaced in the vertex shader. Analytic derivatives
    provide the wave normal; two scrolling procedural noise layers add fine detail. */
 let poolWater=null,poolRefraction=null,poolQuality='medium',poolStage1=true,poolStage2=true,poolStage3=true;
-let poolWaveUniforms=null;
+let poolWaveUniforms=null,poolCaustics=null,poolCausticUniforms=null;
+const POOL_STAGE3_CONFIG={causticScale:2.4,causticStrength:1,foamAmount:1,foamSoftness:.28};
 let poolRefractionScale=.55;
 const poolClock=new THREE.Clock();
 function waveHeightAt(x,z,t){
@@ -559,6 +564,8 @@ const poolFragment = `
 uniform float uTime;
 uniform float uStage2;
 uniform float uStage3;
+uniform float uFoamAmount;
+uniform float uFoamSoftness;
 uniform float uFresnel;
 uniform float uDistortion;
 uniform vec2 uResolution;
@@ -574,12 +581,6 @@ float noise2(vec2 p){
   vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
   return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),
              mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);
-}
-float causticPattern(vec2 p,float t){
-  p+=vec2(sin(p.y*1.7+t*1.15),cos(p.x*1.55-t*.92))*.24;
-  float lattice=abs(sin(p.x*3.05+sin(p.y*1.9+t*.8))*
-                    sin(p.y*3.25+cos(p.x*1.65-t*.72)));
-  return 1.0-smoothstep(.035,.24,lattice);
 }
 vec3 proceduralSky(vec3 d){
   float h=clamp(d.y*.5+.5,0.0,1.0);
@@ -621,23 +622,24 @@ void main(){
   }else{
     color=waterColor*.78+vec3(.04,.19,.21);
   }
-  if(uStage3>.5){
-    // Caustic-like light cells drift independently beneath the surface.
-    float caustic=causticPattern(vPoolXZ*2.05,uTime);
-    float causticFade=smoothstep(.08,.82,depth);
-    color+=vec3(.24,.78,.70)*caustic*causticFade*.19;
-
-    // Foam gathers along the pool edge and on sharply tilted wave faces.
-    float shoreFoam=(1.0-smoothstep(.10,.62,edgeDistance));
+  float foam=0.0;
+  if(uStage3>.5 && uFoamAmount>0.001){
+    // Thin shoreline lace breaks into moving patches instead of a solid white rim.
+    float foamNoise=noise2(vPoolXZ*7.0+vec2(uTime*.13,-uTime*.095));
+    float shoreBand=1.0-smoothstep(.025,max(.06,uFoamSoftness),edgeDistance);
+    float shorePatch=smoothstep(.30,.78,foamNoise);
+    float shoreFoam=shoreBand*shorePatch;
+    // Restrict crest foam to the steepest wave faces and break it into islands.
     float waveSlope=length(vWaveNormal.xz);
-    float crestFoam=smoothstep(.20,.48,waveSlope);
-    float foamNoise=noise2(vPoolXZ*5.2+vec2(uTime*.11,-uTime*.08));
-    float shorelineMask=shoreFoam*smoothstep(.28,.72,foamNoise);
-    float crestMask=crestFoam*smoothstep(.38,.78,foamNoise);
-    float foam=clamp(shorelineMask*.78+crestMask*.32,0.0,.92);
-    color=mix(color,vec3(.78,.96,.91),foam*.76);
+    float crestFoam=smoothstep(.34,.62,waveSlope);
+    float crestNoise=noise2(vPoolXZ*4.4+vec2(-uTime*.09,uTime*.12));
+    float crestPatch=smoothstep(.48,.82,crestNoise);
+    float foamMask=clamp(shoreFoam*.72+crestFoam*crestPatch*.42,0.0,1.0);
+    float softFoam=foamMask*smoothstep(.12,.72,foamNoise);
+    foam=clamp(softFoam*uFoamAmount,0.0,.78);
+    color=mix(color,vec3(.78,.96,.91),foam*.68);
   }
-  float waterAlpha=mix(.14,.91,edge);
+  float waterAlpha=mix(.14,.91,edge)+foam*.055;
   gl_FragColor=vec4(color,waterAlpha);
 }`;
 function createPool(){
@@ -660,6 +662,43 @@ function createPool(){
   floorGeometry.computeVertexNormals();
   const poolFloor=new THREE.Mesh(floorGeometry,stone);
   poolFloor.position.y=0;group.add(poolFloor);
+  // A depth-matched overlay projects caustic light onto the submerged floor only.
+  const causticGeometry=floorGeometry.clone();
+  const causticPositions=causticGeometry.attributes.position;
+  for(let i=0;i<causticPositions.count;i++)causticPositions.setY(i,causticPositions.getY(i)+.014);
+  causticPositions.needsUpdate=true;
+  poolCausticUniforms={uTime:{value:0},uScale:{value:POOL_STAGE3_CONFIG.causticScale},uStrength:{value:POOL_STAGE3_CONFIG.causticStrength},uEnabled:{value:1}};
+  const causticMaterial=new THREE.ShaderMaterial({
+    uniforms:poolCausticUniforms,
+    vertexShader:`varying vec2 vFloorXZ;varying float vFloorDepth;
+      void main(){vFloorXZ=position.xz;vFloorDepth=max(0.0,-position.y);
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+    fragmentShader:`uniform float uTime;uniform float uScale;uniform float uStrength;uniform float uEnabled;
+      varying vec2 vFloorXZ;varying float vFloorDepth;
+      float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+      float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+        return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);}
+      float web(vec2 p){
+        float a=abs(sin(p.x*3.4+sin(p.y*1.8)));
+        float b=abs(sin(p.y*3.7+cos(p.x*1.6)));
+        return 1.0-smoothstep(.018,.105,a*b);
+      }
+      void main(){
+        vec2 p=vFloorXZ*uScale;
+        vec2 driftA=vec2(uTime*.20,-uTime*.12);
+        vec2 driftB=vec2(-uTime*.105,uTime*.19);
+        float layerA=web(p+driftA);
+        float layerB=web(p*1.57+driftB);
+        float breakup=smoothstep(.16,.78,noise2(p*.72+uTime*.035));
+        float pattern=clamp((layerA*.68+layerB*.42)*breakup,0.0,1.0);
+        float shallowFade=1.0-smoothstep(1.05,2.05,vFloorDepth);
+        float intensity=pattern*shallowFade*uStrength*uEnabled;
+        gl_FragColor=vec4(.34,.94,.83,intensity*.42);
+      }`,
+    transparent:true,depthWrite:false,depthTest:true,blending:THREE.AdditiveBlending,side:THREE.DoubleSide
+  });
+  poolCaustics=new THREE.Mesh(causticGeometry,causticMaterial);
+  poolCaustics.position.y=0;poolCaustics.renderOrder=1;group.add(poolCaustics);
   // Thick stone perimeter, with staggered block joints visible from inside.
   const wallH=2.05,wallY=-1.02,outer=13.0,thick=.55;
   const walls=[
@@ -693,7 +732,7 @@ function createPool(){
   poolRefraction=new THREE.WebGLRenderTarget(Math.max(1,Math.floor(innerWidth*quality[poolQuality].target)),Math.max(1,Math.floor(innerHeight*quality[poolQuality].target)),{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:true});
   poolWaveUniforms={
     uTime:{value:0},uWaveEnabled:{value:1},uWaveScale:{value:POOL_CONFIG.waveScale},uSpeedScale:{value:POOL_CONFIG.speedScale},
-    uWaveA:{value:wavesA},uWaveB:{value:wavesB},uPoolOrigin:{value:new THREE.Vector2(POOL_CONFIG.center.x,POOL_CONFIG.center.z)},uStage2:{value:1},uStage3:{value:1},uFresnel:{value:POOL_CONFIG.fresnelScale},
+    uWaveA:{value:wavesA},uWaveB:{value:wavesB},uPoolOrigin:{value:new THREE.Vector2(POOL_CONFIG.center.x,POOL_CONFIG.center.z)},uStage2:{value:1},uStage3:{value:1},uFoamAmount:{value:POOL_STAGE3_CONFIG.foamAmount},uFoamSoftness:{value:POOL_STAGE3_CONFIG.foamSoftness},uFresnel:{value:POOL_CONFIG.fresnelScale},
     uDistortion:{value:POOL_CONFIG.refractionStrength},uResolution:{value:new THREE.Vector2()},
     uRefraction:{value:poolRefraction.texture},uShallow:{value:new THREE.Color(POOL_CONFIG.shallowColor)},uDeep:{value:new THREE.Color(POOL_CONFIG.deepColor)}
   };
@@ -711,6 +750,7 @@ function applyPoolQuality(){
   poolWater.geometry.rotateX(-Math.PI/2);old.dispose();
   poolRefraction.setSize(Math.max(1,Math.floor(innerWidth*q.target)),Math.max(1,Math.floor(innerHeight*q.target)));
   renderer.getDrawingBufferSize(poolWaveUniforms.uResolution.value);
+  if(poolCausticUniforms)poolCausticUniforms.uEnabled.value=(poolQuality==='low'||!poolStage3)?0:1;
 }
 function renderPoolScene(){
   if(!poolWater){renderer.render(scene,camera);return;}
@@ -720,7 +760,15 @@ function renderPoolScene(){
   poolWaveUniforms.uSpeedScale.value=POOL_CONFIG.speedScale;
   poolWaveUniforms.uStage2.value=poolStage2?1:0;
   poolWaveUniforms.uStage3.value=poolStage3?1:0;
+  poolWaveUniforms.uFoamAmount.value=POOL_STAGE3_CONFIG.foamAmount;
+  poolWaveUniforms.uFoamSoftness.value=POOL_STAGE3_CONFIG.foamSoftness;
   poolWaveUniforms.uFresnel.value=poolQuality==='low'?0:POOL_CONFIG.fresnelScale;
+  if(poolCausticUniforms){
+    poolCausticUniforms.uTime.value=poolWaveUniforms.uTime.value;
+    poolCausticUniforms.uScale.value=POOL_STAGE3_CONFIG.causticScale;
+    poolCausticUniforms.uStrength.value=POOL_STAGE3_CONFIG.causticStrength;
+    poolCausticUniforms.uEnabled.value=(poolStage3&&poolQuality!=='low')?1:0;
+  }
   poolWaveUniforms.uDistortion.value=POOL_CONFIG.refractionStrength;
   if(poolStage2){
     poolWater.visible=false;
@@ -744,6 +792,10 @@ function initPoolLab(){
   document.getElementById('pool-speed').addEventListener('input',e=>POOL_CONFIG.speedScale=Number(e.target.value));
   document.getElementById('pool-fresnel').addEventListener('input',e=>POOL_CONFIG.fresnelScale=Number(e.target.value));
   document.getElementById('pool-distortion').addEventListener('input',e=>POOL_CONFIG.refractionStrength=Number(e.target.value));
+  document.getElementById('pool-caustic-scale').addEventListener('input',e=>POOL_STAGE3_CONFIG.causticScale=Number(e.target.value));
+  document.getElementById('pool-caustic-strength').addEventListener('input',e=>POOL_STAGE3_CONFIG.causticStrength=Number(e.target.value));
+  document.getElementById('pool-foam-amount').addEventListener('input',e=>POOL_STAGE3_CONFIG.foamAmount=Number(e.target.value));
+  document.getElementById('pool-foam-softness').addEventListener('input',e=>POOL_STAGE3_CONFIG.foamSoftness=Number(e.target.value));
 }
 createPool();initPoolLab();
 addEventListener('resize',()=>{if(poolRefraction)applyPoolQuality();});
