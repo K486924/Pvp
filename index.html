@@ -595,12 +595,15 @@ void main(){
   vec3 refracted=texture2D(uRefraction,clamp(refractUV,vec2(.002),vec2(.998))).rgb;
   // A shallow-to-deep absorption gradient; edge softness comes from a noisy shoreline mask.
   float edgeDistance=min(6.0-abs(vPoolXZ.x),6.0-abs(vPoolXZ.y));
-  float depth=1.0-smoothstep(.0,4.8,edgeDistance);
+  float depth=smoothstep(.0,4.8,edgeDistance);
   vec3 waterColor=mix(uShallow,uDeep,depth);
   float edgeNoise=noise2(vPoolXZ*2.8+uTime*.025);
   float edge=smoothstep(.0,.34,edgeDistance+(edgeNoise-.5)*.14);
   waterColor=mix(waterColor,vec3(.48,.88,.83),.10*(1.0-edge));
-  vec3 color=mix(waterColor,refracted,.28);
+  float waterDepth=mix(.9,1.9,depth);
+  vec3 transmittance=exp(-vec3(.10,.045,.018)*waterDepth);
+  vec3 absorbedScene=refracted*transmittance;
+  vec3 color=mix(waterColor,absorbedScene,.28);
   if(uStage2>.5){
     color=mix(color,reflection,clamp(fresnel*uFresnel,.04,.82));
     float sunSpec=pow(max(dot(reflect(-normalize(vec3(-.45,.78,.32)),n),viewDir),0.0),180.0);
@@ -617,8 +620,21 @@ function createPool(){
   group.position.set(POOL_CONFIG.center.x,0,POOL_CONFIG.center.z);
   const stone=new THREE.MeshStandardMaterial({color:0x777d79,roughness:.96,metalness:0});
   const stoneAlt=[0x686f6b,0x858780,0x5d6865,0x929087].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
-  const floor=new THREE.Mesh(new THREE.BoxGeometry(13.0,.34,13.0),stone);
-  floor.position.set(0,-2.18,0);group.add(floor);
+  const floorBase=new THREE.Mesh(new THREE.BoxGeometry(13.0,.34,13.0),stone);
+  floorBase.position.set(0,-2.18,0);group.add(floorBase);
+  // A shallow perimeter shelf transitions into the full two-metre centre depth.
+  const floorGeometry=new THREE.PlaneGeometry(12.0,12.0,32,32);
+  floorGeometry.rotateX(-Math.PI/2);
+  const floorPositions=floorGeometry.attributes.position;
+  for(let i=0;i<floorPositions.count;i++){
+    const x=floorPositions.getX(i),z=floorPositions.getZ(i);
+    const edgeDistance=Math.min(6-Math.abs(x),6-Math.abs(z));
+    const shelf=THREE.MathUtils.smoothstep(edgeDistance,0,3.5);
+    floorPositions.setY(i,-1.05-.95*shelf);
+  }
+  floorGeometry.computeVertexNormals();
+  const poolFloor=new THREE.Mesh(floorGeometry,stone);
+  poolFloor.position.y=0;group.add(poolFloor);
   // Thick stone perimeter, with staggered block joints visible from inside.
   const wallH=2.05,wallY=-1.02,outer=13.0,thick=.55;
   const walls=[
@@ -678,7 +694,7 @@ function renderPoolScene(){
   poolWaveUniforms.uWaveScale.value=POOL_CONFIG.waveScale;
   poolWaveUniforms.uSpeedScale.value=POOL_CONFIG.speedScale;
   poolWaveUniforms.uStage2.value=poolStage2?1:0;
-  poolWaveUniforms.uFresnel.value=POOL_CONFIG.fresnelScale;
+  poolWaveUniforms.uFresnel.value=poolQuality==='low'?0:POOL_CONFIG.fresnelScale;
   poolWaveUniforms.uDistortion.value=POOL_CONFIG.refractionStrength;
   if(poolStage2){
     poolWater.visible=false;
