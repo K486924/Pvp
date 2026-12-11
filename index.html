@@ -1334,6 +1334,24 @@ function updateHorseInteraction(){
   horseActionWrap.style.display='block';
   horseActionButton.textContent=best.saddled?'MOUNT':'SADDLE';
 }
+let nextHorseRefresh=0;
+function refreshWildHorsePopulation(now){
+  if(now<nextHorseRefresh)return;
+  nextHorseRefresh=now+7;
+  const local=wildHorses.filter(state=>Math.hypot(state.horse.root.position.x-playerPosition.x,state.horse.root.position.z-playerPosition.z)<150).length;
+  if(local>=3)return;
+  const candidates=wildHorses.filter(state=>state!==mountedHorse&&!state.saddled);
+  candidates.sort((a,b)=>{
+    const da=Math.hypot(a.horse.root.position.x-playerPosition.x,a.horse.root.position.z-playerPosition.z);
+    const db=Math.hypot(b.horse.root.position.x-playerPosition.x,b.horse.root.position.z-playerPosition.z);
+    return db-da;
+  });
+  const state=candidates.find(item=>Math.hypot(item.horse.root.position.x-playerPosition.x,item.horse.root.position.z-playerPosition.z)>170);
+  if(!state)return;
+  const spot=horseSpot(),heading=Math.random()*Math.PI*2;
+  state.horse.root.position.copy(spot);state.horse.root.rotation.y=heading;
+  state.home.copy(spot);state.target.copy(spot);state.heading=heading;state.speed=0;state.nextWander=0;state.fleeUntil=0;
+}
 function updateWildHorses(dt,now){
   horseClock=now;
   for(const state of wildHorses){
@@ -1360,6 +1378,7 @@ function updateWildHorses(dt,now){
     root.rotation.y=state.heading;
     state.horse.update(now,dt,state.speed,camera.position);
   }
+  refreshWildHorsePopulation(now);
 }
 function replaceWildHorseBreed(state,variant){
   const wasMounted=mountedHorse===state,old=state.horse;
