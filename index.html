@@ -1049,7 +1049,14 @@ const spiderEnemy = (() => {
   root.traverse(o=>{if(o.isMesh)corpseMeshes.push(o);});
   for(const leg of legs)corpseMeshes.push(leg.upper,leg.lower,leg.knee,leg.foot);
   function updateBlood(dt){
-    updateBlood(dt);
+    for(const p of blood){
+      if(p.life<=0)continue;
+      p.life-=dt;
+      p.velocity.y-=5.8*dt;
+      p.mesh.position.addScaledVector(p.velocity,dt);
+      p.mesh.scale.multiplyScalar(Math.max(.9,1-dt*1.8));
+      if(p.life<=0)p.mesh.visible=false;
+    }
   }
   let wanderTarget=v(0,0,8),lungeHit=false,staggerVelocity=v(0,0,0),staggerStrength=0,attackTarget=v(0,0,0);
   function update(dt){
@@ -1137,12 +1144,7 @@ const spiderEnemy = (() => {
       if(hitDistance<2.65){lungeHit=true;playerDamage(12);}
     }
     if(state==='WANDER'&&distance<19){state='CHASE';stateTime=0;}
-    for(const p of blood){
-      if(p.life<=0)continue;
-      p.life-=dt;p.velocity.y-=5.8*dt;p.mesh.position.addScaledVector(p.velocity,dt);
-      p.mesh.scale.multiplyScalar(Math.max(.9,1-dt*1.8));
-      if(p.life<=0)p.mesh.visible=false;
-    }
+    updateBlood(dt);
   }
   function damage(amount,bloodOrigin,attackerPosition){
     if(dead)return;
