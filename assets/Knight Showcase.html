@@ -11,10 +11,10 @@ canvas{display:block}
 button{padding:13px 4px;border:0;border-radius:8px;background:#e8e4da;color:#1b2038;font-weight:700;user-select:none;-webkit-user-select:none}
 button.on{background:#e3b23c}
 </style></head><body>
-<div id="hint">Drag to orbit · Pinch / scroll to zoom</div>
+<div id="hint">Drag to orbit · Pinch / scroll to zoom · Dash to lunge</div>
 <div id="ui">
 <button id="g">Girl</button><button id="r">Hair: spiky</button><button id="h" class="on">Helmet</button><button id="a">Attack</button><button data-hold="block">Block</button>
-<button data-hold="sprint">Sprint</button><button data-hold="back">Back</button><button id="s">Stagger</button><button id="f">Fall</button>
+<button data-hold="sprint">Sprint</button><button data-hold="back">Back</button><button id="d">Dash</button><button id="s">Stagger</button><button id="f">Fall</button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -152,15 +152,15 @@ function createKnight(opt){
   ];
   const hurt=[[.18,22,{torso:[-.5,.25,0],head:[-.4,0,0],shR:[.3,0,-.9],shL:[.2,0,.9],hipR:[.5,0,0],knR:[.5,0,0]}],[.55,7,{torso:[.4,-.15,.1],head:[.3,0,.2],knL:[.6,0,0],knR:[.6,0,0],hipL:[-.4,0,0],y:[-.15,0,0]}]];
   const fall=[[.2,15,{torso:[-.4,0,0],head:[-.3,0,0],knL:[.6,0,0],knR:[.6,0,0]}],[1.5,8,{root:[-1.52,0,0],y:[.22,0,0],shR:[-.3,0,-1.2],shL:[-.3,0,1.2],hipL:[-.2,0,.15],head:[.2,0,0]}],[.6,6,{root:[-.5,0,0],y:[-.35,0,0],hipL:[-1.5,0,0],knL:[1.9,0,0],hipR:[-.4,0,0],knR:[1.6,0,0],torso:[.7,0,0]}]];
-  let seq=null,i=0,t=0,hit=-1,queued=false,clock=0;
+  let seq=null,i=0,t=0,hit=-1,queued=false,clock=0,dashTime=0;
   const play=(s,h)=>{seq=s;i=0;t=0;hit=h;queued=false};
   const api={group:root,move:null,hair:style,
-    attack(){if(!seq)play(combo[0],0);else if(hit>=0)queued=true},
+    attack(){if(!seq)play(combo[0],0);else if(hit>=0)queued=true},\n    dash(){if(!seq&&dashTime<=0)dashTime=.42},
     stagger(){if(seq!==fall)play(hurt,-1)},
     fall(){if(seq!==fall)play(fall,-1)},
     helmet(on){helm.visible=on;bare.visible=!on},
     update(dt){
-      clock+=dt;const T=Object.assign({},base);let rate=12;
+      clock+=dt;const T=Object.assign({},base);let rate=12;\n      if(dashTime>0){dashTime=Math.max(0,dashTime-dt);const q=1-dashTime/.42;root.position.z=1.15*Math.sin(Math.PI*q);const pulse=Math.sin(Math.PI*q);Object.assign(T,{torso:[.62,0,0],head:[-.18,0,0],shR:[-.45,0,-.55],elR:[-1.15,0,0],shL:[-.35,0,.55],elL:[-1.1,0,0],hipL:[-.9,0,0],hipR:[.75,0,0],knL:[1.15,0,0],knR:[.35,0,0],y:[-.08+pulse*.04,0,0],cape:[.9,0,0]});rate=24;if(dashTime===0)root.position.z=0;}
       const m=api.move;
       if(seq){
         Object.assign(T,seq[i][2]);rate=seq[i][1];t+=dt;
@@ -212,7 +212,7 @@ const label=()=>$('r').textContent='Hair: '+names()[hs];
 $('r').onclick=()=>{hs=(hs+1)%3;knight.hair(hs);label();if(helmet)$('h').click()};
 $('g').onclick=()=>{female=!female;$('g').classList.toggle('on',female);hs=0;spawn();label()};
 $('h').onclick=()=>{helmet=!helmet;$('h').classList.toggle('on',helmet);knight.helmet(helmet)};
-$('a').onclick=()=>knight.attack();$('s').onclick=()=>knight.stagger();$('f').onclick=()=>knight.fall();
+$('a').onclick=()=>knight.attack();$('d').onclick=()=>knight.dash();$('s').onclick=()=>knight.stagger();$('f').onclick=()=>knight.fall();
 let held=null;
 document.querySelectorAll('[data-hold]').forEach(b=>{
   b.onpointerdown=()=>{held=b.dataset.hold;b.classList.add('on')};
