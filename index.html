@@ -1016,7 +1016,7 @@ const spiderEnemy = (() => {
   for(let i=0;i<36;i++){
     const m=new THREE.Mesh(bloodGeo,gooMat);m.visible=false;scene.add(m);blood.push({mesh:m,life:0,velocity:v(0,0,0)});
   }
-  // Persistent ground splashes are pooled and deliberately survive corpse cleanup.
+  // Ground splashes are pooled and cleaned up shortly after the corpse disappears.
   for(let i=0;i<16;i++){
     const m=new THREE.Mesh(stainGeo,darkStainMat);m.rotation.x=-Math.PI/2;m.visible=false;scene.add(m);stains.push(m);
   }
@@ -1043,7 +1043,7 @@ const spiderEnemy = (() => {
     }
   }
   let state='WANDER',stateTime=0,hp=100,heading=Math.PI,walkTime=0,attackCooldown=1.25,dead=false,hitFlash=0;
-  let deathTimer=0,corpseHidden=false;
+  let deathTimer=0,corpseHidden=false,stainDespawnTimer=0,stainsHidden=false;
   const corpseMaterials=[shell,armor,eyeMat];
   const corpseMeshes=[];
   root.traverse(o=>{if(o.isMesh)corpseMeshes.push(o);});
@@ -1074,6 +1074,13 @@ const spiderEnemy = (() => {
       if(deathTimer>=7.8&&!corpseHidden){
         corpseHidden=true;
         for(const mesh of corpseMeshes)mesh.visible=false;
+      }
+      if(corpseHidden&&!stainsHidden){
+        stainDespawnTimer+=dt;
+        if(stainDespawnTimer>=3){
+          stainsHidden=true;
+          for(const stain of stains)stain.visible=false;
+        }
       }
       return;
     }
