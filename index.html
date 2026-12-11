@@ -150,7 +150,7 @@ const TREE_URL = './assets/glb/tree/tree1.glb';
 // Keep the wave function independent of pool size so it can later drive rivers/oceans.
 const POOL_CONFIG = {
   center: {x:82,z:5}, width:12, depth:2, waterY:-0.16,
-  shallowColor:0x42d6c9, deepColor:0x063b68,
+  shallowColor:0x287f91, deepColor:0x124b60,
   waveScale:1, speedScale:1, fresnelScale:1, refractionStrength:0.025,
   waves:[
     {dir:[1,.18], wavelength:4.8, amplitude:.055, steepness:.20, speed:1.05},
@@ -626,7 +626,7 @@ void main(){
   vec2 refractUV=screenUV+n.xz*uDistortion;
   vec3 refracted=texture2D(uRefraction,clamp(refractUV,vec2(.002),vec2(.998))).rgb;
   // A shallow-to-deep absorption gradient; edge softness comes from a noisy shoreline mask.
-  float edgeDistance=12.2-length(vPoolXZ);
+  float edgeDistance=13.2-length(vPoolXZ);
   float depth=smoothstep(.0,4.8,edgeDistance);
   vec3 waterColor=mix(uShallow,uDeep,depth);
   float edgeNoise=noise2(vPoolXZ*2.8+uTime*.025);
@@ -637,11 +637,11 @@ void main(){
   vec3 absorbedScene=refracted*transmittance;
   vec3 color=mix(waterColor,absorbedScene,.28);
   if(uStage2>.5){
-    color=mix(color,reflection,clamp(fresnel*uFresnel,.04,.82));
+    color=mix(color,reflection,clamp(fresnel*uFresnel,.025,.34));
     float sunSpec=pow(max(dot(reflect(-normalize(vec3(-.45,.78,.32)),n),viewDir),0.0),180.0);
     color+=vec3(1.0,.91,.72)*sunSpec*.9;
     float crest= smoothstep(.035,.11,vWaveNormal.y);
-    color+=vec3(.20,.48,.47)*crest*.10;
+    color+=vec3(.10,.28,.27)*crest*.045;
   }else{
     color=waterColor*.78+vec3(.04,.19,.21);
   }
@@ -679,8 +679,8 @@ function createPool(){
     const floorNoise=(Math.sin(x*1.7+z*.8)+Math.sin(z*2.2-x*.6))*.025;
     let y;
     if(basinR<6.6)y=-1.52+floorNoise;
-    else if(basinR<12.2){const t=THREE.MathUtils.smoothstep(basinR,6.6,12.2);y=-1.52*(1-t)-.12*t+floorNoise;}
-    else if(basinR<14.4){const t=THREE.MathUtils.smoothstep(basinR,12.2,14.4);y=-.12*(1-t)+.52*t+floorNoise;}
+    else if(basinR<13.2){const t=THREE.MathUtils.smoothstep(basinR,6.6,13.2);y=-1.52*(1-t)-.16*t+floorNoise;}
+    else if(basinR<15.6){const t=THREE.MathUtils.smoothstep(basinR,13.2,15.6);y=-.16*(1-t)+.52*t+floorNoise;}
     else{const t=THREE.MathUtils.smoothstep(basinR,14.4,20.5);y=.52*(1-t)+.015*t+Math.sin(angle*5+r*.45)*.035*(1-t);}
     positions.setY(i,y);
     let c;
@@ -716,7 +716,7 @@ function createPool(){
   scene.add(group);
 
   const quality={low:{segments:80,target:.35},medium:{segments:160,target:.55},high:{segments:256,target:.8}};
-  const geometry=new THREE.CircleGeometry(12.2,quality[poolQuality].segments);geometry.rotateX(-Math.PI/2);
+  const geometry=new THREE.CircleGeometry(13.2,quality[poolQuality].segments);geometry.rotateX(-Math.PI/2);
   const wavesA=[],wavesB=[];
   for(let i=0;i<7;i++){const w=POOL_CONFIG.waves[i];wavesA.push(new THREE.Vector4(w.dir[0],w.dir[1],w.amplitude,w.wavelength));wavesB.push(new THREE.Vector3(w.steepness,w.speed,0));}
   poolRefraction=new THREE.WebGLRenderTarget(Math.max(1,Math.floor(innerWidth*quality[poolQuality].target)),Math.max(1,Math.floor(innerHeight*quality[poolQuality].target)),{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:true});
@@ -735,7 +735,7 @@ function applyPoolQuality(){
   if(!poolWater)return;
   const q={low:{segments:80,target:.35},medium:{segments:160,target:.55},high:{segments:256,target:.8}}[poolQuality];
   const old=poolWater.geometry;
-  poolWater.geometry=new THREE.CircleGeometry(12.2,q.segments);
+  poolWater.geometry=new THREE.CircleGeometry(13.2,q.segments);
   poolWater.geometry.rotateX(-Math.PI/2);old.dispose();
   poolRefraction.setSize(Math.max(1,Math.floor(innerWidth*q.target)),Math.max(1,Math.floor(innerHeight*q.target)));
   renderer.getDrawingBufferSize(poolWaveUniforms.uResolution.value);
