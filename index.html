@@ -1248,14 +1248,14 @@ function updateMountedRider(state,speed,dt){
   const galloping=speed>6;
   const bounce=galloping?Math.sin(horseClock*8)*.045:Math.sin(horseClock*5)*.012;
   rig.pelvis.position.y=.91+bounce;
-  // Keep the pelvis at the saddle's specified Bay-horse anchor.
-  rig.root.position.set(.25,2.40-rig.pelvis.position.y,0);
+  // The pelvis stays seated at walk and lifts slightly into a gallop.
+  rig.root.position.set(.25,2.40+(galloping?.18:0)-rig.pelvis.position.y,0);
   rig.root.rotation.set(0,-Math.PI/2,0);
   const lean=galloping?Math.PI/4:Math.PI/36;
   rig.torso.rotation.z+=(-lean-rig.torso.rotation.z)*Math.min(1,dt*9);
   rig.torso.rotation.x=0;
   rig.torso.rotation.y=0;
-  rig.headPivot.rotation.set(-rig.torso.rotation.z*.38,0,0);
+  rig.headPivot.rotation.set(0,0,-rig.torso.rotation.z*.38);
   rig.pelvis.rotation.set(0,0,0);
   mount.updateMatrixWorld(true);
   rig.root.updateMatrixWorld(true);
@@ -1266,8 +1266,15 @@ function updateMountedRider(state,speed,dt){
   const pelvis=rig.pelvis,torso=rig.torso;
   pelvis.updateMatrixWorld(true);torso.updateMatrixWorld(true);
   const legTargets=[leftFoot,rightFoot].map(p=>pelvis.worldToLocal(p.clone()));
-  horseIk(pelvis,rig.leftLeg.hip,rig.leftLeg.knee,rig.leftLeg.hip.position.clone(),legTargets[0],.43,.42,new THREE.Vector3(-.25,0,-1));
-  horseIk(pelvis,rig.rightLeg.hip,rig.rightLeg.knee,rig.rightLeg.hip.position.clone(),legTargets[1],.43,.42,new THREE.Vector3(.25,0,-1));
+  // Lengthen the operator's lower body for the horse's wide stirrup spacing.
+  for(const leg of [rig.leftLeg,rig.rightLeg]){
+    leg.hip.children[0].scale.y=.54/.43;
+    leg.knee.position.y=-.54;
+    leg.knee.children[0].scale.y=.54/.42;
+    leg.knee.children[1].position.y=-.54;
+  }
+  horseIk(pelvis,rig.leftLeg.hip,rig.leftLeg.knee,rig.leftLeg.hip.position.clone(),legTargets[0],.54,.54,new THREE.Vector3(-.25,0,-1));
+  horseIk(pelvis,rig.rightLeg.hip,rig.rightLeg.knee,rig.rightLeg.hip.position.clone(),legTargets[1],.54,.54,new THREE.Vector3(.25,0,-1));
   const armTargets=[leftHand,rightHand].map(p=>torso.worldToLocal(p.clone()));
   horseIk(torso,rig.leftArm.shoulder,rig.leftArm.elbow,rig.leftArm.shoulder.position.clone(),armTargets[0],.28,.255,new THREE.Vector3(-.18,0,-1));
   horseIk(torso,rig.rightArm.shoulder,rig.rightArm.elbow,rig.rightArm.shoulder.position.clone(),armTargets[1],.28,.255,new THREE.Vector3(.18,0,-1));
