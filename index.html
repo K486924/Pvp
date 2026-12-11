@@ -32,7 +32,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 
 #hud{position:fixed;top:env(safe-area-inset-top,10px);left:12px;z-index:5;padding:9px 12px;border:1px solid #ffffff22;border-radius:10px;background:#101810b8;color:#e8eee5;font-size:12px;letter-spacing:.03em;pointer-events:none;backdrop-filter:blur(8px)}
 #status,#tree-status{color:#b8c9a8;margin-top:3px}
-#enemy-status,#health-status{color:#c8d5c2;margin-top:3px}
+
 #help{position:fixed;right:12px;top:env(safe-area-inset-top,10px);z-index:5;padding:8px 10px;border-radius:9px;background:#101810a8;color:#dce5d7;font-size:11px;pointer-events:none;text-align:right}
 #joystick{position:fixed;left:22px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:118px;height:118px;border:1px solid #ffffff55;border-radius:50%;background:#10181055;z-index:8;touch-action:none}
 #stick{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#dce8d2aa;border:1px solid #ffffff88;box-shadow:0 2px 12px #0006;pointer-events:none}
@@ -67,7 +67,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   </div>
 </div>
 <div id="hud"><strong>PvP · GRASS FIELD</strong><div>WORLD 16,000 × 16,000 METRES</div><div id="status">Preparing grass…</div><div id="tree-status">Preparing forests…</div><div id="time-status">DAY · 12:00</div>
-<div id="enemy-status">5 zombies nearby</div><div id="health-status">HEALTH · 100</div></div>
+</div>
 <div id="help">Move · Drag to turn · Shift sprint · 1 / 2 / 3 attack</div>
 <div id="joystick"><div id="stick"></div></div>
 <div id="lookhint">Drag to turn</div>
@@ -631,321 +631,7 @@ const playerOperator = createStarterOperator();
 
 playerOperator.root.position.copy(playerPosition);
 
-/* Lightweight procedural zombie population and local A* navigation. */
-const zombieStatus=document.getElementById('enemy-status');
-const healthStatus=document.getElementById('health-status');
-const zombieMaterialPalette=[0x71806a,0x8a7568,0x657a72,0x8b8a70,0x756c7d,0x96766c,0x687b53];
-const zombieShared={
-  torso:new THREE.SphereGeometry(0.34,9,7),
-  head:new THREE.SphereGeometry(0.19,9,7),
-  joint:new THREE.SphereGeometry(0.075,7,6),
-  limb:new THREE.CylinderGeometry(0.075,0.09,1,6),
-  foot:new THREE.BoxGeometry(0.15,0.10,0.27)
-};
-const zombies=[];
-let playerHealth=100;
-let zombieKills=0;
-const zombieClock=new THREE.Clock();
-
-// Lightweight stylized blood: short-lived droplets plus capped ground marks.
-const bloodEffects=[];
-const bloodDropletGeometry=new THREE.SphereGeometry(0.035,5,4);
-const bloodStainGeometry=new THREE.CircleGeometry(0.24,9);
-const bloodRed=0x8f1018;
-const bloodDark=0x4b080d;
-function spawnBlood(x,y,z,intensity=1){
-  const count=intensity>1?13:6;
-  for(let i=0;i<count;i++){
-    const material=new THREE.MeshBasicMaterial({color:i%3===0?bloodDark:bloodRed,transparent:true,opacity:0.92,depthWrite:false});
-    const drop=new THREE.Mesh(bloodDropletGeometry,material);
-    drop.position.set(x+(Math.random()-0.5)*0.24,y+(Math.random()-0.5)*0.25,z+(Math.random()-0.5)*0.24);
-    const angle=Math.random()*Math.PI*2,speed=(0.8+Math.random()*2.2)*intensity;
-    bloodEffects.push({mesh:drop,material,age:0,life:0.55+Math.random()*0.5,vx:Math.cos(angle)*speed,vy:(0.6+Math.random()*2.0)*intensity,vz:Math.sin(angle)*speed,stain:false});
-    scene.add(drop);
-  }
-  if(intensity>1){
-    const stain=new THREE.Mesh(bloodStainGeometry,new THREE.MeshBasicMaterial({color:bloodDark,transparent:true,opacity:0.48,depthWrite:false,side:THREE.DoubleSide}));
-    stain.rotation.x=-Math.PI/2;stain.position.set(x,0.018,z);stain.scale.setScalar(0.75+Math.random()*0.65);
-    bloodEffects.push({mesh:stain,material:stain.material,age:0,life:18,vx:0,vy:0,vz:0,stain:true});
-    scene.add(stain);
-    const stains=bloodEffects.filter(f=>f.stain);
-    if(stains.length>12){const old=stains[0];scene.remove(old.mesh);old.material.dispose();bloodEffects.splice(bloodEffects.indexOf(old),1);}
-  }
-}
-function updateBloodEffects(dt){
-  for(let i=bloodEffects.length-1;i>=0;i--){
-    const f=bloodEffects[i];f.age+=dt;
-    if(!f.stain){
-      f.vy-=7.5*dt;f.mesh.position.x+=f.vx*dt;f.mesh.position.y+=f.vy*dt;f.mesh.position.z+=f.vz*dt;
-      if(f.mesh.position.y<0.035){f.mesh.position.y=0.035;f.vy=0;f.vx*=0.35;f.vz*=0.35;}
-      f.material.opacity=Math.max(0,0.92-f.age/f.life);
-    }else f.material.opacity=Math.max(0,0.48*(1-f.age/f.life));
-    if(f.age>=f.life){scene.remove(f.mesh);f.material.dispose();bloodEffects.splice(i,1);}
-  }
-}
-
-function seededZombie(seed){let s=seed|0;return()=>{s=(s+0x6d2b79f5)|0;let t=Math.imul(s^s>>>15,1|s);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296;};}
-function makeBone(material){const mesh=new THREE.Mesh(zombieShared.limb,material);return mesh;}
-function placeBone(mesh,a,b,width=1){const mid=new THREE.Vector3().addVectors(a,b).multiplyScalar(0.5);const dir=new THREE.Vector3().subVectors(b,a);mesh.position.copy(mid);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().normalize());mesh.scale.set(width,dir.length(),width);}
-function createZombie(index){
-  const rand=seededZombie(90210+index*7919);
-  const scale=0.86+rand()*0.38;
-  const proportions={
-    torsoW:0.82+rand()*0.42, torsoH:0.9+rand()*0.35,
-    head:0.82+rand()*0.5, arm:0.82+rand()*0.42, leg:0.86+rand()*0.34,
-    lean:(rand()-0.5)*0.28, speed:1.25+rand()*0.65
-  };
-  const root=new THREE.Group();root.name='Procedural Zombie '+(index+1);
-  const skin=new THREE.MeshStandardMaterial({color:zombieMaterialPalette[index%zombieMaterialPalette.length],roughness:1});
-  const dark=new THREE.MeshStandardMaterial({color:0x252c27,roughness:1});
-  const ragged=new THREE.MeshStandardMaterial({color:[0x3a3430,0x343b35,0x453b36,0x30383d][index%4],roughness:1});
-  const torso=new THREE.Mesh(zombieShared.torso,ragged);
-  torso.scale.set(0.82*proportions.torsoW,1.05*proportions.torsoH,0.62);
-  torso.position.y=1.05;root.add(torso);
-  const head=new THREE.Mesh(zombieShared.head,skin);
-  head.scale.set(proportions.head,1.05/proportions.head,0.92);
-  head.position.set((rand()-0.5)*0.08,1.86*scale,-0.035);root.add(head);
-  const jaw=new THREE.Mesh(new THREE.BoxGeometry(0.19,0.075,0.16),dark);
-  jaw.position.set(0,1.72*scale,-0.12);root.add(jaw);
-  const eyeMat=new THREE.MeshBasicMaterial({color:index%3===0?0xff6a42:0xd5b65a});
-  for(const side of [-1,1]){
-    const eye=new THREE.Mesh(new THREE.SphereGeometry(0.025,5,5),eyeMat);
-    eye.position.set(side*0.075,1.88*scale,-0.19);root.add(eye);
-  }
-  const limbs=[];
-  for(const side of [-1,1]){
-    const armUpper=makeBone(skin),armLower=makeBone(skin),legUpper=makeBone(ragged),legLower=makeBone(skin);
-    const shoulder=new THREE.Mesh(zombieShared.joint,skin);
-    const elbow=new THREE.Mesh(zombieShared.joint,skin);
-    const hip=new THREE.Mesh(zombieShared.joint,ragged);
-    const knee=new THREE.Mesh(zombieShared.joint,skin);
-    const hand=new THREE.Mesh(zombieShared.joint,skin);
-    const foot=new THREE.Mesh(zombieShared.foot,dark);
-    root.add(armUpper,armLower,legUpper,legLower,shoulder,elbow,hip,knee,hand,foot);
-    limbs.push({side,armUpper,armLower,legUpper,legLower,shoulder,elbow,hip,knee,hand,foot});
-  }
-  const bodyOffset=scale;
-  root.scale.setScalar(scale);
-  scene.add(root);
-  const startX=(index-2)*5.2+(rand()-0.5)*1.6;
-  const startZ=-10-rand()*7;
-  root.position.set(startX,0,startZ);
-  return {root,skin,torso,head,limbs,scale,proportions,rand,
-    x:startX,z:startZ,vx:0,vz:0,yaw:rand()*Math.PI*2,
-    state:'wander',stateTime:0,thinkAt:0,attackAt:0,health:3+Math.floor(rand()*3),
-    maxHealth:0,stepPhase:rand()*Math.PI*2,stepLeft:rand()>0.5,footL:null,footR:null,
-    lastKnownX:startX,lastKnownZ:startZ,path:[],pathAt:performance.now()+index*180,stun:0,hitFlash:0,deathTime:0,dying:false,heardNoise:0,seed:index};
-}
-function zombieBlocked(x,z,ignoreRadius=0){
-  for(const tree of treeObstacles){const dx=x-tree.x,dz=z-tree.z;if(dx*dx+dz*dz<(tree.radius+0.72+ignoreRadius)**2)return true;}
-  return false;
-}
-function findZombiePath(z){
-  const cell=3.0,size=17,half=8;
-  const originX=z.x-half*cell,originZ=z.z-half*cell;
-  const nodes=new Array(size*size);
-  const id=(x,y)=>y*size+x;
-  const sx=half,sy=half;
-  const tx=THREE.MathUtils.clamp(Math.round((z.lastKnownX-originX)/cell),0,size-1);
-  const ty=THREE.MathUtils.clamp(Math.round((z.lastKnownZ-originZ)/cell),0,size-1);
-  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    const wx=originX+x*cell,wz=originZ+y*cell;
-    nodes[id(x,y)]={x,y,wx,wz,g:Infinity,f:Infinity,parent:-1,open:false,closed:false,blocked:zombieBlocked(wx,wz,0.25)};
-  }
-  const start=nodes[id(sx,sy)],goal=nodes[id(tx,ty)];
-  start.g=0;start.f=Math.hypot(tx-sx,ty-sy);start.open=true;
-  const dirs=[[-1,0,1],[1,0,1],[0,-1,1],[0,1,1],[-1,-1,1.414],[1,-1,1.414],[-1,1,1.414],[1,1,1.414]];
-  let found=false;
-  for(let iteration=0;iteration<350;iteration++){
-    let current=null;
-    for(const n of nodes)if(n.open&&!n.closed&&(!current||n.f<current.f))current=n;
-    if(!current)break;
-    if(current===goal){found=true;break;}
-    current.open=false;current.closed=true;
-    for(const [dx,dy,cost] of dirs){
-      const nx=current.x+dx,ny=current.y+dy;
-      if(nx<0||ny<0||nx>=size||ny>=size)continue;
-      const next=nodes[id(nx,ny)];
-      if(next.blocked||next.closed)continue;
-      if(dx&&dy&&(nodes[id(current.x+dx,current.y)].blocked||nodes[id(current.x,current.y+dy)].blocked))continue;
-      const g=current.g+cost;
-      if(g<next.g){next.g=g;next.f=g+Math.hypot(tx-nx,ty-ny);next.parent=id(current.x,current.y);next.open=true;}
-    }
-  }
-  const path=[];
-  if(found){
-    let cursor=id(tx,ty),guard=0;
-    while(cursor!==id(sx,sy)&&cursor>=0&&guard++<size*size){
-      const n=nodes[cursor];path.push({x:n.wx,z:n.wz});cursor=n.parent;
-    }
-    path.reverse();
-  }
-  z.path=path;
-  z.pathAt=0;
-}
-function setZombieBone(mesh,a,b,width){placeBone(mesh,a,b,width);}
-function animateZombie(z,dt){
-  const moving=Math.hypot(z.vx,z.vz)>0.12;
-  z.stepPhase+=dt*(moving?z.proportions.speed*8:1.1);
-  const wave=Math.sin(z.stepPhase),lift=Math.max(0,Math.cos(z.stepPhase));
-  const s=z.scale,p=z.proportions;
-  z.root.rotation.y=z.yaw;
-  z.torso.rotation.z=p.lean+Math.sin(z.stepPhase*0.5)*0.035;
-  z.torso.position.y=1.05+Math.abs(wave)*(moving?0.045:0.012);
-  z.head.rotation.x=0.12+Math.sin(z.stepPhase*0.7)*0.06;
-  for(const limb of z.limbs){
-    const side=limb.side;
-    const legSwing=wave*(side===-1?1:-1)*(moving?0.34:0.035);
-    const kneeBend=moving?Math.max(0,-legSwing)*1.7+0.10:0.12;
-    const hip=new THREE.Vector3(side*0.14,0.89,0);
-    const knee=new THREE.Vector3(side*0.15,0.49+Math.max(0,Math.sin(z.stepPhase+(side===-1?0:Math.PI)))*0.08,legSwing*0.34);
-    const ankle=new THREE.Vector3(side*0.15,0.10+Math.max(0,Math.cos(z.stepPhase+(side===-1?0:Math.PI)))*0.09,legSwing*0.7);
-    const footEnd=ankle.clone().add(new THREE.Vector3(0,-0.02,-0.16));
-    setZombieBone(limb.legUpper,hip,knee,0.92);
-    setZombieBone(limb.legLower,knee,ankle,0.72);
-    limb.hip.position.copy(hip);limb.knee.position.copy(knee);
-    limb.foot.position.copy(footEnd);limb.foot.rotation.x=lift*0.16;
-    const shoulder=new THREE.Vector3(side*0.27,1.43,0);
-    const armWave=wave*(side===1?-1:1)*0.18;
-    const elbow=new THREE.Vector3(side*(0.34+0.05*p.arm),1.02,0.04+armWave);
-    const hand=new THREE.Vector3(side*0.38,0.68+Math.sin(z.stepPhase+side)*0.07,-0.10+armWave);
-    setZombieBone(limb.armUpper,shoulder,elbow,0.82*p.arm);
-    setZombieBone(limb.armLower,elbow,hand,0.70*p.arm);
-    limb.shoulder.position.copy(shoulder);limb.elbow.position.copy(elbow);limb.hand.position.copy(hand);
-  }
-}
-function spawnZombies(){
-  for(let i=0;i<5;i++)zombies.push(createZombie(i));
-  zombieStatus.textContent='5 zombies · searching';
-  healthStatus.textContent='HEALTH · 100';
-}
-function updateZombieBrains(dt,now){
-  let alive=0;
-  for(const z of zombies){
-    if(z.dying){
-      z.deathTime+=dt;
-      const t=THREE.MathUtils.clamp(z.deathTime/0.9,0,1);
-      z.root.rotation.z=THREE.MathUtils.lerp(0,Math.PI*0.48,t);
-      z.root.position.y=-0.05-t*0.72;
-      z.root.scale.setScalar(z.scale*(1-t*0.35));
-      z.root.traverse(o=>{if(o.isMesh&&o.material&&'transparent'in o.material){o.material.transparent=true;o.material.opacity=1-t;}});
-      if(t>=1){scene.remove(z.root);z.dead=true;}
-      continue;
-    }
-    if(z.health<=0&&!z.dying){
-      z.dying=true;z.deathTime=0;z.vx=0;z.vz=0;
-      spawnBlood(z.x,0.75,z.z,1.5);
-      zombieKills++;
-      continue;
-    }
-    alive++;
-    z.stateTime+=dt;
-    const dx=playerPosition.x-z.x,dz=playerPosition.z-z.z;
-    const distance=Math.hypot(dx,dz);
-    const sprintNoise=!!(keys.ShiftLeft||keys.ShiftRight)&&Math.hypot(move.x,move.y)>0.15;
-    const facingX=-Math.sin(z.yaw),facingZ=-Math.cos(z.yaw);
-    const viewDot=distance>0.001?(facingX*dx+facingZ*dz)/distance:1;
-    const canSee=distance<32&&viewDot>0.05;
-    const canHear=distance<(sprintNoise?42:distance<12?16:0);
-    if(canSee||canHear){
-      z.lastKnownX=playerPosition.x;z.lastKnownZ=playerPosition.z;
-      if(distance<30)z.state='chase';
-      else if(z.state==='wander')z.state='investigate';
-    }
-    if(z.state==='chase'&&distance>38){z.state='search';z.stateTime=0;}
-    if(z.state==='search'&&z.stateTime>5){z.state='wander';z.stateTime=0;z.path=[];}
-    if(z.state==='investigate'&&Math.hypot(z.lastKnownX-z.x,z.lastKnownZ-z.z)<1.8){z.state='search';z.stateTime=0;}
-    if(z.state==='wander'&&z.stateTime>4+z.seed){
-      z.lastKnownX=z.x+(z.rand()-0.5)*22;z.lastKnownZ=z.z+(z.rand()-0.5)*22;
-      z.state='investigate';z.stateTime=0;z.path=[];
-    }
-    if(distance<1.9&&z.state==='chase'){z.state='attack';z.stateTime=0;}
-    if(z.state==='attack'){
-      if(distance>2.65){z.state='chase';z.stateTime=0;}
-      else if(now>z.attackAt){
-        z.attackAt=now+1050;
-        z.attackWindup=0.22;
-      }
-    }
-    if(z.attackWindup>0){
-      z.attackWindup-=dt;
-      if(z.attackWindup<=0&&distance<2.7){
-        playerHealth=Math.max(0,playerHealth-(7+z.seed%5));
-        healthStatus.textContent=playerHealth>0?'HEALTH · '+playerHealth:'YOU ARE DOWN · refresh to restart';
-        z.attackRecover=0.35;
-      }
-    }
-    if(z.attackRecover>0)z.attackRecover=Math.max(0,z.attackRecover-dt);
-    if(z.stun>0)z.stun=Math.max(0,z.stun-dt);
-    if(z.hitFlash>0)z.hitFlash=Math.max(0,z.hitFlash-dt);
-    if(z.hitFlash>0)z.skin.emissive.setHex(0x552016);
-    else z.skin.emissive.setHex(0x000000);
-    if(z.stun>0){
-      z.vx*=0.82;z.vz*=0.82;
-    }else if(z.state==='attack'){
-      z.vx*=0.65;z.vz*=0.65;
-    }else{
-      if(now>z.pathAt){findZombiePath(z);z.pathAt=now+850+z.seed*70;}
-      let vx=0,vz=0;
-      if(z.state==='chase'||z.state==='investigate'){
-        // Direct pursuit keeps the horde responsive; local pathfinding remains the obstacle fallback.
-        const tx=z.state==='chase'?playerPosition.x:z.lastKnownX;
-        const tz=z.state==='chase'?playerPosition.z:z.lastKnownZ;
-        vx=tx-z.x;vz=tz-z.z;
-        let len=Math.hypot(vx,vz);if(len>0.05){vx/=len;vz/=len;}
-        if(zombieBlocked(z.x+vx*0.8,z.z+vz*0.8)&&z.path.length){
-          const wp=z.path[0];vx=wp.x-z.x;vz=wp.z-z.z;len=Math.hypot(vx,vz);
-          if(len>0.05){vx/=len;vz/=len;}
-        }
-      }else{
-        const tx=z.lastKnownX,tz=z.lastKnownZ;
-        vx=tx-z.x;vz=tz-z.z;const len=Math.hypot(vx,vz);
-        if(len>0.05){vx/=len;vz/=len;}
-      }
-      for(const other of zombies){
-        if(other===z||other.dying||other.health<=0)continue;
-        const ox=z.x-other.x,oz=z.z-other.z,od=Math.hypot(ox,oz);
-        if(od>0.01&&od<1.8){vx+=ox/od*0.55;vz+=oz/od*0.55;}
-      }
-      const speed=z.proportions.speed*(z.state==='chase'?1.25:1);
-      z.vx+=(vx*speed-z.vx)*Math.min(1,dt*4.5);
-      z.vz+=(vz*speed-z.vz)*Math.min(1,dt*4.5);
-      const nextX=z.x+z.vx*dt,nextZ=z.z+z.vz*dt;
-      if(!zombieBlocked(nextX,nextZ)){z.x=nextX;z.z=nextZ;}
-      else{z.pathAt=0;z.vx*=0.25;z.vz*=0.25;}
-      if(Math.hypot(z.vx,z.vz)>0.1)z.yaw=Math.atan2(-z.vx,-z.vz);
-    }
-    z.root.position.set(z.x,0,z.z);
-    // Hit reactions visibly recoil the body and throw the arms back.
-    animateZombie(z,dt);
-    z.root.rotation.z=0;z.torso.rotation.x=0;
-    for(const limb of z.limbs)limb.armUpper.rotation.z=0;
-    if(z.stun>0){
-      const recoil=Math.sin((0.48-z.stun)/0.48*Math.PI);
-      z.root.rotation.z=Math.sin(z.yaw)*0.32*recoil;
-      z.torso.rotation.x=-0.42*recoil;
-      for(const limb of z.limbs){limb.armUpper.rotation.z=(limb.side>0?1:-1)*0.75*recoil;}
-    }
-    const attack=playerOperator.attack;
-    if(attack&&!attack.hitSet)attack.hitSet=new Set();
-    if(attack&&attack.elapsed>attack.duration*0.12&&attack.elapsed<attack.duration*0.9&&!attack.hitSet.has(z)){
-      const range=attack.type==='thrust'?3.5:3.0;
-      const angle=Math.atan2(-(z.x-playerPosition.x),-(z.z-playerPosition.z));
-      const delta=Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw));
-      if(distance<range&&Math.abs(delta)<(attack.type==='thrust'?0.58:1.12)){
-        attack.hitSet.add(z);
-        z.health-=attack.type==='heavy'?3:1;
-        spawnBlood(z.x,1.05,z.z,1);
-        z.stun=0.52;z.hitFlash=0.16;
-        z.vx+=-Math.sin(yaw)*2.6;z.vz+=-Math.cos(yaw)*2.6;
-        z.state='chase';
-        z.lastKnownX=playerPosition.x;z.lastKnownZ=playerPosition.z;
-      }
-    }
-  }
-  zombieStatus.textContent=alive+' zombies · '+zombieKills+' killed';
-}
-spawnZombies();
+/* Mob system removed; replacement mobs will be added separately. */
 
 let effekseerContext=null;
 let effekseerLoadPromise=null;
@@ -1175,7 +861,6 @@ function animate(now) {
   const sprinting = !!(keys.ShiftLeft||keys.ShiftRight) && moving;
   playerOperator.root.position.copy(playerPosition);
   animateStarterOperator(playerOperator,dt,velocityX,velocityZ,moving,sprinting);
-  updateZombieBrains(dt,now);
   const followDistance=4.25;
   const desiredX=playerPosition.x+Math.sin(yaw)*followDistance;
   const desiredZ=playerPosition.z+Math.cos(yaw)*followDistance;
@@ -1184,7 +869,6 @@ function animate(now) {
   camera.position.y+=(playerPosition.y+2.35-camera.position.y)*Math.min(1,dt*7);
   camera.lookAt(playerPosition.x,playerPosition.y+1.22+Math.tan(pitch)*2.8,playerPosition.z);
   updateFallbackSlashes(dt);
-  updateBloodEffects(dt);
   if(effekseerContext)effekseerContext.update(dt*60);
   updateGrassChunks();
   renderer.render(scene,camera);
