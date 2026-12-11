@@ -93,12 +93,13 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   <div id="pool-lab-panel">
     <div class="pool-stage"><input id="pool-stage1" type="checkbox" checked><label for="pool-stage1">Stage 1 · Gerstner surface</label></div>
     <div class="pool-stage"><input id="pool-stage2" type="checkbox" checked><label for="pool-stage2">Stage 2 · Water shading</label></div>
+    <div class="pool-stage"><input id="pool-stage3" type="checkbox" checked><label for="pool-stage3">Stage 3 · Caustics + foam</label></div>
     <div class="pool-row"><label for="pool-quality">Quality</label><select id="pool-quality"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select></div>
     <div class="pool-row"><label for="pool-wave">Wave height</label><input id="pool-wave" type="range" min="0" max="2" step=".05" value="1"></div>
     <div class="pool-row"><label for="pool-speed">Wave speed</label><input id="pool-speed" type="range" min="0" max="2.5" step=".05" value="1"></div>
     <div class="pool-row"><label for="pool-fresnel">Reflection</label><input id="pool-fresnel" type="range" min="0" max="1.5" step=".05" value="1"></div>
     <div class="pool-row"><label for="pool-distortion">Refraction</label><input id="pool-distortion" type="range" min="0" max=".08" step=".002" value=".025"></div>
-    <div class="pool-note">Pool is outside the east edge of the right-hand forest. Stage switches isolate wave motion and the reflection/refraction look.</div>
+    <div class="pool-note">Pool is outside the east edge of the right-hand forest. Stage 3 adds animated caustic shimmer and foam at the waterline and wave crests.</div>
   </div>
 </div>
 <script>
@@ -499,7 +500,7 @@ loadForests();
 /* PROCEDURAL POOL — Stage 1 Gerstner waves + Stage 2 reflection/refraction.
    A dense local grid is displaced in the vertex shader. Analytic derivatives
    provide the wave normal; two scrolling procedural noise layers add fine detail. */
-let poolWater=null,poolRefraction=null,poolQuality='medium',poolStage1=true,poolStage2=true;
+let poolWater=null,poolRefraction=null,poolQuality='medium',poolStage1=true,poolStage2=true,poolStage3=true;
 let poolWaveUniforms=null;
 let poolRefractionScale=.55;
 const poolClock=new THREE.Clock();
@@ -557,6 +558,7 @@ void main(){
 const poolFragment = `
 uniform float uTime;
 uniform float uStage2;
+uniform float uStage3;
 uniform float uFresnel;
 uniform float uDistortion;
 uniform vec2 uResolution;
@@ -572,6 +574,12 @@ float noise2(vec2 p){
   vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
   return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),
              mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);
+}
+float causticPattern(vec2 p,float t){
+  p+=vec2(sin(p.y*1.7+t*1.15),cos(p.x*1.55-t*.92))*.24;
+  float lattice=abs(sin(p.x*3.05+sin(p.y*1.9+t*.8))*
+                    sin(p.y*3.25+cos(p.x*1.65-t*.72)));
+  return 1.0-smoothstep(.035,.24,lattice);
 }
 vec3 proceduralSky(vec3 d){
   float h=clamp(d.y*.5+.5,0.0,1.0);
@@ -612,6 +620,22 @@ void main(){
     color+=vec3(.20,.48,.47)*crest*.10;
   }else{
     color=waterColor*.78+vec3(.04,.19,.21);
+  }
+  if(uStage3>.5){
+    // Caustic-like light cells drift independently beneath the surface.
+    float caustic=causticPattern(vPoolXZ*2.05,uTime);
+    float causticFade=smoothstep(.08,.82,depth);
+    color+=vec3(.24,.78,.70)*caustic*causticFade*.19;
+
+    // Foam gathers along the pool edge and on sharply tilted wave faces.
+    float shoreFoam=(1.0-smoothstep(.10,.62,edgeDistance));
+    float waveSlope=length(vWaveNormal.xz);
+    float crestFoam=smoothstep(.20,.48,waveSlope);
+    float foamNoise=noise2(vPoolXZ*5.2+vec2(uTime*.11,-uTime*.08));
+    float shorelineMask=shoreFoam*smoothstep(.28,.72,foamNoise);
+    float crestMask=crestFoam*smoothstep(.38,.78,foamNoise);
+    float foam=clamp(shorelineMask*.78+crestMask*.32,0.0,.92);
+    color=mix(color,vec3(.78,.96,.91),foam*.76);
   }
   float waterAlpha=mix(.14,.91,edge);
   gl_FragColor=vec4(color,waterAlpha);
@@ -669,7 +693,7 @@ function createPool(){
   poolRefraction=new THREE.WebGLRenderTarget(Math.max(1,Math.floor(innerWidth*quality[poolQuality].target)),Math.max(1,Math.floor(innerHeight*quality[poolQuality].target)),{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:true});
   poolWaveUniforms={
     uTime:{value:0},uWaveEnabled:{value:1},uWaveScale:{value:POOL_CONFIG.waveScale},uSpeedScale:{value:POOL_CONFIG.speedScale},
-    uWaveA:{value:wavesA},uWaveB:{value:wavesB},uPoolOrigin:{value:new THREE.Vector2(POOL_CONFIG.center.x,POOL_CONFIG.center.z)},uStage2:{value:1},uFresnel:{value:POOL_CONFIG.fresnelScale},
+    uWaveA:{value:wavesA},uWaveB:{value:wavesB},uPoolOrigin:{value:new THREE.Vector2(POOL_CONFIG.center.x,POOL_CONFIG.center.z)},uStage2:{value:1},uStage3:{value:1},uFresnel:{value:POOL_CONFIG.fresnelScale},
     uDistortion:{value:POOL_CONFIG.refractionStrength},uResolution:{value:new THREE.Vector2()},
     uRefraction:{value:poolRefraction.texture},uShallow:{value:new THREE.Color(POOL_CONFIG.shallowColor)},uDeep:{value:new THREE.Color(POOL_CONFIG.deepColor)}
   };
@@ -695,6 +719,7 @@ function renderPoolScene(){
   poolWaveUniforms.uWaveScale.value=POOL_CONFIG.waveScale;
   poolWaveUniforms.uSpeedScale.value=POOL_CONFIG.speedScale;
   poolWaveUniforms.uStage2.value=poolStage2?1:0;
+  poolWaveUniforms.uStage3.value=poolStage3?1:0;
   poolWaveUniforms.uFresnel.value=poolQuality==='low'?0:POOL_CONFIG.fresnelScale;
   poolWaveUniforms.uDistortion.value=POOL_CONFIG.refractionStrength;
   if(poolStage2){
@@ -710,9 +735,10 @@ function renderPoolScene(){
 function initPoolLab(){
   const lab=document.getElementById('pool-lab');
   document.getElementById('pool-lab-toggle').addEventListener('click',()=>lab.classList.toggle('open'));
-  const stage1=document.getElementById('pool-stage1'),stage2=document.getElementById('pool-stage2');
+  const stage1=document.getElementById('pool-stage1'),stage2=document.getElementById('pool-stage2'),stage3=document.getElementById('pool-stage3');
   stage1.addEventListener('change',()=>poolStage1=stage1.checked);
   stage2.addEventListener('change',()=>poolStage2=stage2.checked);
+  stage3.addEventListener('change',()=>poolStage3=stage3.checked);
   document.getElementById('pool-quality').addEventListener('change',e=>{poolQuality=e.target.value;applyPoolQuality();});
   document.getElementById('pool-wave').addEventListener('input',e=>POOL_CONFIG.waveScale=Number(e.target.value));
   document.getElementById('pool-speed').addEventListener('input',e=>POOL_CONFIG.speedScale=Number(e.target.value));
