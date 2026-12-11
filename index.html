@@ -626,7 +626,7 @@ void main(){
   vec2 refractUV=screenUV+n.xz*uDistortion;
   vec3 refracted=texture2D(uRefraction,clamp(refractUV,vec2(.002),vec2(.998))).rgb;
   // A shallow-to-deep absorption gradient; edge softness comes from a noisy shoreline mask.
-  float edgeDistance=7.35-length(vPoolXZ);
+  float edgeDistance=12.2-length(vPoolXZ);
   float depth=smoothstep(.0,4.8,edgeDistance);
   vec3 waterColor=mix(uShallow,uDeep,depth);
   float edgeNoise=noise2(vPoolXZ*2.8+uTime*.025);
@@ -716,7 +716,7 @@ function createPool(){
   scene.add(group);
 
   const quality={low:{segments:80,target:.35},medium:{segments:160,target:.55},high:{segments:256,target:.8}};
-  const geometry=new THREE.CircleGeometry(7.35,quality[poolQuality].segments);geometry.rotateX(-Math.PI/2);
+  const geometry=new THREE.CircleGeometry(12.2,quality[poolQuality].segments);geometry.rotateX(-Math.PI/2);
   const wavesA=[],wavesB=[];
   for(let i=0;i<7;i++){const w=POOL_CONFIG.waves[i];wavesA.push(new THREE.Vector4(w.dir[0],w.dir[1],w.amplitude,w.wavelength));wavesB.push(new THREE.Vector3(w.steepness,w.speed,0));}
   poolRefraction=new THREE.WebGLRenderTarget(Math.max(1,Math.floor(innerWidth*quality[poolQuality].target)),Math.max(1,Math.floor(innerHeight*quality[poolQuality].target)),{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:true});
@@ -735,7 +735,7 @@ function applyPoolQuality(){
   if(!poolWater)return;
   const q={low:{segments:80,target:.35},medium:{segments:160,target:.55},high:{segments:256,target:.8}}[poolQuality];
   const old=poolWater.geometry;
-  poolWater.geometry=new THREE.CircleGeometry(7.35,q.segments);
+  poolWater.geometry=new THREE.CircleGeometry(12.2,q.segments);
   poolWater.geometry.rotateX(-Math.PI/2);old.dispose();
   poolRefraction.setSize(Math.max(1,Math.floor(innerWidth*q.target)),Math.max(1,Math.floor(innerHeight*q.target)));
   renderer.getDrawingBufferSize(poolWaveUniforms.uResolution.value);
