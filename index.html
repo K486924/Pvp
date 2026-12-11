@@ -63,6 +63,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #horse-action-wrap{display:none;position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:14;pointer-events:auto}
 #horse-action{min-width:142px;min-height:52px;padding:0 22px;border:1px solid #d9e8d0aa;border-radius:13px;background:linear-gradient(145deg,#a6bd82,#526d42);color:#10180f;font:900 13px system-ui;letter-spacing:.18em;box-shadow:0 6px 20px #0009;touch-action:manipulation}
 #horse-action:active{transform:scale(.96);filter:brightness(1.12)}
+#horse-dismount,#horse-jump{display:none;position:fixed;z-index:16;min-width:112px;height:54px;padding:0 18px;border:1px solid #d9e8d0aa;border-radius:13px;background:linear-gradient(145deg,#a6bd82,#526d42);color:#10180f;font:900 12px system-ui;letter-spacing:.14em;box-shadow:0 6px 20px #0009;touch-action:manipulation}
+#horse-dismount{left:22px;bottom:calc(158px + env(safe-area-inset-bottom,0px))}
+#horse-jump{right:16px;bottom:calc(22px + env(safe-area-inset-bottom,0px));min-width:84px;height:66px;border-color:#d7e8b8;background:linear-gradient(145deg,#d5e6a8,#718d52)}
+#horse-dismount:active,#horse-jump:active{transform:scale(.95);filter:brightness(1.12)}
+#horse-jump:disabled{opacity:.55}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -89,6 +94,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <div id="lookhint">Drag to turn</div>
 
 <div id="horse-action-wrap"><button id="horse-action" type="button">SADDLE</button></div>
+<button id="horse-dismount" type="button">DISMOUNT</button>
+<button id="horse-jump" type="button">JUMP</button>
 <div id="attack-controls" aria-label="Sword attacks">
   <button class="attack-btn" id="attack-thrust" data-attack="thrust" type="button">THRUST<small>3 · PIERCE</small></button>
   <button class="attack-btn" id="attack-heavy" data-attack="heavy" type="button">HEAVY<small>2 · POWER</small></button>
@@ -1205,6 +1212,9 @@ const wildHorses=[];
 let mountedHorse=null,activeHorse=null;
 const horseActionButton=document.getElementById('horse-action');
 const horseActionWrap=document.getElementById('horse-action-wrap');
+const horseDismountButton=document.getElementById('horse-dismount');
+const horseJumpButton=document.getElementById('horse-jump');
+const attackControls=document.getElementById('attack-controls');
 let horseClock=0;
 function horseSpot(){
   for(let attempt=0;attempt<45;attempt++){
@@ -1222,7 +1232,7 @@ function spawnWildHorse(){
   const spot=horseSpot(),heading=Math.random()*Math.PI*2;
   model.root.position.copy(spot);model.root.rotation.y=heading;
   scene.add(model.root,model.hair);
-  const state={horse:model,home:spot.clone(),target:spot.clone(),heading,speed:0,nextWander:0,fleeUntil:0,saddled:false};
+  const state={horse:model,home:spot.clone(),target:spot.clone(),heading,speed:0,rideSpeed:0,jumpVelocity:0,jumpHeight:0,groundY:spot.y,nextWander:0,fleeUntil:0,saddled:false};
   wildHorses.push(state);
   return state;
 }
@@ -1293,7 +1303,9 @@ function attachRider(state){
   updateMountedRider(state,0,.016);
   playerPosition.set(horse.root.position.x,0,horse.root.position.z);
   horseActionButton.textContent='DISMOUNT';
-  horseActionWrap.style.display='block';
+  horseActionWrap.style.display='none';
+  horseDismountButton.style.display='block';horseJumpButton.style.display='block';
+  attackControls.style.display='none';
 }
 function dismountRider(){
   if(!mountedHorse)return;
@@ -1302,6 +1314,9 @@ function dismountRider(){
   mount.remove(playerOperator.root);
   scene.add(playerOperator.root);
   mountedHorse=null;
+  state.rideSpeed=0;state.jumpHeight=0;state.jumpVelocity=0;state.horse.root.position.y=state.groundY;
+  horseDismountButton.style.display='none';horseJumpButton.style.display='none';
+  attackControls.style.display='flex';
   playerPosition.set(exit.x,0,exit.z);
   playerOperator.root.position.copy(playerPosition);
   playerOperator.root.rotation.set(0,yaw,0);
@@ -1309,6 +1324,14 @@ function dismountRider(){
   activeHorse=state;
   horseActionButton.textContent='MOUNT';
 }
+horseDismountButton.addEventListener('click',dismountRider);
+function jumpMountedHorse(){
+  if(!mountedHorse||mountedHorse.jumpHeight>.02)return;
+  mountedHorse.jumpVelocity=6.4;
+  horseJumpButton.disabled=true;
+}
+horseJumpButton.addEventListener('click',jumpMountedHorse);
+addEventListener('keydown',e=>{if(e.code==='Space'&&mountedHorse){e.preventDefault();jumpMountedHorse();}});
 horseActionButton.addEventListener('click',()=>{
   if(mountedHorse){dismountRider();return;}
   if(!activeHorse)return;
@@ -1323,7 +1346,8 @@ horseActionButton.addEventListener('click',()=>{
   attachRider(activeHorse);
 });
 function updateHorseInteraction(){
-  if(mountedHorse){horseActionButton.textContent='DISMOUNT';horseActionWrap.style.display='block';return;}
+  if(mountedHorse){horseActionWrap.style.display='none';horseDismountButton.style.display='block';horseJumpButton.style.display='block';attackControls.style.display='none';return;}
+  horseDismountButton.style.display='none';horseJumpButton.style.display='none';attackControls.style.display='flex';
   let best=null,bestDistance=5.2;
   for(const state of wildHorses){
     const d=Math.hypot(state.horse.root.position.x-playerPosition.x,state.horse.root.position.z-playerPosition.z);
@@ -1805,10 +1829,20 @@ function animate(now) {
   let mountedSpeed=0;
   if(mountedHorse){
     if(Math.abs(sideways)>.04)yaw+=sideways*dt*(forward>0?1.15:1.7);
-    mountedSpeed=forward>0?(sprintHeld?10.5:4.3)*Math.min(1,Math.abs(forward)):forward<0?-2.1*Math.min(1,Math.abs(forward)):0;
+    const targetRideSpeed=forward>0?(sprintHeld?8.2:4.6)*Math.min(1,Math.abs(forward)):forward<0?-1.8*Math.min(1,Math.abs(forward)):0;
+    const accel=targetRideSpeed===0?9:6.5;
+    mountedHorse.rideSpeed=THREE.MathUtils.damp(mountedHorse.rideSpeed,targetRideSpeed,accel,dt);
+    mountedHorse.rideSpeed=THREE.MathUtils.clamp(mountedHorse.rideSpeed,-1.8,8.2);
+    mountedSpeed=mountedHorse.rideSpeed;
     const dirX=-Math.sin(yaw),dirZ=-Math.cos(yaw);
     mountedHorse.horse.root.position.x+=dirX*mountedSpeed*dt;
     mountedHorse.horse.root.position.z+=dirZ*mountedSpeed*dt;
+    if(mountedHorse.jumpHeight>0||mountedHorse.jumpVelocity>0){
+      mountedHorse.jumpVelocity-=16*dt;
+      mountedHorse.jumpHeight=Math.max(0,mountedHorse.jumpHeight+mountedHorse.jumpVelocity*dt);
+      if(mountedHorse.jumpHeight===0){mountedHorse.jumpVelocity=0;horseJumpButton.disabled=false;}
+    }
+    mountedHorse.horse.root.position.y=mountedHorse.groundY+mountedHorse.jumpHeight;
     mountedHorse.horse.root.position.x=THREE.MathUtils.clamp(mountedHorse.horse.root.position.x,-HALF_WORLD+.5,HALF_WORLD-.5);
     mountedHorse.horse.root.position.z=THREE.MathUtils.clamp(mountedHorse.horse.root.position.z,-HALF_WORLD+.5,HALF_WORLD-.5);
     mountedHorse.horse.root.rotation.y=yaw+Math.PI/2;
