@@ -683,8 +683,8 @@ const spiderEnemy = (() => {
     }
     const s=stains.find(x=>!x.visible)||stains[0];s.visible=true;s.position.set(position.x,.025,position.z);s.scale.setScalar(.25+Math.random()*.28);
   }
-  let state='WANDER',stateTime=0,hp=100,heading=Math.PI,walkTime=0,attackCooldown=1.8,dead=false,hitFlash=0;
-  let wanderTarget=v(0,0,8),lungeHit=false;
+  let state='WANDER',stateTime=0,hp=100,heading=Math.PI,walkTime=0,attackCooldown=1.25,dead=false,hitFlash=0;
+  let wanderTarget=v(0,0,8),lungeHit=false,staggerVelocity=v(0,0,0),staggerStrength=0,attackTarget=v(0,0,0);
   function update(dt){
     if(dead)return;
     stateTime+=dt;walkTime+=dt;attackCooldown=Math.max(0,attackCooldown-dt);hitFlash=Math.max(0,hitFlash-dt);
@@ -693,26 +693,30 @@ const spiderEnemy = (() => {
     if(state==='WANDER'){
       if(distance<19) {state='CHASE';stateTime=0;}
       else if(wanderTarget.distanceTo(root.position)<2){wanderTarget.set(root.position.x+(Math.random()-.5)*22,0,root.position.z+(Math.random()-.5)*22);}
-    }else if(state==='CHASE'&&distance<3.15&&attackCooldown<=0){state='WINDUP';stateTime=0;lungeHit=false;}
-    else if(state==='WINDUP'&&stateTime>0.72){state='LUNGE';stateTime=0;}
-    else if(state==='LUNGE'&&stateTime>0.32){state='RECOVER';stateTime=0;attackCooldown=2.1;}
+    }else if(state==='CHASE'&&distance<6.2&&attackCooldown<=0){state='WINDUP';stateTime=0;lungeHit=false;attackTarget.set(playerPosition.x,0,playerPosition.z);}
+    else if(state==='WINDUP'&&stateTime>0.58){state='LUNGE';stateTime=0;}
+    else if(state==='LUNGE'&&stateTime>0.46){state='RECOVER';stateTime=0;attackCooldown=1.8;}
     else if(state==='RECOVER'&&stateTime>0.68){state=distance<22?'CHASE':'WANDER';stateTime=0;}
     else if(state==='STUN'&&stateTime>0.62){state=distance<24?'CHASE':'WANDER';stateTime=0;}
-    const target=(state==='WANDER')?wanderTarget:playerPosition;
+    const target=(state==='WANDER')?wanderTarget:(state==='LUNGE'?attackTarget:playerPosition);
     const dx=target.x-root.position.x,dz=target.z-root.position.z;
     const desired=Math.atan2(dx,dz);let da=Math.atan2(Math.sin(desired-heading),Math.cos(desired-heading));
     heading+=da*Math.min(1,dt*(state==='LUNGE'?8:4.2));
     root.rotation.y=heading;
-    let speed=state==='WANDER'?1.15:state==='CHASE'?3.15:state==='LUNGE'?12:0;
+    let speed=state==='WANDER'?1.15:state==='CHASE'?3.45:state==='LUNGE'?14:0;
     if(state==='CHASE')speed*=THREE.MathUtils.clamp(distance/7,.55,1);
     if(state==='WINDUP'||state==='RECOVER'||state==='STUN')speed=0;
-    if(state==='LUNGE')speed*=Math.sin(Math.PI*THREE.MathUtils.clamp(stateTime/.32,0,1));
-    root.position.x+=Math.sin(heading)*speed*dt;
-    root.position.z+=Math.cos(heading)*speed*dt;
-    const crouch=state==='WINDUP'?-.22:state==='LUNGE'?.12:state==='STUN'?.16:0;
-    root.position.y= Math.sin(walkTime*10)*.035*(speed>0?1:0)+crouch;
-    root.rotation.z=(state==='WINDUP'?.12:0)+Math.sin(walkTime*5)*.025*(speed>0?1:0);
-    abdomen.rotation.x=Math.sin(walkTime*2.4)*.035;
+    if(state==='LUNGE')speed*=Math.sin(Math.PI*THREE.MathUtils.clamp(stateTime/.46,0,1));
+    root.position.x+=Math.sin(heading)*speed*dt+staggerVelocity.x*dt;
+    root.position.z+=Math.cos(heading)*speed*dt+staggerVelocity.z*dt;
+    staggerVelocity.multiplyScalar(Math.exp(-7.5*dt));
+    staggerStrength=Math.max(0,staggerStrength-dt*2.8);
+    const leap=state==='LUNGE'?Math.sin(Math.PI*THREE.MathUtils.clamp(stateTime/.46,0,1))*1.05:0;
+    const crouch=state==='WINDUP'?-.34:state==='LUNGE'?.18:state==='STUN'?.12:0;
+    root.position.y=leap+Math.sin(walkTime*10)*.035*(speed>0?1:0)+crouch;
+    root.rotation.z=(state==='WINDUP'?.18:state==='LUNGE'?.08:0)+Math.sin(walkTime*5)*.025*(speed>0?1:0)+Math.sin(walkTime*31)*.12*staggerStrength;
+    root.rotation.x=Math.sin(walkTime*27)*.09*staggerStrength;
+    abdomen.rotation.x=Math.sin(walkTime*2.4)*.035+Math.sin(walkTime*24)*.18*staggerStrength;
     if(hitFlash>0)root.scale.setScalar(1+hitFlash*.12);else root.scale.setScalar(1);
     root.updateMatrixWorld(true);
     for(let i=0;i<legs.length;i++){
@@ -728,8 +732,15 @@ const spiderEnemy = (() => {
         l.plant.lerpVectors(l.from,l.to,t);l.plant.y=Math.sin(Math.PI*t)*.78;
       }else l.plant.y=0;
       const foot=l.plant.clone();
-      if(state==='WINDUP'&&l.footZ>.2)foot.y+=.55;
-      if(state==='LUNGE'&&l.footZ>.2){foot.x=playerPosition.x-root.position.x<0?root.position.x-.7:root.position.x+.7;foot.z=root.position.z+1.6;foot.y=.65;}
+      if(state==='WINDUP'&&l.footZ>.2)foot.y+=.72;
+      if(state==='LUNGE'&&l.footZ>.2){foot.x=root.position.x+Math.sin(heading)*1.55+l.side*.42;foot.z=root.position.z+Math.cos(heading)*1.55;foot.y=.85;}
+      if(staggerStrength>.01){
+        const sideSign=l.side;
+        foot.x+=Math.sin(heading)*staggerStrength*.42+Math.cos(heading)*sideSign*staggerStrength*.34;
+        foot.z+=Math.cos(heading)*staggerStrength*.42-Math.sin(heading)*sideSign*staggerStrength*.34;
+        if(i%2===0)foot.y+=staggerStrength*.18;
+      }
+      if(staggerStrength>.05)hip.y-=staggerStrength*.16;
       const delta=foot.clone().sub(hip),len=delta.length(),u=delta.clone().normalize(),L1=1.55,L2=2.05,D=THREE.MathUtils.clamp(len,.01,L1+L2-.04);
       const along=(L1*L1-L2*L2+D*D)/(2*D),height=Math.sqrt(Math.max(0,L1*L1-along*along));
       const pole=v(l.side*.65,.3,l.hipZ>0?1:-1).applyAxisAngle(up,heading);
@@ -738,10 +749,9 @@ const spiderEnemy = (() => {
       bone(l.upper,hip,knee,.17);bone(l.lower,knee,foot,.12);
       l.knee.position.copy(knee);l.knee.scale.setScalar(.22);l.foot.position.copy(foot);l.foot.scale.set(.2,.12,.3);
     }
-    if(state==='LUNGE'&&!lungeHit&&stateTime>.14&&distance<3.25){
-      lungeHit=true;
-      // Player damage is intentionally modest; later HUD/health work can tune it.
-      playerDamage(12);
+    if(state==='LUNGE'&&!lungeHit&&stateTime>.12){
+      const hitDistance=Math.hypot(playerPosition.x-root.position.x,playerPosition.z-root.position.z);
+      if(hitDistance<2.65){lungeHit=true;playerDamage(12);}
     }
     if(state==='WANDER'&&distance<19){state='CHASE';stateTime=0;}
     for(const p of blood){
@@ -751,9 +761,14 @@ const spiderEnemy = (() => {
       if(p.life<=0)p.mesh.visible=false;
     }
   }
-  function damage(amount,origin){
+  function damage(amount,bloodOrigin,attackerPosition){
     if(dead)return;
-    hp-=amount;hitFlash=.18;spawnBlood(origin,amount>=30?9:5);
+    hp-=amount;hitFlash=.22;spawnBlood(bloodOrigin,amount>=30?9:5);
+    const away=v(root.position.x-attackerPosition.x,0,root.position.z-attackerPosition.z);
+    if(away.lengthSq()<.001)away.set(-Math.sin(heading),0,-Math.cos(heading));
+    away.normalize();
+    staggerVelocity.addScaledVector(away,Math.min(7,2.8+amount*.075));
+    staggerStrength=Math.min(1,staggerStrength+.72);
     state='STUN';stateTime=0;
     if(hp<=0){hp=0;dead=true;state='DEAD';spawnBlood(root.position.clone().add(v(0,1,0)),12);root.rotation.z=.8;root.position.y=-.18;}
   }
@@ -1003,7 +1018,7 @@ function animate(now) {
       const dist=Math.hypot(dx,dz),facing=(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/Math.max(.001,dist);
       if(!spiderEnemy.dead&&dist<3.35&&facing>.05){
         attack.spiderHit=true;
-        spiderEnemy.damage(attack.type==='heavy'?48:attack.type==='thrust'?34:24,spiderEnemy.root.position.clone().add(new THREE.Vector3(0,1.4,0)));
+        spiderEnemy.damage(attack.type==='heavy'?48:attack.type==='thrust'?34:24,spiderEnemy.root.position.clone().add(new THREE.Vector3(0,1.4,0)),playerPosition);
       }
     }
   }
