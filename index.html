@@ -59,6 +59,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .pool-stage input{accent-color:#65d6c9}
 .pool-note{color:#9bbab0;font-size:9px;line-height:1.4;margin-top:8px}
 
+
+#horse-action-wrap{display:none;position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:14;pointer-events:auto}
+#horse-action{min-width:142px;min-height:52px;padding:0 22px;border:1px solid #d9e8d0aa;border-radius:13px;background:linear-gradient(145deg,#a6bd82,#526d42);color:#10180f;font:900 13px system-ui;letter-spacing:.18em;box-shadow:0 6px 20px #0009;touch-action:manipulation}
+#horse-action:active{transform:scale(.96);filter:brightness(1.12)}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -83,6 +87,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <div id="help">Move · Drag to turn · Shift sprint · 1 / 2 / 3 attack</div>
 <div id="joystick"><div id="stick"></div></div>
 <div id="lookhint">Drag to turn</div>
+
+<div id="horse-action-wrap"><button id="horse-action" type="button">SADDLE</button></div>
 <div id="attack-controls" aria-label="Sword attacks">
   <button class="attack-btn" id="attack-thrust" data-attack="thrust" type="button">THRUST<small>3 · PIERCE</small></button>
   <button class="attack-btn" id="attack-heavy" data-attack="heavy" type="button">HEAVY<small>2 · POWER</small></button>
@@ -967,6 +973,403 @@ const playerOperator = createStarterOperator();
 
 playerOperator.root.position.copy(playerPosition);
 
+/* Wild procedural horses: isolated copy of the repository's procedural horse rig. */
+const WildHorseFactory = (() => {
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),PI=Math.PI,Y=V(0,1,0);
+const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+const mix=(a,b,t)=>a+(b-a)*t,C=h=>{const c=new THREE.Color(h);return [c.r,c.g,c.b]},cmix=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
+const h3=(x,y,z)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)};
+function n3(x,y,z){const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z),u=sm(0,1,x-ix),v=sm(0,1,y-iy),w=sm(0,1,z-iz);
+  const q=(a,b,c)=>mix(mix(h3(ix+a,iy+b,iz+c),h3(ix+a+1,iy+b,iz+c),u),mix(h3(ix+a,iy+b+1,iz+c),h3(ix+a+1,iy+b+1,iz+c),u),v);
+  return mix(q(0,0,0),q(0,0,1),w);}
+
+// ---- Variations: coat, points (legs/muzzle), hair, markings, and build
+const VARS=[
+ {name:'Bay',coat:0x8a4a26,pts:0x17120f,hair:0x17120f,sock:0,blaze:0,pat:'',s:1,bt:1,ll:1,mm:1,tm:1},
+ {name:'Black',coat:0x131316,pts:0x0c0c0e,hair:0x0c0c0e,sock:0,blaze:1,pat:'',s:1.05,bt:1.06,ll:1,mm:1.2,tm:1.1},
+ {name:'Palomino',coat:0xd9a85a,pts:0xc79a55,hair:0xf3ead2,sock:0,blaze:1,pat:'',s:1,bt:1,ll:1,mm:1.2,tm:1.1},
+ {name:'Grey dapple',coat:0xb4b8bd,pts:0x6d7075,hair:0xe2e4e8,sock:0,blaze:0,pat:'dapple',s:1,bt:1,ll:1,mm:1.1,tm:1.1},
+ {name:'Pinto',coat:0x7a3b1e,pts:0x3b2415,hair:0x3b2415,sock:1,blaze:1,pat:'pinto',s:1,bt:1,ll:1,mm:1,tm:1},
+ {name:'Draft',coat:0x9c4a1f,pts:0xf2ede4,hair:0xefe6d2,sock:1,blaze:1,pat:'',s:1.12,bt:1.2,ll:.92,mm:1.4,tm:1.2},
+ {name:'Pony',coat:0x6b4a32,pts:0x2a1c12,hair:0x1c140f,sock:0,blaze:0,pat:'',s:.68,bt:1.2,ll:.8,mm:1.9,tm:1.5},
+ {name:'Arabian',coat:0xe9e6df,pts:0xd8d4cb,hair:0xe9e6df,sock:0,blaze:0,pat:'',s:.98,bt:.88,ll:1.06,mm:1.2,tm:1.3}
+];
+function randomVariant(){
+  const r=Math.random,coat=new THREE.Color().setHSL(.02+r()*.12,.45+r()*.35,.1+r()*.35).getHex(),dark=r()<.6;
+  const sc=(h,k)=>new THREE.Color(h).multiplyScalar(k).getHex();
+  return {name:'Random',coat,pts:dark?0x17120f:sc(coat,.6),hair:r()<.5?(dark?0x17120f:0xf1e8d0):sc(coat,.5),sock:r()<.35?1:0,blaze:r()<.5?1:0,
+    pat:['','','dapple','pinto'][r()*4|0],s:.8+r()*.35,bt:.9+r()*.3,ll:.85+r()*.2,mm:.8+r()*1.1,tm:.8+r()*.8};
+}
+
+
+// ---- Mesh helpers
+function grid(R,Cn,fn,mat){
+  const g=new THREE.BufferGeometry(),pos=new Float32Array((R+1)*(Cn+1)*3),idx=[];
+  for(let i=0;i<=R;i++)for(let j=0;j<=Cn;j++){const p=fn(i/R,j/Cn*2*PI);pos.set([p.x,p.y,p.z],(i*(Cn+1)+j)*3);}
+  for(let i=0;i<R;i++)for(let j=0;j<Cn;j++){const a=i*(Cn+1)+j,b=a+Cn+1;idx.push(a,b,a+1,b,b+1,a+1);}
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(pos.length),3));
+  g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.castShadow=true;return m;
+}
+function loft(path,rw,rh,R,Cn,mat){
+  return grid(R,Cn,(u,a)=>{
+    const P=path(u),T=path(Math.min(1,u+.01)).sub(path(Math.max(0,u-.01))).normalize(),N=T.clone().cross(Y).normalize(),B=N.clone().cross(T);
+    return P.addScaledVector(N,Math.cos(a)*rw(u)).addScaledVector(B,Math.sin(a)*rh(u));},mat);
+}
+function paint(m,fn){const g=m.geometry,p=g.attributes.position,n=g.attributes.normal,c=g.attributes.color;
+  for(let i=0;i<p.count;i++){const k=fn(p.getX(i),p.getY(i),p.getZ(i),n.getX(i),n.getY(i),n.getZ(i));c.setXYZ(i,k[0],k[1],k[2]);}c.needsUpdate=true;}
+const ball=new THREE.SphereGeometry(1,14,10),cone=new THREE.ConeGeometry(1,1,6),bgeo=new THREE.CylinderGeometry(.6,1,1,8);
+function setBone(m,a,b,r){const d=b.clone().sub(a),l=d.length();m.position.copy(a).addScaledVector(d,.5);m.scale.set(r,l,r);m.quaternion.setFromUnitVectors(Y,d.normalize());}
+
+// ---- The horse
+const K=[0,.04,.12,.3,.45,.6,.72,.85,.97,1],RY=[.05,.45,.58,.62,.6,.55,.48,.37,.25,.05],RW=[.04,.4,.5,.5,.46,.34,.2,.17,.15,.04];
+const prof=(vals,u)=>{for(let i=1;i<K.length;i++)if(u<=K[i])return mix(vals[i-1],vals[i],sm(K[i-1],K[i],u));return vals[vals.length-1];};
+const caps=u=>Math.sqrt(Math.max(0,1-Math.pow(Math.max(0,(.08-u)/.08),2)))*Math.sqrt(Math.max(0,1-Math.pow(Math.max(0,(u-.94)/.06),2)));
+
+function createHorse(v){
+  const root=new THREE.Group(),bodyG=new THREE.Group(),s=v.s,yo=(v.ll-1)*1.66;
+  root.add(bodyG);root.scale.setScalar(s);bodyG.position.y=yo;
+  const skin=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.05});
+  const spine=new THREE.CatmullRomCurve3([V(-1.4,1.6,0),V(-.9,1.72,0),V(0,1.7,0),V(.85,1.74,0),V(1.2,1.85,0),V(1.5,2.12,0),V(1.8,2.45,0),V(1.97,2.62,0)]);
+  const body=loft(u=>spine.getPointAt(u),u=>prof(RW,u)*v.bt,u=>prof(RY,u)*(.6+.4*v.bt),90,20,skin);
+  const head=new THREE.CatmullRomCurve3([V(1.9,2.62,0),V(2.2,2.46,0),V(2.46,2.23,0),V(2.68,2.02,0)]);
+  const hd=loft(u=>head.getPointAt(u),u=>.16*(1-.35*sm(.2,1,u))*caps(u),u=>(.27*(1-.48*sm(.15,1,u))+.04*Math.exp(-Math.pow((u-.3)/.15,2)))*caps(u),30,16,skin);
+  const cc=C(v.coat),pc=C(v.pts),wc=C(0xf1ece4);
+  const coat=(x,y,z,nx,ny)=>{let c=cc;
+    if(v.pat==='dapple')c=cmix(c,cmix(cc,pc,.5),sm(.5,.68,n3(x*7,y*7,z*7))*.7);
+    if(v.pat==='pinto')c=cmix(c,wc,sm(.48,.56,n3(x*1.3+3,y*1.5,z*1.3)));
+    c=cmix(c,c.map(q=>Math.min(1,q*1.3)),sm(.2,.9,-ny)*.5);
+    const f=.94+.06*n3(x*40,y*40,z*40);return c.map(q=>q*f);};
+  paint(body,coat);
+  paint(hd,(x,y,z,nx,ny)=>{let c=coat(x,y,z,nx,ny);c=cmix(c,pc,sm(2.4,2.75,x)*.85);if(v.blaze&&Math.abs(z)<.05&&ny>.1&&x>2)c=wc;return c;});
+  const dock=new THREE.CatmullRomCurve3([V(-1.28,1.84,0),V(-1.6,1.84,0),V(-1.86,1.68,0),V(-2,1.4,0)]);
+  const tl=loft(u=>dock.getPointAt(u),u=>.12*(1-.6*u),u=>.13*(1-.6*u),20,10,skin);paint(tl,coat);
+  // tail swings from its base
+  const tailBase=V(-1.28,1.84,0),tailG=new THREE.Group();tailG.position.copy(tailBase);tl.position.copy(tailBase).negate();tailG.add(tl);
+  bodyG.add(body,hd,tailG);
+  const em=new THREE.MeshStandardMaterial({color:0x100806,roughness:.1}),dk=new THREE.MeshBasicMaterial({color:0x0a0606});
+  const add=(g,m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);bodyG.add(o);return o;};
+  [-1,1].forEach(d=>{
+    add(ball,em,2.17,2.5,d*.16,.04,.04,.03);add(ball,dk,2.67,2.06,d*.085,.025,.02,.02);
+    const ear=add(cone,new THREE.MeshStandardMaterial({color:v.coat,roughness:.6}),1.95,2.91,d*.1,.06,.24,.045);ear.quaternion.setFromUnitVectors(Y,V(.15,1,d*.35).normalize());
+  });
+
+  // saddle: pad, leather seat, girth and stirrups, shaped to this horse's back
+  const saddle=new THREE.Group();bodyG.add(saddle);saddle.visible=false;
+  const lmat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.6,side:THREE.DoubleSide});
+  const at=x=>{let u=0;while(u<1&&spine.getPointAt(u).x<x)u+=.005;return {y:spine.getPointAt(u).y,ry:prof(RY,u)*(.6+.4*v.bt),rw:prof(RW,u)*v.bt};};
+  const sheet=(x0,x1,spread,off,color,lip)=>saddle.add(grid(14,18,(i,a)=>{const x=mix(x0,x1,i),b=at(x),th=(a/(2*PI)-.5)*2*spread,o=off+lip*Math.pow(Math.abs(i-.5)*2,3)*Math.max(0,Math.cos(th*2));
+    return V(x,b.y+Math.cos(th)*(b.ry+o),-Math.sin(th)*(b.rw+o));},lmat(color)));
+  sheet(-.22,.74,1.5,.025,0xa3242b,0);
+  sheet(-.12,.62,1.05,.055,0x5a3218,.13);
+  sheet(.2,.3,PI,.035,0x2a180d,0);
+  [-1,1].forEach(d=>{const b=at(.3),z=d*(b.rw+.11);
+    const strap=new THREE.Mesh(new THREE.BoxGeometry(.07,.62,.025),lmat(0x2a180d));strap.position.set(.3,b.y+.12,z);
+    const iron=new THREE.Mesh(new THREE.TorusGeometry(.1,.022,8,16),new THREE.MeshStandardMaterial({color:0xc9ccd1,metalness:.7,roughness:.3}));iron.position.set(.3,b.y-.28,z);
+    saddle.add(strap,iron);});
+
+  // grip handle at the front of the seat, with reins running to the mouth
+  const hb=at(.6),hy=hb.y+hb.ry+.17;
+  const grip=new THREE.Mesh(new THREE.TorusGeometry(.14,.035,10,20,PI),lmat(0x1d1109));grip.position.set(.6,hy,0);grip.rotation.y=PI/2;saddle.add(grip);
+  [-1,1].forEach(d=>{
+    const path=new THREE.CatmullRomCurve3([V(2.5,2.1,d*.14),V(1.9,2.2,d*.3),V(1.15,2.28,d*.33*v.bt),V(.6,hy+.03,d*.14)]);
+    saddle.add(new THREE.Mesh(new THREE.TubeGeometry(path,30,.016,6),lmat(0x1d1109)));
+  });
+
+  // legs (two-bone IK, planted in world space)
+  const lm=new THREE.MeshStandardMaterial({color:v.pat==='pinto'?0xf1ece4:v.coat,roughness:.5}),
+    sk=new THREE.MeshStandardMaterial({color:v.sock?0xf1ece4:v.pts,roughness:.5}),hm=new THREE.MeshStandardMaterial({color:v.sock?0xb9aea0:0x1a1410,roughness:.4});
+  const mk=(g,m)=>{const o=new THREE.Mesh(g,m);o.castShadow=true;root.add(o);return o;};
+  const seg=(r1,r2,m)=>mk(new THREE.CylinderGeometry(r2,r1,1,12),m);
+  const joint=(r,m)=>{const o=mk(ball,m);o.scale.setScalar(r);return o;};
+  const legs=[[1,1],[1,-1],[-1,1],[-1,-1]].map(([f,d])=>{const F=f>0;return {F,d,x:F?.95:-1.02,
+    m1:mk(ball,lm),m2:mk(ball,lm),
+    u:seg(F?.15:.19,.09,lm),k:joint(.095,sk),l:seg(.082,.067,sk),fb:joint(.082,sk),p:seg(.065,.075,sk),h:seg(.12,.082,hm),fw:null,st:-1};});
+  // muscle: flattened oval running between two joints, mostly buried in the body
+  const muscle=(m,a,b,rx,rz)=>{setBone(m,a,b,1);m.scale.set(rx,a.distanceTo(b)*.68,rz);};
+
+  // hair strands: simulated in world space, drawn as camera-facing ribbons
+  const strands=[],hc=C(v.hair);
+  function addS(rootP,dir,n,seg,w,k){strands.push({root:rootP,dir:dir.normalize(),n,seg:seg*s,w:w*s,k,
+    nodes:Array.from({length:n+1},()=>V(0,0,0)),prev:Array.from({length:n+1},()=>V(0,0,0)),init:false,tone:.85+Math.random()*.25});}
+  // point on the top surface of the neck
+  const crest=(u,z)=>{const P=spine.getPointAt(u),T=spine.getTangentAt(u),ry=prof(RY,u)*(.6+.4*v.bt)*.96;return V(P.x-T.y*ry,P.y+T.x*ry,z);};
+  // short layer covering the whole top of the neck, so no bare strip
+  for(let i=0;i<140;i++){const u=.98-.38*i/139,z=(Math.random()-.5)*.13;
+    addS(crest(u,z),V(-.8,.35,z*5),4,.2*Math.min(1.4,v.mm)/4,.08,.16);}
+  for(let i=0;i<150;i++){const side=i%2?1:-1,u=.97-.37*i/149,P=spine.getPointAt(u),ry=prof(RY,u)*(.6+.4*v.bt),r=Math.random();
+    addS(crest(u,side*.05),V(-.25+(r-.5)*.3,-.45,side*(1+r*.3)),6,  .55*v.mm/6,.085,.09);}
+  // forelock: starts between the ears and falls forward over the forehead
+  for(let i=0;i<45;i++){const z=(Math.random()-.5)*.14;
+    addS(V(1.96+Math.random()*.08,2.89,z),V(.9,-.38,z*2.5),5,(.08+Math.random()*.025)*Math.min(1.3,v.mm),.055,.22);}
+  for(let i=0;i<110;i++){const r=Math.random();
+    addS(dock.getPointAt(.82+r*.18).add(V(0,0,(Math.random()-.5)*.08)).sub(tailBase),V(-.35,-.9,(r-.5)*.35),9,1.2*v.tm/9,.09,.045);strands[strands.length-1].g=tailG;}
+  const vc=strands.reduce((a,t)=>a+(t.n+1)*2,0),pos=new Float32Array(vc*3),col=new Float32Array(vc*3),idx=[];
+  let o=0;strands.forEach(t=>{t.o=o;for(let j=0;j<=t.n;j++){const c=cmix(hc.map(q=>q*.7*t.tone),hc.map(q=>Math.min(1,q*1.15*t.tone)),j/t.n);
+    for(let e=0;e<2;e++)col.set(c,(o+j*2+e)*3);}
+    for(let j=0;j<t.n;j++){const a=o+j*2;idx.push(a,a+1,a+2,a+2,a+1,a+3);}o+=(t.n+1)*2;});
+  const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.BufferAttribute(pos,3));hg.setAttribute('color',new THREE.BufferAttribute(col,3));hg.setIndex(idx);
+  const hair=new THREE.Mesh(hg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6,side:THREE.DoubleSide}));hair.frustumCulled=false;
+
+  // solid shapes the hair rests on (neck, body, head), so it never passes through
+  const solids=[];
+  for(let i=0;i<=22;i++){const u=.03+.95*i/22;solids.push([spine.getPointAt(u),prof(RY,u)*(.6+.4*v.bt),prof(RW,u)*v.bt+.015]);}
+  for(let i=0;i<=4;i++){const u=.1+.7*i/4;solids.push([head.getPointAt(u),.25*(1-.45*u),.17]);}
+  const inv=new THREE.Matrix4(),q3=V(0,0,0);
+  function collide(p){
+    q3.copy(p).applyMatrix4(inv);let hit=false;
+    for(const [c,ry,rw] of solids){const x=q3.x-c.x,y=q3.y-c.y,z=q3.z-c.z,d=Math.hypot(x/ry,y/ry,z/rw);
+      if(d<1&&d>.001){q3.set(c.x+x/d,c.y+y/d,c.z+z/d);hit=true;}}
+    if(hit)p.copy(q3).applyMatrix4(bodyG.matrixWorld);
+  }
+  let ph=0,act=null,ak=0;
+  function update(t,dt,speed,camPos){
+    root.updateMatrixWorld(true);
+    const G=speed>6,duty=G?.3:.65,S=(G?1.38:.8)*v.ll,mv=Math.min(1,speed);
+    ph=(ph+dt*speed*duty/(S*s))%1;
+    const w=ph*2*PI,rock=G?Math.sin(w+.6)*.075:Math.sin(w*2)*.012*mv,bob=G?Math.sin(w-1)*.09:Math.sin(w*2)*.02*mv;
+    let ang=rock,h=0,a=0,px=0,py=1.6;
+    if(act){ak+=dt/(act==='jump'?1.1:2.6);if(ak>=1)act=null;}
+    if(act==='jump'){a=Math.sin(PI*ak);h=Math.sin(PI*Math.min(1,Math.max(0,(ak-.15)/.7)))*1.15;ang=Math.sin(2*PI*ak)*.32;}
+    if(act==='rear'){a=sm(0,.3,ak)*(1-sm(.72,1,ak));ang=a*.9;px=-.95;py=1.35;}
+    const co=Math.cos(ang),si=Math.sin(ang);
+    bodyG.rotation.z=ang;bodyG.position.set(px-(co*px-si*py),yo+bob+h+py-(si*px+co*py),0);// tail: lifts and bobs with each stride, and flicks now and then, even standing still
+    const run=Math.min(1,speed/9),flick=Math.pow(Math.max(0,Math.sin(t*1.3)*Math.sin(t*.47+1)),6);
+    tailG.rotation.z=-(run*.45+Math.sin(ph*2*PI*(G?1:2))*(G?.16:.07)*Math.min(1,speed)+Math.sin(t*1.8)*.03+flick*.25);
+    tailG.rotation.y=flick*Math.sin(t*14)*.6+Math.sin(t*.9)*.06;
+    bodyG.updateMatrix();bodyG.updateMatrixWorld(true);
+    legs.forEach((l,li)=>{
+      // footfall order: gallop = hind, hind, fore, fore, then airborne
+      const off0=G?(l.F?(l.d>0?.38:.52):(l.d>0?0:.13)):(l.F?(l.d>0?.25:.75):(l.d>0?0:.5));
+      const p=(ph-off0+1)%1,q=p<duty?0:(p-duty)/(1-duty),lift=Math.sin(PI*q);
+      const off=(p<duty?S*(.5-p/duty):S*(sm(0,1,q)-.5))*mv,Z=l.d*.29*v.bt;
+      const F=V(l.x+off,.03+lift*(G?(l.F?.6:.45):.18)*mv,l.d*.24*v.bt);
+      let an=-.22+lift*(G?1.7:.9)*mv;
+      if(a&&(act==='jump'||l.F))an=mix(an,1.5,a);
+      const FA=F.clone().add(V(Math.sin(an)*.23,Math.cos(an)*.23,0));
+      const T=P=>P.applyMatrix4(bodyG.matrix),ll=v.ll,lo=(ll-1)*-1.66;
+      if(a){
+        if(act==='jump'||l.F){
+          const paw=act==='rear'?Math.sin(t*9+l.d*1.6)*.16:0;
+          const tk=T(V(l.F?1.32+paw*.5:-1.45,(l.F?.72:.55)+paw+(l.F&&l.d>0?.12:0),l.d*.24*v.bt));
+          F.lerp(tk,a);FA.copy(F).add(V(Math.sin(an-ang)*.23,Math.cos(an-ang)*.23,0));
+        }else{F.x=mix(F.x,l.x+.2,a);F.y=mix(F.y,.03,a);FA.copy(F).add(V(-.05,.22,0));}
+      }
+      const top=T(V(l.F?.78:-.95,l.F?1.92:1.88,l.d*.2*v.bt)),
+        mid=T(V(l.F?1.14+off*.25:-.7+off*.35,l.F?1.48:1.38,Z)),
+        el=l.F?T(V(.94+off*.5,1.2+lo*.4-Math.abs(off)*.08,l.d*.27*v.bt)):mid;
+      const L1=(l.F?.52:.66)*ll,L2=(l.F?.5:.62)*ll,dv=FA.clone().sub(el),len=dv.length(),u=dv.clone().normalize();
+      const k=Math.max(1,len/(L1+L2-.005)),A=L1*k,B=L2*k,along=(A*A-B*B+len*len)/(2*len),hh=Math.sqrt(Math.max(0,A*A-along*along));
+      const pole=l.F?V(co,si,0):V(-1,0,0),bend=pole.sub(u.clone().multiplyScalar(pole.dot(u))).normalize();
+      const Kn=el.clone().addScaledVector(u,along).addScaledVector(bend,hh);
+      muscle(l.m1,top,mid,(l.F?.2:.3)*v.bt,.16*v.bt);
+      muscle(l.m2,mid,l.F?el:Kn.clone().lerp(mid,.35),(l.F?.15:.2)*v.bt,.13*v.bt);
+      setBone(l.u,el,Kn,1);setBone(l.l,Kn,FA,1);setBone(l.p,FA,F.clone().lerp(FA,.4),1);setBone(l.h,F.clone().lerp(FA,-.1),F.clone().lerp(FA,.5),1);
+      l.k.position.copy(Kn);l.fb.position.copy(FA);
+      [l.u,l.l,l.p,l.h].forEach(m=>m.scale.x=m.scale.z=1);
+    });
+    const dtc=Math.min(dt,.033),fwd=V(1,0,0).transformDirection(root.matrixWorld);
+    inv.copy(bodyG.matrixWorld).invert();
+    strands.forEach(st=>{
+      const par=st.g||bodyG,r=par.localToWorld(st.root.clone()),d=st.dir.clone().transformDirection(par.matrixWorld);st.nodes[0].copy(r);
+      for(let j=1;j<=st.n;j++){
+        const p=st.nodes[j],tg=r.clone().addScaledVector(d,st.seg*j);
+        if(!st.init){p.copy(tg);st.prev[j].copy(tg);continue;}
+        const vel=p.clone().sub(st.prev[j]).multiplyScalar(.92);st.prev[j].copy(p);p.add(vel);p.y-=9.8*dtc*dtc*.6*s;
+        // headwind: blows from the front, stronger the faster the horse goes
+        const gust=1+.35*Math.sin(t*11+j*1.3+st.tone*20);
+        p.addScaledVector(fwd,-speed*1.5*gust*dtc*dtc*s);
+        p.y+=Math.sin(t*13+j+st.tone*31)*speed*.25*dtc*dtc*s;
+        p.x+=Math.sin(t*1.7+j*.5+st.tone*6)*.0006*s;if(j===1)p.lerp(tg,st.k*2);p.y=Math.max(p.y,.03);
+      }
+      st.init=true;
+      for(let j=1;j<=st.n;j++){const a=st.nodes[j-1],b=st.nodes[j];const dr=b.clone().sub(a).normalize();b.copy(a).addScaledVector(dr,st.seg);if(j>1)collide(b);}
+      for(let j=0;j<=st.n;j++){
+        const tn=st.nodes[Math.min(j+1,st.n)].clone().sub(st.nodes[Math.max(j-1,0)]),cam=camPos.clone().sub(st.nodes[j]),
+          w=tn.cross(cam).normalize().multiplyScalar(st.w*(1-.8*j/st.n)*.5),p=st.nodes[j];
+        pos.set([p.x-w.x,p.y-w.y,p.z-w.z,p.x+w.x,p.y+w.y,p.z+w.z],(st.o+j*2)*3);
+      }
+    });
+    hg.attributes.position.needsUpdate=true;
+  }
+  root.traverse(m=>{if(m.isMesh)m.castShadow=true;});
+  return {root,hair,update,saddle,go:n=>{if(!act){act=n;ak=0;}},doing:()=>act,center:()=>root.localToWorld(V(0,1.8,0))};
+}
+
+
+return {createHorse,randomVariant,VARS};
+})();
+
+/* Wild horses and mounted rider. The rider is parented to the horse's moving body,
+   so the saddle, body bob, jump/rear and breed scale are inherited automatically. */
+const wildHorses=[];
+let mountedHorse=null,activeHorse=null;
+const horseActionButton=document.getElementById('horse-action');
+const horseActionWrap=document.getElementById('horse-action-wrap');
+let horseClock=0;
+function horseSpot(){
+  for(let attempt=0;attempt<45;attempt++){
+    const a=Math.random()*Math.PI*2,r=34+Math.random()*72;
+    const x=THREE.MathUtils.clamp(playerPosition.x+Math.cos(a)*r,-HALF_WORLD+12,HALF_WORLD-12);
+    const z=THREE.MathUtils.clamp(playerPosition.z+Math.sin(a)*r,-HALF_WORLD+12,HALF_WORLD-12);
+    const blocked=(typeof treeObstacles!=='undefined'&&treeObstacles.some(t=>Math.hypot(x-t.x,z-t.z)<(t.radius||1.5)+3))
+      ||(typeof POOL_CONFIG!=='undefined'&&Math.hypot(x-POOL_CONFIG.center.x,z-POOL_CONFIG.center.z)<27);
+    if(!blocked)return new THREE.Vector3(x,0,z);
+  }
+  return new THREE.Vector3(playerPosition.x+42,0,playerPosition.z+36);
+}
+function spawnWildHorse(){
+  const model=WildHorseFactory.createHorse(WildHorseFactory.randomVariant());
+  const spot=horseSpot(),heading=Math.random()*Math.PI*2;
+  model.root.position.copy(spot);model.root.rotation.y=heading;
+  scene.add(model.root,model.hair);
+  const state={horse:model,home:spot.clone(),target:spot.clone(),heading,speed:0,nextWander:0,fleeUntil:0,saddled:false};
+  wildHorses.push(state);
+  return state;
+}
+for(let i=0;i<4;i++)spawnWildHorse();
+
+function horseIk(parent,upper,lower,start,target,l1,l2,pole){
+  const delta=target.clone().sub(start),distance=THREE.MathUtils.clamp(delta.length(),Math.abs(l1-l2)+.002,l1+l2-.002);
+  const direction=delta.normalize();
+  const bend=pole.clone().addScaledVector(direction,-pole.dot(direction)).normalize();
+  const along=(l1*l1-l2*l2+distance*distance)/(2*distance);
+  const height=Math.sqrt(Math.max(0,l1*l1-along*along));
+  const middle=start.clone().addScaledVector(direction,along).addScaledVector(bend,height);
+  const down=new THREE.Vector3(0,-1,0);
+  const qUpper=new THREE.Quaternion().setFromUnitVectors(down,middle.clone().sub(start).normalize());
+  const qLower=new THREE.Quaternion().setFromUnitVectors(down,target.clone().sub(middle).normalize());
+  upper.quaternion.copy(qUpper);
+  lower.quaternion.copy(qUpper.clone().invert().multiply(qLower));
+}
+function updateMountedRider(state,speed,dt){
+  const horse=state.horse;
+  const mount=horse.saddle.parent;
+  const rig=playerOperator;
+  const galloping=speed>6;
+  const bounce=galloping?Math.sin(horseClock*8)*.045:Math.sin(horseClock*5)*.012;
+  rig.pelvis.position.y=.91+bounce;
+  // Keep the pelvis at the saddle's specified Bay-horse anchor.
+  rig.root.position.set(.25,2.40-rig.pelvis.position.y,0);
+  rig.root.rotation.set(0,-Math.PI/2,0);
+  const lean=galloping?Math.PI/4:Math.PI/36;
+  rig.torso.rotation.z+=(-lean-rig.torso.rotation.z)*Math.min(1,dt*9);
+  rig.torso.rotation.x=0;
+  rig.torso.rotation.y=0;
+  rig.headPivot.rotation.set(-rig.torso.rotation.z*.38,0,0);
+  rig.pelvis.rotation.set(0,0,0);
+  mount.updateMatrixWorld(true);
+  rig.root.updateMatrixWorld(true);
+
+  const anchor=(x,y,z)=>mount.localToWorld(new THREE.Vector3(x,y,z));
+  const leftFoot=anchor(.30,1.42,-.57),rightFoot=anchor(.30,1.42,.57);
+  const leftHand=anchor(.60,2.45,-.14),rightHand=anchor(.60,2.45,.14);
+  const pelvis=rig.pelvis,torso=rig.torso;
+  pelvis.updateMatrixWorld(true);torso.updateMatrixWorld(true);
+  const legTargets=[leftFoot,rightFoot].map(p=>pelvis.worldToLocal(p.clone()));
+  horseIk(pelvis,rig.leftLeg.hip,rig.leftLeg.knee,rig.leftLeg.hip.position.clone(),legTargets[0],.43,.42,new THREE.Vector3(-.25,0,-1));
+  horseIk(pelvis,rig.rightLeg.hip,rig.rightLeg.knee,rig.rightLeg.hip.position.clone(),legTargets[1],.43,.42,new THREE.Vector3(.25,0,-1));
+  const armTargets=[leftHand,rightHand].map(p=>torso.worldToLocal(p.clone()));
+  horseIk(torso,rig.leftArm.shoulder,rig.leftArm.elbow,rig.leftArm.shoulder.position.clone(),armTargets[0],.28,.255,new THREE.Vector3(-.18,0,-1));
+  horseIk(torso,rig.rightArm.shoulder,rig.rightArm.elbow,rig.rightArm.shoulder.position.clone(),armTargets[1],.28,.255,new THREE.Vector3(.18,0,-1));
+  rig.leftArm.hand.rotation.set(0,0,0);rig.rightArm.hand.rotation.set(0,0,0);
+  rig.swordGroup.visible=false;
+}
+function attachRider(state){
+  const horse=state.horse;
+  const mount=horse.saddle.parent;
+  mount.add(playerOperator.root);
+  mountedHorse=state;
+  playerOperator.root.position.set(.25,1.49,0);
+  playerOperator.root.rotation.set(0,-Math.PI/2,0);
+  playerOperator.swordGroup.visible=false;
+  horse.root.rotation.y=yaw+Math.PI/2;
+  updateMountedRider(state,0,.016);
+  playerPosition.set(horse.root.position.x,0,horse.root.position.z);
+  horseActionButton.textContent='DISMOUNT';
+  horseActionWrap.style.display='block';
+}
+function dismountRider(){
+  if(!mountedHorse)return;
+  const state=mountedHorse,mount=state.horse.saddle.parent;
+  const exit=mount.localToWorld(new THREE.Vector3(-.65,.05,1.25));
+  mount.remove(playerOperator.root);
+  scene.add(playerOperator.root);
+  mountedHorse=null;
+  playerPosition.set(exit.x,0,exit.z);
+  playerOperator.root.position.copy(playerPosition);
+  playerOperator.root.rotation.set(0,yaw,0);
+  playerOperator.swordGroup.visible=true;
+  activeHorse=state;
+  horseActionButton.textContent='MOUNT';
+}
+horseActionButton.addEventListener('click',()=>{
+  if(mountedHorse){dismountRider();return;}
+  if(!activeHorse)return;
+  const d=Math.hypot(activeHorse.horse.root.position.x-playerPosition.x,activeHorse.horse.root.position.z-playerPosition.z);
+  if(d>5.8)return;
+  if(!activeHorse.saddled){
+    activeHorse.saddled=true;
+    activeHorse.horse.saddle.visible=true;
+    horseActionButton.textContent='MOUNT';
+    return;
+  }
+  attachRider(activeHorse);
+});
+function updateHorseInteraction(){
+  if(mountedHorse){horseActionButton.textContent='DISMOUNT';horseActionWrap.style.display='block';return;}
+  let best=null,bestDistance=5.2;
+  for(const state of wildHorses){
+    const d=Math.hypot(state.horse.root.position.x-playerPosition.x,state.horse.root.position.z-playerPosition.z);
+    if(d<bestDistance){best=state;bestDistance=d;}
+  }
+  activeHorse=best;
+  if(!best){horseActionWrap.style.display='none';return;}
+  horseActionWrap.style.display='block';
+  horseActionButton.textContent=best.saddled?'MOUNT':'SADDLE';
+}
+function updateWildHorses(dt,now){
+  horseClock=now;
+  for(const state of wildHorses){
+    if(state===mountedHorse)continue;
+    const root=state.horse.root;
+    const dx=state.target.x-root.position.x,dz=state.target.z-root.position.z;
+    const targetDistance=Math.hypot(dx,dz);
+    const playerDistance=Math.hypot(playerPosition.x-root.position.x,playerPosition.z-root.position.z);
+    if(playerDistance<8&&Math.hypot(move.x,move.y)>.75&&!mountedHorse)state.fleeUntil=now+3.5;
+    if(now<state.fleeUntil){
+      const away=Math.atan2(root.position.z-playerPosition.z,root.position.x-playerPosition.x);
+      state.target.set(root.position.x+Math.cos(away)*17,0,root.position.z+Math.sin(away)*17);
+    }else if(targetDistance<2.5||now>state.nextWander){
+      const a=Math.random()*Math.PI*2,r=5+Math.random()*12;
+      state.target.set(state.home.x+Math.cos(a)*r,0,state.home.z+Math.sin(a)*r);
+      state.nextWander=now+5+Math.random()*9;
+    }
+    const tx=state.target.x-root.position.x,tz=state.target.z-root.position.z,dist=Math.hypot(tx,tz);
+    const closeToPlayer=playerDistance<4.8;
+    state.speed=closeToPlayer?0:(dist>1.8?1.25:0);
+    if(state.speed>0){
+      const desired=Math.atan2(-tz,tx);
+      let turn=Math.atan2(Math.sin(desired-state.heading),Math.cos(desired-state.heading));
+      state.heading+=turn*Math.min(1,dt*2.4);
+      root.position.x+=Math.cos(state.heading)*state.speed*dt;
+      root.position.z-=Math.sin(state.heading)*state.speed*dt;
+    }
+    root.rotation.y=state.heading;
+    state.horse.update(now,dt,state.speed,camera.position);
+  }
+}
+function replaceWildHorseBreed(state,variant){
+  const wasMounted=mountedHorse===state,old=state.horse;
+  const oldPosition=old.root.position.clone(),oldRotation=old.root.rotation.y;
+  if(wasMounted)old.saddle.parent.remove(playerOperator.root);
+  scene.remove(old.root,old.hair);
+  state.horse=WildHorseFactory.createHorse(variant);
+  state.horse.root.position.copy(oldPosition);state.horse.root.rotation.y=oldRotation;
+  state.horse.saddle.visible=state.saddled;
+  scene.add(state.horse.root,state.horse.hair);
+  if(wasMounted){state.horse.saddle.parent.add(playerOperator.root);playerOperator.root.position.set(.25,1.49,0);playerOperator.root.rotation.y=-Math.PI/2;}
+}
+
 
 /* Procedural spider enemy: pooled geometry, planted feet and two-bone IK. */
 const spiderEnemy = (() => {
@@ -1375,22 +1778,38 @@ function animate(now) {
   const oldPlayerZ = playerPosition.z;
   const forward = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - move.y;
   const sideways = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + move.x;
-  const length = Math.hypot(forward, sideways);
-  if (length > 0.001) {
-    const f = forward / Math.max(1,length);
-    const s = sideways / Math.max(1,length);
-    const speed = (keys.ShiftLeft || keys.ShiftRight) ? 8.5 : 5.2;
-    playerPosition.x += (-Math.sin(yaw) * f + Math.cos(yaw) * s) * speed * dt;
-    playerPosition.z += (-Math.cos(yaw) * f - Math.sin(yaw) * s) * speed * dt;
-    playerPosition.x = THREE.MathUtils.clamp(playerPosition.x, -HALF_WORLD + 0.5, HALF_WORLD - 0.5);
-    playerPosition.z = THREE.MathUtils.clamp(playerPosition.z, -HALF_WORLD + 0.5, HALF_WORLD - 0.5);
+  const length = Math.hypot(forward,sideways);
+  const sprintHeld=!!(keys.ShiftLeft||keys.ShiftRight);
+  let mountedSpeed=0;
+  if(mountedHorse){
+    if(Math.abs(sideways)>.04)yaw+=sideways*dt*(forward>0?1.15:1.7);
+    mountedSpeed=forward>0?(sprintHeld?10.5:4.3)*Math.min(1,Math.abs(forward)):forward<0?-2.1*Math.min(1,Math.abs(forward)):0;
+    const dirX=-Math.sin(yaw),dirZ=-Math.cos(yaw);
+    mountedHorse.horse.root.position.x+=dirX*mountedSpeed*dt;
+    mountedHorse.horse.root.position.z+=dirZ*mountedSpeed*dt;
+    mountedHorse.horse.root.position.x=THREE.MathUtils.clamp(mountedHorse.horse.root.position.x,-HALF_WORLD+.5,HALF_WORLD-.5);
+    mountedHorse.horse.root.position.z=THREE.MathUtils.clamp(mountedHorse.horse.root.position.z,-HALF_WORLD+.5,HALF_WORLD-.5);
+    mountedHorse.horse.root.rotation.y=yaw+Math.PI/2;
+    mountedHorse.horse.update(now*.001,dt,Math.abs(mountedSpeed),camera.position);
+    playerPosition.set(mountedHorse.horse.root.position.x,0,mountedHorse.horse.root.position.z);
+    updateMountedRider(mountedHorse,Math.abs(mountedSpeed),dt);
+  }else{
+    if(length>.001){
+      const f=forward/Math.max(1,length),s=sideways/Math.max(1,length),speed=sprintHeld?8.5:5.2;
+      playerPosition.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;
+      playerPosition.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;
+      playerPosition.x=THREE.MathUtils.clamp(playerPosition.x,-HALF_WORLD+.5,HALF_WORLD-.5);
+      playerPosition.z=THREE.MathUtils.clamp(playerPosition.z,-HALF_WORLD+.5,HALF_WORLD-.5);
+    }
+    playerOperator.root.position.copy(playerPosition);
   }
-  const velocityX = (playerPosition.x-oldPlayerX)/Math.max(dt,0.0001);
-  const velocityZ = (playerPosition.z-oldPlayerZ)/Math.max(dt,0.0001);
-  const moving = Math.hypot(velocityX,velocityZ)>0.08;
-  const sprinting = !!(keys.ShiftLeft||keys.ShiftRight) && moving;
-  playerOperator.root.position.copy(playerPosition);
-  animateStarterOperator(playerOperator,dt,velocityX,velocityZ,moving,sprinting);
+  const velocityX=(playerPosition.x-oldPlayerX)/Math.max(dt,.0001);
+  const velocityZ=(playerPosition.z-oldPlayerZ)/Math.max(dt,.0001);
+  const moving=Math.hypot(velocityX,velocityZ)>.08;
+  const sprinting=sprintHeld&&moving;
+  if(!mountedHorse)animateStarterOperator(playerOperator,dt,velocityX,velocityZ,moving,sprinting);
+  updateWildHorses(dt,now*.001);
+  updateHorseInteraction();
   spiderEnemy.update(dt);
   if(playerOperator.attack){
     const attack=playerOperator.attack,progress=attack.elapsed/attack.duration;
@@ -1403,13 +1822,15 @@ function animate(now) {
       }
     }
   }
-  const followDistance=4.25;
+  const followDistance=mountedHorse?6.8:4.25;
   const desiredX=playerPosition.x+Math.sin(yaw)*followDistance;
   const desiredZ=playerPosition.z+Math.cos(yaw)*followDistance;
-  camera.position.x+=(desiredX-camera.position.x)*Math.min(1,dt*9);
-  camera.position.z+=(desiredZ-camera.position.z)*Math.min(1,dt*9);
-  camera.position.y+=(playerPosition.y+2.35-camera.position.y)*Math.min(1,dt*7);
-  camera.lookAt(playerPosition.x,playerPosition.y+1.22+Math.tan(pitch)*2.8,playerPosition.z);
+  camera.position.x+=(desiredX-camera.position.x)*Math.min(1,dt*7);
+  camera.position.z+=(desiredZ-camera.position.z)*Math.min(1,dt*7);
+  const cameraHeight=mountedHorse?4.15:2.35;
+  const lookHeight=mountedHorse?2.85:1.22;
+  camera.position.y+=(playerPosition.y+cameraHeight-camera.position.y)*Math.min(1,dt*7);
+  camera.lookAt(playerPosition.x,playerPosition.y+lookHeight+Math.tan(pitch)*2.8,playerPosition.z);
   updateFallbackSlashes(dt);
   if(effekseerContext)effekseerContext.update(dt*60);
   updateGrassChunks();
