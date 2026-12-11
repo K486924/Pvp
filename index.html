@@ -907,7 +907,7 @@ function createStarterOperator() {
   swordGroup.add(grip,guard,blade,bladeEdge,tip);
   swordGroup.rotation.z=0.06;
   rightArm.hand.add(swordGroup);
-  swordGroup.visible=savedLook.weapon!==0;
+  swordGroup.visible=savedLook.weapon===1;
 
   root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
   scene.add(root);
