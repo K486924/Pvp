@@ -613,7 +613,8 @@ void main(){
   }else{
     color=waterColor*.78+vec3(.04,.19,.21);
   }
-  gl_FragColor=vec4(color,.91);
+  float waterAlpha=mix(.14,.91,edge);
+  gl_FragColor=vec4(color,waterAlpha);
 }`;
 function createPool(){
   const group=new THREE.Group();group.name='Procedural Test Pool';
