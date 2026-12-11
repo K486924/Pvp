@@ -665,10 +665,11 @@ const spiderEnemy = (() => {
   }
   const bloodGeo=new THREE.SphereGeometry(1,6,5), stainGeo=new THREE.CircleGeometry(1,12);
   const blood=[],stains=[];
-  for(let i=0;i<28;i++){
-    const m=new THREE.Mesh(bloodGeo,gooMat);m.visible=false;scene.add(m);blood.push({mesh:m,life:0});
+  for(let i=0;i<36;i++){
+    const m=new THREE.Mesh(bloodGeo,gooMat);m.visible=false;scene.add(m);blood.push({mesh:m,life:0,velocity:v(0,0,0)});
   }
-  for(let i=0;i<8;i++){
+  // Persistent ground splashes are pooled and deliberately survive corpse cleanup.
+  for(let i=0;i<16;i++){
     const m=new THREE.Mesh(stainGeo,darkStainMat);m.rotation.x=-Math.PI/2;m.visible=false;scene.add(m);stains.push(m);
   }
   const v=(x,y,z)=>new THREE.Vector3(x,y,z), up=v(0,1,0);
@@ -677,16 +678,51 @@ const spiderEnemy = (() => {
   function spawnBlood(position,count=5){
     for(let n=0;n<count;n++){
       const p=blood.find(x=>x.life<=0);if(!p)break;
-      p.life=.45+Math.random()*.5;p.mesh.visible=true;p.mesh.position.copy(position);
-      p.velocity=v((Math.random()-.5)*3,.7+Math.random()*2,(Math.random()-.5)*3);
-      p.mesh.scale.setScalar(.06+Math.random()*.09);
+      p.life=.5+Math.random()*.55;p.mesh.visible=true;
+      p.mesh.position.copy(position).add(v((Math.random()-.5)*.5,.04+Math.random()*.16,(Math.random()-.5)*.5));
+      p.velocity.set((Math.random()-.5)*4,.8+Math.random()*2.6,(Math.random()-.5)*4);
+      p.mesh.scale.setScalar(.07+Math.random()*.13);
     }
-    const s=stains.find(x=>!x.visible)||stains[0];s.visible=true;s.position.set(position.x,.025,position.z);s.scale.setScalar(.25+Math.random()*.28);
+    // Each impact leaves several differently sized, scattered ground marks.
+    const puddles=count>=10?5:3;
+    for(let n=0;n<puddles;n++){
+      const stain=stains.find(x=>!x.visible);
+      if(!stain)break;
+      stain.visible=true;
+      stain.position.set(position.x+(Math.random()-.5)*(count>=10?2.8:1.65),.028,position.z+(Math.random()-.5)*(count>=10?2.8:1.65));
+      stain.rotation.z=Math.random()*Math.PI*2;
+      const size=(count>=10?.38:.28)+Math.random()*(count>=10?.48:.32);
+      stain.scale.set(size*(.7+Math.random()*.65),size*(.65+Math.random()*.8),1);
+    }
   }
   let state='WANDER',stateTime=0,hp=100,heading=Math.PI,walkTime=0,attackCooldown=1.25,dead=false,hitFlash=0;
+  let deathTimer=0,corpseHidden=false;
+  const corpseMaterials=[shell,armor,eyeMat];
+  const corpseMeshes=[];
+  root.traverse(o=>{if(o.isMesh)corpseMeshes.push(o);});
+  for(const leg of legs)corpseMeshes.push(leg.upper,leg.lower,leg.knee,leg.foot);
+  function updateBlood(dt){
+    updateBlood(dt);
+  }
   let wanderTarget=v(0,0,8),lungeHit=false,staggerVelocity=v(0,0,0),staggerStrength=0,attackTarget=v(0,0,0);
   function update(dt){
-    if(dead)return;
+    if(dead){
+      updateBlood(dt);
+      deathTimer+=dt;
+      const fade=THREE.MathUtils.clamp((deathTimer-6)/1.8,0,1);
+      if(fade>0){
+        for(const material of corpseMaterials){
+          material.transparent=true;
+          material.depthWrite=false;
+          material.opacity=1-fade;
+        }
+      }
+      if(deathTimer>=7.8&&!corpseHidden){
+        corpseHidden=true;
+        for(const mesh of corpseMeshes)mesh.visible=false;
+      }
+      return;
+    }
     stateTime+=dt;walkTime+=dt;attackCooldown=Math.max(0,attackCooldown-dt);hitFlash=Math.max(0,hitFlash-dt);
     const toPlayer=v(playerPosition.x-root.position.x,0,playerPosition.z-root.position.z);
     const distance=toPlayer.length();
