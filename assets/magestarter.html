@@ -175,6 +175,9 @@ function createKnight(opt){
 
 
 // ===== MAGE ROBES + GROUNDED STAFF COLLECTION =====
+// Keep explicit references to the arm pivots created in the character rig.
+const shR=J.shR, shL=J.shL;
+if(!shR||!shL)throw new Error('Mage rig is missing its arm pivots');
 if(torso.children[0])torso.children[0].visible=false;
 if(torso.children[1])torso.children[1].visible=false;
 if(hips.children[0])hips.children[0].visible=false;
