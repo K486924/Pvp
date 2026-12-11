@@ -174,71 +174,63 @@ function createKnight(opt){
   const cm=mat(F?0x7a2848:0x24305a);cm.side=THREE.DoubleSide;mesh(cape,cg,cm);
 
 
-// ===== MAGE WARDROBE + FOCUS COLLECTION =====
-wr.children.forEach(o=>o.visible=false); wr.visible=true; sd.visible=false;
-const wardrobe=new THREE.Group();root.add(wardrobe);
-const robeMats=[
-  [0x292b3d,0x6e5260,0xb49a70],[0x183c38,0x315f54,0xc0a56d],
-  [0x30233f,0x684c83,0xc9b6e2],[0x3a2923,0x8b5b36,0xd5b77a],
-  [0x202a39,0x52677b,0x9fb8c7],[0x34343a,0x9b8d77,0xd4c7a7],
-  [0x3b2028,0x793e4c,0xc08b6e],[0x242b25,0x596747,0xb4a16b]
-];
+// ===== MAGE ROBES + GROUNDED STAFF COLLECTION =====
+if(torso.children[0])torso.children[0].visible=false;
+if(torso.children[1])torso.children[1].visible=false;
+if(hips.children[0])hips.children[0].visible=false;
+if(hips.children[1])hips.children[1].visible=false;
+wr.children.forEach(o=>o.visible=false);sd.visible=false;
+const robeMats=[[0x29283a,0x51445f,0xb8a477],[0x203b32,0x3f6652,0xb9a06c],[0x302343,0x655080,0xc4b0dd],[0x382820,0x815c3c,0xd2b47c],[0x202d3c,0x4d687b,0xa9c1cc],[0x3c3935,0x837967,0xd2c4a3],[0x3b202b,0x783e50,0xc58d72],[0x263329,0x586e4d,0xb6a66e]];
 const robeNames=['Acolyte','Forest Sage','Astral Scholar','Ember Adept','Storm Warden','Pilgrim','Blood Oracle','Moss Witch'];
 let outfitIndex=0,focusIndex=0,hoodOn=true;
 const robeParts=[];
 function robeMesh(geo,material,parent,x,y,z){const o=mesh(parent,geo,material,x,y,z);robeParts.push(o);return o}
 function buildRobe(){
-  robeParts.forEach(o=>o.parent&&o.parent.remove(o));robeParts.length=0;
-  const pal=wardrobe.userData.palette||robeMats[outfitIndex],main=mat(pal[0]),trim=mat(pal[1]),accent=mat(pal[2]);main.side=trim.side=THREE.DoubleSide;
-  // Long layered outer robe, split front panels and heavy shoulder mantle.
-  const skirt=robeMesh(new THREE.CylinderGeometry(.24,.49,1.22,10,2,true),main,hips,0,-.54,0);skirt.scale.z=.78;
-  const frontL=robeMesh(new THREE.BoxGeometry(.22,1.15,.055),trim,hips,-.13,-.55,.205);frontL.rotation.z=-.045;
-  const frontR=robeMesh(new THREE.BoxGeometry(.22,1.15,.055),trim,hips,.13,-.55,.205);frontR.rotation.z=.045;
-  robeMesh(new THREE.CylinderGeometry(.29,.32,.13,10),accent,hips,0,.08,0);
-  const mantle=robeMesh(new THREE.CylinderGeometry(.24,.4,.28,10,1,true),trim,torso,0,.48,-.02);mantle.scale.z=.82;
-  const tunic=robeMesh(new THREE.CylinderGeometry(.17,.25,.56,9,1,true),main,torso,0,.16,0);tunic.scale.z=.78;
-  [-1,1].forEach(s=>{
-    const sleeve=robeMesh(new THREE.CylinderGeometry(.095,.14,.58,7,1,true),main,torso,s*.34,.28,0);sleeve.rotation.z=-s*.12;
-    robeMesh(new THREE.TorusGeometry(.105,.018,5,9),accent,torso,s*.34,-.005,0).rotation.x=Math.PI/2;
-    const hanging=robeMesh(new THREE.BoxGeometry(.16,1.1,.035),trim,torso,s*.36,-.34,-.13);hanging.rotation.z=s*.08;
-  });
-  // Broad back cloak with a hood-like shoulder fall.
-  const cloak=robeMesh(new THREE.PlaneGeometry(.92,1.55,4,5),main,torso,0,.03,-.24);cloak.rotation.x=-.08;
-  robeMesh(new THREE.TorusGeometry(.16,.035,6,12),accent,torso,0,.58,-.03).scale.set(1.3,.7,1);
-  // Arcane stitched trim down the front.
-  for(let y=-.92;y<.15;y+=.18)robeMesh(new THREE.IcosahedronGeometry(.025,0),accent,hips,0,y,.24);
+ robeParts.forEach(o=>o.parent&&o.parent.remove(o));robeParts.length=0;
+ const pal=robeMats[outfitIndex],main=mat(pal[0]),trim=mat(pal[1]),accent=mat(pal[2]);
+ main.side=trim.side=accent.side=THREE.DoubleSide;
+ const long=outfitIndex%2===0,top=1.61,bottom=long?.07:1.04,h=top-bottom;
+ const shell=robeMesh(new THREE.CylinderGeometry(.29,long?.43:.34,h,10,1,true),main,root,0,(top+bottom)/2,0);shell.scale.z=.78;
+ for(const s of [-1,1]){
+  const edge=robeMesh(new THREE.BoxGeometry(.025,h*.94,.018),trim,root,s*.115,(top+bottom)/2,.235);edge.rotation.z=s*.025;
+  const sleeve=robeMesh(new THREE.CylinderGeometry(.105,.125,.59,8,1,true),main,shR,0,-.12,0);sleeve.rotation.z=-.12;
+  const cuff=robeMesh(new THREE.TorusGeometry(.105,.012,5,10),accent,shR,0,-.405,0);cuff.rotation.x=Math.PI/2;
+ }
+ const yoke=robeMesh(new THREE.CylinderGeometry(.285,.31,.19,10,1,true),trim,root,0,1.51,0);yoke.scale.z=.8;
+ robeMesh(new THREE.IcosahedronGeometry(.045,0),accent,root,0,1.48,.245);
+ const hem=robeMesh(new THREE.CylinderGeometry(long?.431:.34,long?.438:.35,.045,10,1,true),trim,root,0,long?.095:1.065,0);hem.scale.z=.78;
+ if(outfitIndex===2||outfitIndex===6){for(let y=bottom+.18;y<top-.18;y+=.22)robeMesh(new THREE.OctahedronGeometry(.025,0),accent,root,0,y,.238);}
+ else if(outfitIndex===1||outfitIndex===7){for(let s of [-1,1])for(let y=bottom+.2;y<top-.1;y+=.28){const leaf=robeMesh(new THREE.TetrahedronGeometry(.035),accent,root,s*.16,y,.22);leaf.rotation.z=s*.4;}}
+ else{for(let y=bottom+.22;y<top-.15;y+=.3)robeMesh(new THREE.SphereGeometry(.018,5,4),accent,root,0,y,.242);}
+ const back=robeMesh(new THREE.PlaneGeometry(.68,long?1.12:.62,3,4),trim,root,0,long?1.02:1.32,-.255);back.rotation.x=-.06;
 }
 function buildHood(){
-  const old=head.getObjectByName('mageHood');if(old)head.remove(old);
-  if(!hoodOn)return;
-  const hood=new THREE.Group();hood.name='mageHood';head.add(hood);
-  const hoodMat=mat(robeMats[outfitIndex][1]);hoodMat.side=THREE.DoubleSide;
-  const shell=mesh(hood,new THREE.SphereGeometry(.235,10,8,0,Math.PI*2,0,Math.PI*.62),hoodMat,0,.255,-.055);
-  shell.scale.set(1.04,1.18,1.12);
-  const drape=mesh(hood,new THREE.CylinderGeometry(.21,.28,.42,9,1,true),hoodMat,0,.02,-.11);drape.rotation.x=-.18;
-  const edge=mesh(hood,new THREE.TorusGeometry(.19,.018,5,12,Math.PI),mat(robeMats[outfitIndex][2]),0,.12,.12);edge.rotation.z=Math.PI;
+ const old=head.getObjectByName('mageHood');if(old)head.remove(old);if(!hoodOn)return;
+ const hood=new THREE.Group();hood.name='mageHood';head.add(hood);
+ const hm=mat(robeMats[outfitIndex][1]);hm.side=THREE.DoubleSide;
+ const crown=mesh(hood,new THREE.SphereGeometry(.215,10,7,0,Math.PI*2,0,Math.PI*.7),hm,0,.24,-.07);crown.scale.set(1.05,1.18,1.12);
+ const rear=mesh(hood,new THREE.CylinderGeometry(.19,.26,.38,9,1,true),hm,0,.015,-.13);rear.rotation.x=-.12;
+ const rim=mesh(hood,new THREE.TorusGeometry(.17,.014,5,12,Math.PI),mat(robeMats[outfitIndex][2]),0,.12,.12);rim.rotation.z=Math.PI;
 }
 const focusGroup=new THREE.Group();wr.add(focusGroup);
 const focusNames=['Ashwood','Moonstaff','Sunspire','Thornbranch','Crystal Rod','Bone Scepter','Runed Oak','Frost Wand','Ember Wand','Storm Fork','Oracle Crook','Star Relic'];
 const focusPal=[0x72523a,0x5c719b,0xb17b37,0x4e6840,0x9fc5db,0xb9b5a8,0x8a633d,0x9bc6df,0xd17a3e,0x7a91b2,0x66513e,0xc1a5e8];
 function clearFocus(){while(focusGroup.children.length){const o=focusGroup.children.pop();o.parent=null;}}
 function makeFocus(){
- clearFocus();const color=focusPal[focusIndex],wood=mat(color),metal=mat(0xb9a477),gem=mat(color);gem.emissive.setHex(color);gem.emissiveIntensity=.35;
- const isWand=focusIndex===7||focusIndex===8||focusIndex===4;
- const length=isWand?.62:1.55;
- const shaft=mesh(focusGroup,new THREE.CylinderGeometry(isWand?.018:.035,isWand?.027:.052,length,7),wood,0,-length*.28,0);
- shaft.rotation.z=-.08;
- const topY=length*.22;
- if(focusIndex===3||focusIndex===10){const hook=mesh(focusGroup,new THREE.TorusGeometry(.16,.035,6,10,Math.PI*1.35),wood,0,topY+.08,0);hook.rotation.z=.3;}
- if(focusIndex===9){[-1,1].forEach(s=>{const fork=mesh(focusGroup,new THREE.ConeGeometry(.045,.35,6),metal,s*.1,topY+.16,0);fork.rotation.z=s*.45;});}
- if(focusIndex===5){mesh(focusGroup,new THREE.IcosahedronGeometry(.12,0),mat(0xd8d0b8),0,topY+.12,0);for(let i=0;i<3;i++)mesh(focusGroup,new THREE.SphereGeometry(.025,6,5),metal,Math.sin(i*2.1)*.09,topY+.2,Math.cos(i*2.1)*.09);}
- else if(focusIndex===6){for(let i=0;i<5;i++){const rune=mesh(focusGroup,new THREE.TorusGeometry(.045,.009,4,8),metal,0,topY-.16+i*.07,.04);rune.rotation.x=Math.PI/2;}}
- else mesh(focusGroup,new THREE.IcosahedronGeometry(isWand?.075:.13,1),gem,0,topY+.12,0);
- for(let y=-length*.65;y<length*.3;y+=.22){const band=mesh(focusGroup,new THREE.TorusGeometry(isWand?.024:.045,.012,4,8),metal,0,y,0);band.rotation.x=Math.PI/2;}
- focusGroup.rotation.z=-.12;focusGroup.position.set(0,-.05,.02);
+ clearFocus();const color=focusPal[focusIndex],wood=mat(color),metal=mat(0xb9a477),gem=mat(color);gem.emissive.setHex(color);gem.emissiveIntensity=.28;
+ const wand=[4,7,8].includes(focusIndex),length=wand?.78:2.25;
+ mesh(focusGroup,new THREE.CylinderGeometry(wand?.016:.026,wand?.025:.038,length,7),wood,0,.12,0);
+ const topY=.12+length/2;
+ if(focusIndex===3||focusIndex===10){const hook=mesh(focusGroup,new THREE.TorusGeometry(.14,.028,6,10,Math.PI*1.35),wood,0,topY-.02,0);hook.rotation.z=.25;}
+ if(focusIndex===9)[-1,1].forEach(s=>{const fork=mesh(focusGroup,new THREE.ConeGeometry(.035,.28,6),metal,s*.075,topY+.08,0);fork.rotation.z=s*.42;});
+ if(focusIndex===5)mesh(focusGroup,new THREE.IcosahedronGeometry(.105,0),mat(0xd8d0b8),0,topY+.08,0);
+ else if(focusIndex===6){for(let i=0;i<4;i++){const rune=mesh(focusGroup,new THREE.TorusGeometry(.035,.008,4,8),metal,0,topY-.18-i*.09,.025);rune.rotation.x=Math.PI/2;}}
+ else mesh(focusGroup,new THREE.IcosahedronGeometry(wand?.065:.105,1),gem,0,topY+.07,0);
+ for(let y=-length*.38;y<length*.38;y+=wand?.18:.28){const band=mesh(focusGroup,new THREE.TorusGeometry(wand?.021:.033,.009,4,8),metal,0,.12+y,0);band.rotation.x=Math.PI/2;}
+ focusGroup.position.set(0,-.06,.015);focusGroup.rotation.set(0,0,0);
 }
 buildRobe();buildHood();makeFocus();
-// ===== END MAGE WARDROBE =====
+// ===== END MAGE ROBES + GROUNDED STAFF COLLECTION =====
 
   const base={cape:[.15,0,0],shR:[-.25,0,-.2],elR:[-.7,0,0],wr:[-.25,0,0],shL:[-.2,0,.2],elL:[-.55,0,0],sd:[.7,.6,0],hipL:[-.08,0,.05],hipR:[.08,0,-.05],knL:[.1,0,0],knR:[.1,0,0],hips:[0,0,0],torso:[0,0,0],head:[0,0,0],root:[0,0,0],y:[0,0,0]};
   const P=JSON.parse(JSON.stringify(base));
@@ -309,10 +301,7 @@ buildRobe();buildHood();makeFocus();
         if(J[n])J[n].rotation.set(...P[n])}
       root.rotation.x=P.root[0];hips.position.y=1.05+P.y[0];
       if(P.hips[1]>Math.PI&&!T.hips[1])P.hips[1]-=Math.PI*2;
-      // two-handed attacks: shield goes on the back
-      const two=seq&&hit>=0,home=two?torso:J.elL;
-      if(sd.parent!==home)home.add(sd);
-      if(two){sd.position.set(-.08,.3,-.3);sd.rotation.set(0,Math.PI,0)}else sd.position.set(0,-.24,0);
+      sd.visible=false;
     }};
   api.helmet(opt.helmet!==false);
   return api;
