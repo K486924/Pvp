@@ -16,7 +16,7 @@ const OFFLINE_FILES=[
   'https://raw.githubusercontent.com/effekseer/ResourceData/master/samples/00_Basic/Simple_Ring_Shape2.efkefc',
   'https://raw.githubusercontent.com/effekseer/ResourceData/master/samples/00_Basic/Laser01.efkefc'
 ];
-const CACHE_NAME='pvp-offline-v2';
+const CACHE_NAME='pvp-offline-v3';
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE_NAME);
