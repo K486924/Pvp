@@ -259,6 +259,26 @@ ground.material.map = makeFallbackGroundTexture();
 ground.material.color.set(0xffffff);
 ground.material.needsUpdate = true;
 
+// Cut a local opening in the otherwise flat world ground for the natural pond basin.
+ground.material.onBeforeCompile = shader => {
+  shader.vertexShader = shader.vertexShader.replace(
+    '#include <common>',
+    '#include <common>\nvarying vec2 vPondGroundXZ;'
+  ).replace(
+    '#include <begin_vertex>',
+    '#include <begin_vertex>\nvec4 pondGroundWorld = modelMatrix * vec4(position, 1.0);\nvPondGroundXZ = pondGroundWorld.xz;'
+  );
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <common>',
+    '#include <common>\nvarying vec2 vPondGroundXZ;'
+  ).replace(
+    '#include <clipping_planes_fragment>',
+    '#include <clipping_planes_fragment>\nif (distance(vPondGroundXZ, vec2(82.0, 5.0)) < 21.0) discard;'
+  );
+};
+ground.material.customProgramCacheKey = () => 'pond-ground-cutout-v1';
+ground.material.needsUpdate = true;
+
 function makeFallbackGroundTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 128;
@@ -345,6 +365,8 @@ function buildChunk(cx, cz, level) {
     for (let x = 0; x < columns; x++) {
       const px = -CHUNK_SIZE / 2 + (x + 0.5) * (CHUNK_SIZE / columns) + (rand() - 0.5) * spacing * 0.55;
       const pz = -CHUNK_SIZE / 2 + (z + 0.5) * (CHUNK_SIZE / columns) + (rand() - 0.5) * spacing * 0.55;
+      const worldGrassX=mesh.position.x+px,worldGrassZ=mesh.position.z+pz;
+      if(Math.hypot(worldGrassX-POOL_CONFIG.center.x,worldGrassZ-POOL_CONFIG.center.z)<21.5)continue;
       dummy.position.set(px, 0, pz);
       dummy.rotation.set(0, rand() * Math.PI * 2, 0);
       const scale = 0.88 + rand() * 0.24;
@@ -357,6 +379,7 @@ function buildChunk(cx, cz, level) {
       index++;
     }
   }
+  mesh.count=index;
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   mesh.userData.grassLevel = level;
@@ -603,7 +626,7 @@ void main(){
   vec2 refractUV=screenUV+n.xz*uDistortion;
   vec3 refracted=texture2D(uRefraction,clamp(refractUV,vec2(.002),vec2(.998))).rgb;
   // A shallow-to-deep absorption gradient; edge softness comes from a noisy shoreline mask.
-  float edgeDistance=min(6.0-abs(vPoolXZ.x),6.0-abs(vPoolXZ.y));
+  float edgeDistance=7.35-length(vPoolXZ);
   float depth=smoothstep(.0,4.8,edgeDistance);
   vec3 waterColor=mix(uShallow,uDeep,depth);
   float edgeNoise=noise2(vPoolXZ*2.8+uTime*.025);
@@ -643,110 +666,76 @@ void main(){
   gl_FragColor=vec4(color,waterAlpha);
 }`;
 function createPool(){
-  const group=new THREE.Group();group.name='Procedural Test Pool';
+  const group=new THREE.Group();group.name='Natural Terrain Pond';
   group.position.set(POOL_CONFIG.center.x,0,POOL_CONFIG.center.z);
-  const stone=new THREE.MeshStandardMaterial({color:0x777d79,roughness:.96,metalness:0});
-  const stoneAlt=[0x686f6b,0x858780,0x5d6865,0x929087].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
-  const floorBase=new THREE.Mesh(new THREE.BoxGeometry(13.0,.34,13.0),stone);
-  floorBase.position.set(0,-2.18,0);group.add(floorBase);
-  // A shallow perimeter shelf transitions into the full two-metre centre depth.
-  const floorGeometry=new THREE.PlaneGeometry(12.0,12.0,32,32);
-  floorGeometry.rotateX(-Math.PI/2);
-  const floorPositions=floorGeometry.attributes.position;
-  for(let i=0;i<floorPositions.count;i++){
-    const x=floorPositions.getX(i),z=floorPositions.getZ(i);
-    const edgeDistance=Math.min(6-Math.abs(x),6-Math.abs(z));
-    const shelf=THREE.MathUtils.smoothstep(edgeDistance,0,3.5);
-    floorPositions.setY(i,-1.05-.95*shelf);
+  const terrainGeometry=new THREE.PlaneGeometry(44,44,112,112);
+  terrainGeometry.rotateX(-Math.PI/2);
+  const positions=terrainGeometry.attributes.position,colors=[];
+  const grassColor=new THREE.Color(0x536f35),earthColor=new THREE.Color(0x66533b),dampColor=new THREE.Color(0x514d3d),rockColor=new THREE.Color(0x77766a);
+  for(let i=0;i<positions.count;i++){
+    const x=positions.getX(i),z=positions.getZ(i),angle=Math.atan2(z,x);
+    const wobble=1+.055*Math.sin(angle*3+.7)+.035*Math.sin(angle*7-1.1)+.022*Math.sin(angle*11);
+    const r=Math.hypot(x,z),basinR=r/wobble;
+    const floorNoise=(Math.sin(x*1.7+z*.8)+Math.sin(z*2.2-x*.6))*.025;
+    let y;
+    if(basinR<6.6)y=-1.52+floorNoise;
+    else if(basinR<12.2){const t=THREE.MathUtils.smoothstep(basinR,6.6,12.2);y=-1.52*(1-t)-.12*t+floorNoise;}
+    else if(basinR<14.4){const t=THREE.MathUtils.smoothstep(basinR,12.2,14.4);y=-.12*(1-t)+.52*t+floorNoise;}
+    else{const t=THREE.MathUtils.smoothstep(basinR,14.4,20.5);y=.52*(1-t)+.015*t+Math.sin(angle*5+r*.45)*.035*(1-t);}
+    positions.setY(i,y);
+    let c;
+    if(y<-.55)c=dampColor.clone().lerp(earthColor,THREE.MathUtils.clamp((y+1.52)/.97,0,1));
+    else if(y<.24)c=earthColor.clone().lerp(rockColor,THREE.MathUtils.smoothstep(y,-.15,.24)*.42);
+    else c=rockColor.clone().lerp(grassColor,THREE.MathUtils.smoothstep(y,.24,.52));
+    c.multiplyScalar(.94+.06*Math.sin(x*2.3+z*1.4)*Math.sin(z*1.7));
+    colors.push(c.r,c.g,c.b);
   }
-  floorGeometry.computeVertexNormals();
-  const poolFloor=new THREE.Mesh(floorGeometry,stone);
-  poolFloor.position.y=0;group.add(poolFloor);
-  // A depth-matched overlay projects caustic light onto the submerged floor only.
-  const causticGeometry=floorGeometry.clone();
-  const causticPositions=causticGeometry.attributes.position;
-  for(let i=0;i<causticPositions.count;i++)causticPositions.setY(i,causticPositions.getY(i)+.014);
-  causticPositions.needsUpdate=true;
+  terrainGeometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  terrainGeometry.computeVertexNormals();
+  const basinTerrain=new THREE.Mesh(terrainGeometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0}));
+  basinTerrain.name='Sculpted pond banks and basin';group.add(basinTerrain);
+
+  const bed=new THREE.Mesh(new THREE.CircleGeometry(6.65,72),new THREE.MeshStandardMaterial({color:0x5b5948,roughness:1}));
+  bed.rotation.x=-Math.PI/2;bed.position.y=-1.49;group.add(bed);
+
+  const causticGeometry=new THREE.CircleGeometry(6.55,72);causticGeometry.rotateX(-Math.PI/2);
   poolCausticUniforms={uTime:{value:0},uScale:{value:POOL_STAGE3_CONFIG.causticScale},uStrength:{value:POOL_STAGE3_CONFIG.causticStrength},uEnabled:{value:1}};
   const causticMaterial=new THREE.ShaderMaterial({
     uniforms:poolCausticUniforms,
     vertexShader:`varying vec2 vFloorXZ;varying float vFloorDepth;
-      void main(){vFloorXZ=position.xz;vFloorDepth=max(0.0,-position.y);
-      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+      void main(){vFloorXZ=position.xz;vFloorDepth=1.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
     fragmentShader:`uniform float uTime;uniform float uScale;uniform float uStrength;uniform float uEnabled;
       varying vec2 vFloorXZ;varying float vFloorDepth;
       float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-      float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
-        return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);}
-      float web(vec2 p){
-        float a=abs(sin(p.x*3.4+sin(p.y*1.8)));
-        float b=abs(sin(p.y*3.7+cos(p.x*1.6)));
-        return 1.0-smoothstep(.018,.105,a*b);
-      }
-      void main(){
-        vec2 p=vFloorXZ*uScale;
-        vec2 driftA=vec2(uTime*.20,-uTime*.12);
-        vec2 driftB=vec2(-uTime*.105,uTime*.19);
-        float layerA=web(p+driftA);
-        float layerB=web(p*1.57+driftB);
-        float breakup=smoothstep(.16,.78,noise2(p*.72+uTime*.035));
-        float pattern=clamp((layerA*.68+layerB*.42)*breakup,0.0,1.0);
-        float shallowFade=1.0-smoothstep(1.05,2.05,vFloorDepth);
-        float intensity=pattern*shallowFade*uStrength*uEnabled;
-        gl_FragColor=vec4(.34,.94,.83,intensity*.42);
-      }`,
+      float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);}
+      float web(vec2 p){float a=abs(sin(p.x*3.4+sin(p.y*1.8)));float b=abs(sin(p.y*3.7+cos(p.x*1.6)));return 1.0-smoothstep(.018,.105,a*b);}
+      void main(){vec2 p=vFloorXZ*uScale;float a=web(p+vec2(uTime*.20,-uTime*.12));float b=web(p*1.57+vec2(-uTime*.105,uTime*.19));float breakup=smoothstep(.16,.78,noise2(p*.72+uTime*.035));float intensity=clamp((a*.68+b*.42)*breakup,0.0,1.0)*(1.0-smoothstep(1.05,2.05,vFloorDepth))*uStrength*uEnabled;gl_FragColor=vec4(.34,.94,.83,intensity*.42);}`,
     transparent:true,depthWrite:false,depthTest:true,blending:THREE.AdditiveBlending,side:THREE.DoubleSide
   });
-  poolCaustics=new THREE.Mesh(causticGeometry,causticMaterial);
-  poolCaustics.position.y=0;poolCaustics.renderOrder=1;group.add(poolCaustics);
-  // Thick stone perimeter, with staggered block joints visible from inside.
-  const wallH=2.05,wallY=-1.02,outer=13.0,thick=.55;
-  const walls=[
-    {x:-6.23,z:0,w:thick,d:outer},{x:6.23,z:0,w:thick,d:outer},
-    {x:0,z:-6.23,w:outer,d:thick},{x:0,z:6.23,w:outer,d:thick}
-  ];
-  for(const wall of walls){
-    const base=new THREE.Mesh(new THREE.BoxGeometry(wall.w,wallH,wall.d),stone);
-    base.position.set(wall.x,wallY,wall.z);group.add(base);
-  }
-  // Individually varied coping stones give the rim a readable, hand-built edge.
-  for(let side=0;side<4;side++)for(let i=0;i<7;i++){
-    const t=(i-3)*1.82;
-    const block=new THREE.Mesh(new THREE.BoxGeometry(side<2? .72:1.82,.22,side<2?1.82:.72),stoneAlt[(i+side*3)%stoneAlt.length]);
-    if(side===0)block.position.set(-6.23,.02,t);
-    if(side===1)block.position.set(6.23,.02,t);
-    if(side===2)block.position.set(t,.02,-6.23);
-    if(side===3)block.position.set(t,.02,6.23);
-    group.add(block);
-  }
+  poolCaustics=new THREE.Mesh(causticGeometry,causticMaterial);poolCaustics.position.y=-1.465;poolCaustics.renderOrder=1;group.add(poolCaustics);
   scene.add(group);
+
   const quality={low:{segments:80,target:.35},medium:{segments:160,target:.55},high:{segments:256,target:.8}};
-  const geometry=new THREE.PlaneGeometry(11.85,11.85,quality[poolQuality].segments,quality[poolQuality].segments);
-  geometry.rotateX(-Math.PI/2);
+  const geometry=new THREE.CircleGeometry(7.35,quality[poolQuality].segments);geometry.rotateX(-Math.PI/2);
   const wavesA=[],wavesB=[];
-  for(let i=0;i<7;i++){
-    const w=POOL_CONFIG.waves[i];
-    wavesA.push(new THREE.Vector4(w.dir[0],w.dir[1],w.amplitude,w.wavelength));
-    wavesB.push(new THREE.Vector3(w.steepness,w.speed,0));
-  }
+  for(let i=0;i<7;i++){const w=POOL_CONFIG.waves[i];wavesA.push(new THREE.Vector4(w.dir[0],w.dir[1],w.amplitude,w.wavelength));wavesB.push(new THREE.Vector3(w.steepness,w.speed,0));}
   poolRefraction=new THREE.WebGLRenderTarget(Math.max(1,Math.floor(innerWidth*quality[poolQuality].target)),Math.max(1,Math.floor(innerHeight*quality[poolQuality].target)),{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:true});
   poolWaveUniforms={
     uTime:{value:0},uWaveEnabled:{value:1},uWaveScale:{value:POOL_CONFIG.waveScale},uSpeedScale:{value:POOL_CONFIG.speedScale},
     uWaveA:{value:wavesA},uWaveB:{value:wavesB},uPoolOrigin:{value:new THREE.Vector2(POOL_CONFIG.center.x,POOL_CONFIG.center.z)},uStage2:{value:1},uStage3:{value:1},uFoamAmount:{value:POOL_STAGE3_CONFIG.foamAmount},uFoamSoftness:{value:POOL_STAGE3_CONFIG.foamSoftness},uFresnel:{value:POOL_CONFIG.fresnelScale},
-    uDistortion:{value:POOL_CONFIG.refractionStrength},uResolution:{value:new THREE.Vector2()},
-    uRefraction:{value:poolRefraction.texture},uShallow:{value:new THREE.Color(POOL_CONFIG.shallowColor)},uDeep:{value:new THREE.Color(POOL_CONFIG.deepColor)}
+    uDistortion:{value:POOL_CONFIG.refractionStrength},uResolution:{value:new THREE.Vector2()},uRefraction:{value:poolRefraction.texture},
+    uShallow:{value:new THREE.Color(POOL_CONFIG.shallowColor)},uDeep:{value:new THREE.Color(POOL_CONFIG.deepColor)}
   };
   const material=new THREE.ShaderMaterial({uniforms:poolWaveUniforms,vertexShader:poolBaseVertex,fragmentShader:poolFragment,transparent:true,depthWrite:false,side:THREE.DoubleSide});
-  poolWater=new THREE.Mesh(geometry,material);poolWater.name='Gerstner Pool Water';
-  poolWater.position.set(POOL_CONFIG.center.x,POOL_CONFIG.waterY,POOL_CONFIG.center.z);
-  poolWater.renderOrder=2;scene.add(poolWater);
+  poolWater=new THREE.Mesh(geometry,material);poolWater.name='Natural Pond Water';
+  poolWater.position.set(POOL_CONFIG.center.x,POOL_CONFIG.waterY,POOL_CONFIG.center.z);poolWater.renderOrder=2;scene.add(poolWater);
   applyPoolQuality();
 }
 function applyPoolQuality(){
   if(!poolWater)return;
   const q={low:{segments:80,target:.35},medium:{segments:160,target:.55},high:{segments:256,target:.8}}[poolQuality];
   const old=poolWater.geometry;
-  poolWater.geometry=new THREE.PlaneGeometry(11.85,11.85,q.segments,q.segments);
+  poolWater.geometry=new THREE.CircleGeometry(7.35,q.segments);
   poolWater.geometry.rotateX(-Math.PI/2);old.dispose();
   poolRefraction.setSize(Math.max(1,Math.floor(innerWidth*q.target)),Math.max(1,Math.floor(innerHeight*q.target)));
   renderer.getDrawingBufferSize(poolWaveUniforms.uResolution.value);
