@@ -1315,7 +1315,7 @@ function dismountRider(){
   scene.add(playerOperator.root);
   mountedHorse=null;
   state.rideSpeed=0;state.jumpHeight=0;state.jumpVelocity=0;state.horse.root.position.y=state.groundY;
-  horseDismountButton.style.display='none';horseJumpButton.style.display='none';
+  horseDismountButton.style.display='none';horseJumpButton.style.display='none';horseJumpButton.disabled=false;
   attackControls.style.display='flex';
   playerPosition.set(exit.x,0,exit.z);
   playerOperator.root.position.copy(playerPosition);
@@ -1374,7 +1374,7 @@ function refreshWildHorsePopulation(now){
   if(!state)return;
   const spot=horseSpot(),heading=Math.random()*Math.PI*2;
   state.horse.root.position.copy(spot);state.horse.root.rotation.y=heading;
-  state.home.copy(spot);state.target.copy(spot);state.heading=heading;state.speed=0;state.nextWander=0;state.fleeUntil=0;
+  state.home.copy(spot);state.target.copy(spot);state.heading=heading;state.speed=0;state.rideSpeed=0;state.jumpHeight=0;state.jumpVelocity=0;state.groundY=spot.y;state.nextWander=0;state.fleeUntil=0;
 }
 function updateWildHorses(dt,now){
   horseClock=now;
