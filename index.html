@@ -631,7 +631,135 @@ const playerOperator = createStarterOperator();
 
 playerOperator.root.position.copy(playerPosition);
 
-/* Mob system removed; replacement mobs will be added separately. */
+
+/* Procedural spider enemy: pooled geometry, planted feet and two-bone IK. */
+const spiderEnemy = (() => {
+  const root = new THREE.Group();
+  root.position.set(0,0,8);
+  scene.add(root);
+  const shell = new THREE.MeshStandardMaterial({color:0x21171d,roughness:.48,metalness:.12});
+  const armor = new THREE.MeshStandardMaterial({color:0x39232c,roughness:.42,metalness:.18});
+  const eyeMat = new THREE.MeshStandardMaterial({color:0xb52b65,emissive:0x5b082c,emissiveIntensity:1.15});
+  const gooMat = new THREE.MeshBasicMaterial({color:0x9c35b8,transparent:true,opacity:.9});
+  const darkStainMat = new THREE.MeshBasicMaterial({color:0x54205f,transparent:true,opacity:.52,depthWrite:false});
+  const sphere = new THREE.SphereGeometry(1,12,9);
+  const boneGeo = new THREE.CylinderGeometry(.72,.9,1,7);
+  const jointGeo = new THREE.SphereGeometry(1,8,6);
+  const fangGeo = new THREE.ConeGeometry(.12,.52,6);
+  function part(parent,geo,mat,pos,scale){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);m.scale.set(...scale);m.castShadow=false;m.receiveShadow=false;parent.add(m);return m;}
+  part(root,sphere,shell,[0,1.48,0],[.86,.58,1.12]);
+  const abdomen=part(root,sphere,armor,[0,1.55,-1.55],[1.03,.82,1.22]);
+  part(root,sphere,shell,[0,1.42,.98],[.56,.46,.58]);
+  part(root,sphere,eyeMat,[-.25,1.58,1.42],[.12,.12,.08]);
+  part(root,sphere,eyeMat,[.25,1.58,1.42],[.12,.12,.08]);
+  for(const d of [-1,1]){
+    const fang=part(root,fangGeo,armor,[d*.23,1.02,1.52],[.8,.8,.8]);fang.rotation.x=Math.PI;
+    part(root,sphere,eyeMat,[d*.42,1.8,1.22],[.07,.07,.07]);
+  }
+  const legs=[];
+  const hipZ=[.82,.28,-.32,-.88], footZ=[2.35,.85,-.8,-2.25];
+  for(let i=0;i<4;i++)for(const side of [-1,1]){
+    const upper=new THREE.Mesh(boneGeo,armor),lower=new THREE.Mesh(boneGeo,shell),knee=new THREE.Mesh(jointGeo,armor),foot=new THREE.Mesh(jointGeo,shell);
+    root.add(upper,lower,knee,foot);
+    legs.push({side,hipZ:hipZ[i],footZ:footZ[i],upper,lower,knee,foot,plant:null,from:null,to:null,step:1});
+  }
+  const bloodGeo=new THREE.SphereGeometry(1,6,5), stainGeo=new THREE.CircleGeometry(1,12);
+  const blood=[],stains=[];
+  for(let i=0;i<28;i++){
+    const m=new THREE.Mesh(bloodGeo,gooMat);m.visible=false;scene.add(m);blood.push({mesh:m,life:0});
+  }
+  for(let i=0;i<8;i++){
+    const m=new THREE.Mesh(stainGeo,darkStainMat);m.rotation.x=-Math.PI/2;m.visible=false;scene.add(m);stains.push(m);
+  }
+  const v=(x,y,z)=>new THREE.Vector3(x,y,z), up=v(0,1,0);
+  const smooth=t=>t*t*(3-2*t);
+  function bone(mesh,a,b,r){const d=b.clone().sub(a),len=Math.max(.001,d.length());mesh.position.copy(a).addScaledVector(d,.5);mesh.scale.set(r,len,r);mesh.quaternion.setFromUnitVectors(up,d.multiplyScalar(1/len));}
+  function spawnBlood(position,count=5){
+    for(let n=0;n<count;n++){
+      const p=blood.find(x=>x.life<=0);if(!p)break;
+      p.life=.45+Math.random()*.5;p.mesh.visible=true;p.mesh.position.copy(position);
+      p.velocity=v((Math.random()-.5)*3,.7+Math.random()*2,(Math.random()-.5)*3);
+      p.mesh.scale.setScalar(.06+Math.random()*.09);
+    }
+    const s=stains.find(x=>!x.visible)||stains[0];s.visible=true;s.position.set(position.x,.025,position.z);s.scale.setScalar(.25+Math.random()*.28);
+  }
+  let state='WANDER',stateTime=0,hp=100,heading=Math.PI,walkTime=0,attackCooldown=1.8,dead=false,hitFlash=0;
+  let wanderTarget=v(0,0,8),lungeHit=false;
+  function update(dt){
+    if(dead)return;
+    stateTime+=dt;walkTime+=dt;attackCooldown=Math.max(0,attackCooldown-dt);hitFlash=Math.max(0,hitFlash-dt);
+    const toPlayer=v(playerPosition.x-root.position.x,0,playerPosition.z-root.position.z);
+    const distance=toPlayer.length();
+    if(state==='WANDER'){
+      if(distance<19) {state='CHASE';stateTime=0;}
+      else if(wanderTarget.distanceTo(root.position)<2){wanderTarget.set(root.position.x+(Math.random()-.5)*22,0,root.position.z+(Math.random()-.5)*22);}
+    }else if(state==='CHASE'&&distance<3.15&&attackCooldown<=0){state='WINDUP';stateTime=0;lungeHit=false;}
+    else if(state==='WINDUP'&&stateTime>0.72){state='LUNGE';stateTime=0;}
+    else if(state==='LUNGE'&&stateTime>0.32){state='RECOVER';stateTime=0;attackCooldown=2.1;}
+    else if(state==='RECOVER'&&stateTime>0.68){state=distance<22?'CHASE':'WANDER';stateTime=0;}
+    else if(state==='STUN'&&stateTime>0.62){state=distance<24?'CHASE':'WANDER';stateTime=0;}
+    const target=(state==='WANDER')?wanderTarget:playerPosition;
+    const dx=target.x-root.position.x,dz=target.z-root.position.z;
+    const desired=Math.atan2(dx,dz);let da=Math.atan2(Math.sin(desired-heading),Math.cos(desired-heading));
+    heading+=da*Math.min(1,dt*(state==='LUNGE'?8:4.2));
+    root.rotation.y=heading;
+    let speed=state==='WANDER'?1.15:state==='CHASE'?3.15:state==='LUNGE'?12:0;
+    if(state==='CHASE')speed*=THREE.MathUtils.clamp(distance/7,.55,1);
+    if(state==='WINDUP'||state==='RECOVER'||state==='STUN')speed=0;
+    if(state==='LUNGE')speed*=Math.sin(Math.PI*THREE.MathUtils.clamp(stateTime/.32,0,1));
+    root.position.x+=Math.sin(heading)*speed*dt;
+    root.position.z+=Math.cos(heading)*speed*dt;
+    const crouch=state==='WINDUP'?-.22:state==='LUNGE'?.12:state==='STUN'?.16:0;
+    root.position.y= Math.sin(walkTime*10)*.035*(speed>0?1:0)+crouch;
+    root.rotation.z=(state==='WINDUP'?.12:0)+Math.sin(walkTime*5)*.025*(speed>0?1:0);
+    abdomen.rotation.x=Math.sin(walkTime*2.4)*.035;
+    if(hitFlash>0)root.scale.setScalar(1+hitFlash*.12);else root.scale.setScalar(1);
+    root.updateMatrixWorld(true);
+    for(let i=0;i<legs.length;i++){
+      const l=legs[i],hip=root.localToWorld(v(l.side*.58,1.38,l.hipZ));
+      const nominal=root.localToWorld(v(l.side*2.55,.02,l.footZ));
+      const lead=root.localToWorld(v(l.side*2.55,.02,l.footZ+(speed>.2?Math.sign(speed)*.75:0)));
+      if(!l.plant)l.plant=nominal.clone().setY(0);
+      const offset=Math.hypot(l.plant.x-nominal.x,l.plant.z-nominal.z);
+      const neighbor=legs.some((o,j)=>j!==i&&Math.abs(j-i)===1&&o.step<1);
+      if(l.step>=1&&speed>.2&&offset>(neighbor?1.75:1.05)){l.step=0;l.from=l.plant.clone();l.to=lead.clone().setY(0);}
+      if(l.step<1){
+        l.step=Math.min(1,l.step+dt*5.5);const t=smooth(l.step);
+        l.plant.lerpVectors(l.from,l.to,t);l.plant.y=Math.sin(Math.PI*t)*.78;
+      }else l.plant.y=0;
+      const foot=l.plant.clone();
+      if(state==='WINDUP'&&l.footZ>.2)foot.y+=.55;
+      if(state==='LUNGE'&&l.footZ>.2){foot.x=playerPosition.x-root.position.x<0?root.position.x-.7:root.position.x+.7;foot.z=root.position.z+1.6;foot.y=.65;}
+      const delta=foot.clone().sub(hip),len=delta.length(),u=delta.clone().normalize(),L1=1.55,L2=2.05,D=THREE.MathUtils.clamp(len,.01,L1+L2-.04);
+      const along=(L1*L1-L2*L2+D*D)/(2*D),height=Math.sqrt(Math.max(0,L1*L1-along*along));
+      const pole=v(l.side*.65,.3,l.hipZ>0?1:-1).applyAxisAngle(up,heading);
+      const bend=pole.sub(u.clone().multiplyScalar(pole.dot(u))).normalize();
+      const knee=hip.clone().addScaledVector(u,along).addScaledVector(bend,height);
+      bone(l.upper,hip,knee,.17);bone(l.lower,knee,foot,.12);
+      l.knee.position.copy(knee);l.knee.scale.setScalar(.22);l.foot.position.copy(foot);l.foot.scale.set(.2,.12,.3);
+    }
+    if(state==='LUNGE'&&!lungeHit&&stateTime>.14&&distance<3.25){
+      lungeHit=true;
+      // Player damage is intentionally modest; later HUD/health work can tune it.
+      playerDamage(12);
+    }
+    if(state==='WANDER'&&distance<19){state='CHASE';stateTime=0;}
+  }
+  function damage(amount,origin){
+    if(dead)return;
+    hp-=amount;hitFlash=.18;spawnBlood(origin,amount>=30?9:5);
+    state='STUN';stateTime=0;
+    if(hp<=0){hp=0;dead=true;state='DEAD';spawnBlood(root.position.clone().add(v(0,1,0)),12);root.rotation.z=.8;root.position.y=-.18;}
+  }
+  return {root,update,damage,get dead(){return dead;},get hp(){return hp;}};
+})();
+function playerDamage(amount){
+  // Temporary damage feedback until the player health HUD is introduced.
+  const hud=document.getElementById('hud');
+  hud.style.borderColor='#b74a9a';
+  setTimeout(()=>{hud.style.borderColor='#ffffff22';},180);
+}
+
 
 let effekseerContext=null;
 let effekseerLoadPromise=null;
@@ -861,6 +989,18 @@ function animate(now) {
   const sprinting = !!(keys.ShiftLeft||keys.ShiftRight) && moving;
   playerOperator.root.position.copy(playerPosition);
   animateStarterOperator(playerOperator,dt,velocityX,velocityZ,moving,sprinting);
+  spiderEnemy.update(dt);
+  if(playerOperator.attack){
+    const attack=playerOperator.attack,progress=attack.elapsed/attack.duration;
+    if(progress>.24&&progress<.78&&!attack.spiderHit){
+      const dx=spiderEnemy.root.position.x-playerPosition.x,dz=spiderEnemy.root.position.z-playerPosition.z;
+      const dist=Math.hypot(dx,dz),facing=(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/Math.max(.001,dist);
+      if(!spiderEnemy.dead&&dist<3.35&&facing>.05){
+        attack.spiderHit=true;
+        spiderEnemy.damage(attack.type==='heavy'?48:attack.type==='thrust'?34:24,spiderEnemy.root.position.clone().add(new THREE.Vector3(0,1.4,0)));
+      }
+    }
+  }
   const followDistance=4.25;
   const desiredX=playerPosition.x+Math.sin(yaw)*followDistance;
   const desiredZ=playerPosition.z+Math.cos(yaw)*followDistance;
