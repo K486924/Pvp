@@ -47,6 +47,18 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 @media(max-width:600px){#help{display:none}}
 @media(max-width:420px){#attack-controls{right:10px;gap:7px}.attack-btn{width:66px;height:54px}#lookhint{right:12px}}
 @media(hover:hover) and (pointer:fine){#joystick,#lookhint{display:none}#help{font-size:12px}}
+#pool-lab{position:fixed;left:12px;top:118px;z-index:15;width:min(230px,calc(100vw - 24px));color:#e5f3ee;font-size:11px;pointer-events:auto}
+#pool-lab-toggle{width:100%;padding:9px 11px;border:1px solid #8dc8c088;border-radius:9px;background:#102b2acc;color:#e5f3ee;font-weight:800;letter-spacing:.12em;text-align:left}
+#pool-lab-panel{display:none;margin-top:6px;padding:11px;border:1px solid #8dc8c055;border-radius:10px;background:#071a18ed;backdrop-filter:blur(9px);max-height:55vh;overflow:auto}
+#pool-lab.open #pool-lab-panel{display:block}
+.pool-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0}
+.pool-row label{flex:1}
+.pool-row input[type=range]{width:100px;accent-color:#66d8d0}
+.pool-row select{max-width:105px;background:#18332f;color:#e5f3ee;border:1px solid #60877d;border-radius:5px;padding:4px}
+.pool-stage{display:flex;align-items:center;gap:7px;margin:7px 0}
+.pool-stage input{accent-color:#65d6c9}
+.pool-note{color:#9bbab0;font-size:9px;line-height:1.4;margin-top:8px}
+
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -75,6 +87,19 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   <button class="attack-btn" id="attack-thrust" data-attack="thrust" type="button">THRUST<small>3 · PIERCE</small></button>
   <button class="attack-btn" id="attack-heavy" data-attack="heavy" type="button">HEAVY<small>2 · POWER</small></button>
   <button class="attack-btn" id="attack-slash" data-attack="slash" type="button">SLASH<small>1 · QUICK</small></button>
+</div>
+<div id="pool-lab">
+  <button id="pool-lab-toggle" type="button">POOL LAB · STAGE TEST</button>
+  <div id="pool-lab-panel">
+    <div class="pool-stage"><input id="pool-stage1" type="checkbox" checked><label for="pool-stage1">Stage 1 · Gerstner surface</label></div>
+    <div class="pool-stage"><input id="pool-stage2" type="checkbox" checked><label for="pool-stage2">Stage 2 · Water shading</label></div>
+    <div class="pool-row"><label for="pool-quality">Quality</label><select id="pool-quality"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select></div>
+    <div class="pool-row"><label for="pool-wave">Wave height</label><input id="pool-wave" type="range" min="0" max="2" step=".05" value="1"></div>
+    <div class="pool-row"><label for="pool-speed">Wave speed</label><input id="pool-speed" type="range" min="0" max="2.5" step=".05" value="1"></div>
+    <div class="pool-row"><label for="pool-fresnel">Reflection</label><input id="pool-fresnel" type="range" min="0" max="1.5" step=".05" value="1"></div>
+    <div class="pool-row"><label for="pool-distortion">Refraction</label><input id="pool-distortion" type="range" min="0" max=".08" step=".002" value=".025"></div>
+    <div class="pool-note">Pool is outside the east edge of the right-hand forest. Stage switches isolate wave motion and the reflection/refraction look.</div>
+  </div>
 </div>
 <script>
 (function(){
@@ -115,6 +140,24 @@ const NEAR_RADIUS = 10;
 const MID_RADIUS = 22;
 const GRASS_URL = './assets/glb/tree/blade.glb';
 const TREE_URL = './assets/glb/tree/tree1.glb';
+
+// POOL WATER TUNING — amplitudes are metres; directions are world X/Z.
+// Keep the wave function independent of pool size so it can later drive rivers/oceans.
+const POOL_CONFIG = {
+  center: {x:82,z:5}, width:12, depth:2, waterY:-0.16,
+  shallowColor:0x42d6c9, deepColor:0x063b68,
+  waveScale:1, speedScale:1, fresnelScale:1, refractionStrength:0.025,
+  waves:[
+    {dir:[1,.18], wavelength:4.8, amplitude:.055, steepness:.20, speed:1.05},
+    {dir:[-.35,1], wavelength:3.2, amplitude:.035, steepness:.18, speed:1.32},
+    {dir:[.72,.69], wavelength:2.35, amplitude:.022, steepness:.16, speed:1.62},
+    {dir:[-.9,.28], wavelength:1.65, amplitude:.014, steepness:.12, speed:1.95},
+    {dir:[.2,-1], wavelength:1.12, amplitude:.009, steepness:.10, speed:2.25},
+    {dir:[.98,-.12], wavelength:.78, amplitude:.006, steepness:.08, speed:2.55},
+    {dir:[-.55,-.84], wavelength:.54, amplitude:.004, steepness:.06, speed:2.9}
+  ]
+};
+
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bb9a0);
@@ -452,6 +495,211 @@ function loadForests() {
   });
 }
 loadForests();
+
+/* PROCEDURAL POOL — Stage 1 Gerstner waves + Stage 2 reflection/refraction.
+   A dense local grid is displaced in the vertex shader. Analytic derivatives
+   provide the wave normal; two scrolling procedural noise layers add fine detail. */
+let poolWater=null,poolRefraction=null,poolQuality='medium',poolStage1=true,poolStage2=true;
+let poolWaveUniforms=null;
+let poolRefractionScale=.55;
+const poolClock=new THREE.Clock();
+function waveHeightAt(x,z,t){
+  let h=0;
+  for(const w of POOL_CONFIG.waves){
+    const len=Math.hypot(w.dir[0],w.dir[1])||1,dx=w.dir[0]/len,dz=w.dir[1]/len;
+    const k=Math.PI*2/w.wavelength;
+    const phase=k*(dx*x+dz*z)-w.speed*POOL_CONFIG.speedScale*t;
+    h+=w.amplitude*POOL_CONFIG.waveScale*Math.sin(phase);
+  }
+  return h;
+}
+window.waveHeightAt=waveHeightAt;
+const poolBaseVertex = `
+uniform float uTime;
+uniform float uWaveEnabled;
+uniform float uWaveScale;
+uniform float uSpeedScale;
+uniform vec4 uWaveA[7]; // dir.x, dir.z, amplitude, wavelength
+uniform vec3 uWaveB[7]; // steepness, speed, unused
+varying vec2 vPoolXZ;
+varying vec3 vWorldPos;
+varying vec3 vWaveNormal;
+varying vec2 vUv;
+void main(){
+  vec3 p=position;
+  vec3 dPdx=vec3(1.0,0.0,0.0);
+  vec3 dPdz=vec3(0.0,0.0,1.0);
+  for(int i=0;i<7;i++){
+    vec2 dir=normalize(uWaveA[i].xy);
+    float amp=uWaveA[i].z*uWaveScale*uWaveEnabled;
+    float k=6.28318530718/max(.001,uWaveA[i].w);
+    float phase=k*dot(dir,position.xy)-uWaveB[i].y*uSpeedScale*uTime;
+    float sn=sin(phase),cs=cos(phase);
+    float q=uWaveB[i].x;
+    p.x+=q*amp*dir.x*cs;
+    p.y+=q*amp*dir.y*cs;
+    p.z+=amp*sn;
+    float common=-q*amp*k*sn;
+    dPdx+=vec3(common*dir.x*dir.x,common*dir.x*dir.y,amp*k*dir.x*cs);
+    dPdz+=vec3(common*dir.x*dir.y,common*dir.y*dir.y,amp*k*dir.y*cs);
+  }
+  vec3 n=normalize(cross(dPdz,dPdx));
+  vWaveNormal=n;
+  vPoolXZ=position.xy;
+  vUv=uv;
+  vec4 world=modelMatrix*vec4(p,1.0);
+  vWorldPos=world.xyz;
+  gl_Position=projectionMatrix*viewMatrix*world;
+}`;
+const poolFragment = `
+uniform float uTime;
+uniform float uStage2;
+uniform float uFresnel;
+uniform float uDistortion;
+uniform vec2 uResolution;
+uniform sampler2D uRefraction;
+uniform vec3 uShallow;
+uniform vec3 uDeep;
+varying vec2 vPoolXZ;
+varying vec3 vWorldPos;
+varying vec3 vWaveNormal;
+varying vec2 vUv;
+float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float noise2(vec2 p){
+  vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+  return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),
+             mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);
+}
+vec3 proceduralSky(vec3 d){
+  float h=clamp(d.y*.5+.5,0.0,1.0);
+  vec3 sky=mix(vec3(.025,.10,.16),vec3(.30,.56,.68),pow(h,.72));
+  float sun=pow(max(dot(normalize(d),normalize(vec3(-.45,.78,.32))),0.0),360.0);
+  return sky+vec3(1.0,.83,.58)*sun*1.8;
+}
+void main(){
+  vec3 n=normalize(vWaveNormal);
+  // Two independently scrolling noise layers make fine, moving surface normals.
+  vec2 uv1=vPoolXZ*.72+vec2(uTime*.035,-uTime*.021);
+  vec2 uv2=vPoolXZ*1.63+vec2(-uTime*.028,uTime*.041);
+  float a=noise2(uv1*3.0),b=noise2(uv2*4.0);
+  vec3 detail=normalize(vec3((a-.5)*.24+(b-.5)*.15,1.0,(b-.5)*.22-(a-.5)*.12));
+  n=normalize(n+vec3(detail.x,0.0,detail.z)*.34);
+  vec3 viewDir=normalize(cameraPosition-vWorldPos);
+  float fresnel=pow(1.0-max(dot(n,viewDir),0.0),5.0);
+  vec3 reflection=proceduralSky(reflect(-viewDir,n));
+  vec2 screenUV=gl_FragCoord.xy/max(uResolution,vec2(1.0));
+  vec2 refractUV=screenUV+n.xz*uDistortion;
+  vec3 refracted=texture2D(uRefraction,clamp(refractUV,vec2(.002),vec2(.998))).rgb;
+  // A shallow-to-deep absorption gradient; edge softness comes from a noisy shoreline mask.
+  float depth=clamp(.22+abs(vPoolXZ.x)*.025+abs(vPoolXZ.y)*.025,0.0,1.0);
+  vec3 waterColor=mix(uShallow,uDeep,depth);
+  float edgeNoise=noise2(vPoolXZ*2.8+uTime*.025);
+  float edge= smoothstep(.0,.18,min(6.0-abs(vPoolXZ.x),6.0-abs(vPoolXZ.y))+(edgeNoise-.5)*.12);
+  waterColor=mix(waterColor,vec3(.48,.88,.83),.10*(1.0-edge));
+  vec3 color=mix(waterColor,refracted,.28);
+  if(uStage2>.5){
+    color=mix(color,reflection,clamp(fresnel*uFresnel,.04,.82));
+    float sunSpec=pow(max(dot(reflect(-normalize(vec3(-.45,.78,.32)),n),viewDir),0.0),180.0);
+    color+=vec3(1.0,.91,.72)*sunSpec*.9;
+    float crest= smoothstep(.035,.11,vWaveNormal.y);
+    color+=vec3(.20,.48,.47)*crest*.10;
+  }else{
+    color=waterColor*.78+vec3(.04,.19,.21);
+  }
+  gl_FragColor=vec4(color,.91);
+}`;
+function createPool(){
+  const group=new THREE.Group();group.name='Procedural Test Pool';
+  group.position.set(POOL_CONFIG.center.x,0,POOL_CONFIG.center.z);
+  const stone=new THREE.MeshStandardMaterial({color:0x777d79,roughness:.96,metalness:0});
+  const stoneAlt=[0x686f6b,0x858780,0x5d6865,0x929087].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+  const floor=new THREE.Mesh(new THREE.BoxGeometry(13.0,.34,13.0),stone);
+  floor.position.set(0,-2.18,0);group.add(floor);
+  // Thick stone perimeter, with staggered block joints visible from inside.
+  const wallH=2.05,wallY=-1.02,outer=13.0,thick=.55;
+  const walls=[
+    {x:-6.23,z:0,w:thick,d:outer},{x:6.23,z:0,w:thick,d:outer},
+    {x:0,z:-6.23,w:outer,d:thick},{x:0,z:6.23,w:outer,d:thick}
+  ];
+  for(const wall of walls){
+    const base=new THREE.Mesh(new THREE.BoxGeometry(wall.w,wallH,wall.d),stone);
+    base.position.set(wall.x,wallY,wall.z);group.add(base);
+  }
+  // Individually varied coping stones give the rim a readable, hand-built edge.
+  for(let side=0;side<4;side++)for(let i=0;i<7;i++){
+    const t=(i-3)*1.82;
+    const block=new THREE.Mesh(new THREE.BoxGeometry(side<2? .72:1.82,.22,side<2?1.82:.72),stoneAlt[(i+side*3)%stoneAlt.length]);
+    if(side===0)block.position.set(-6.23,.02,t);
+    if(side===1)block.position.set(6.23,.02,t);
+    if(side===2)block.position.set(t,.02,-6.23);
+    if(side===3)block.position.set(t,.02,6.23);
+    group.add(block);
+  }
+  scene.add(group);
+  const quality={low:{segments:80,target:.35},medium:{segments:160,target:.55},high:{segments:256,target:.8}};
+  const geometry=new THREE.PlaneGeometry(11.85,11.85,quality[poolQuality].segments,quality[poolQuality].segments);
+  geometry.rotateX(-Math.PI/2);
+  const wavesA=[],wavesB=[];
+  for(let i=0;i<7;i++){
+    const w=POOL_CONFIG.waves[i];
+    wavesA.push(new THREE.Vector4(w.dir[0],w.dir[1],w.amplitude,w.wavelength));
+    wavesB.push(new THREE.Vector3(w.steepness,w.speed,0));
+  }
+  poolRefraction=new THREE.WebGLRenderTarget(Math.max(1,Math.floor(innerWidth*quality[poolQuality].target)),Math.max(1,Math.floor(innerHeight*quality[poolQuality].target)),{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:true});
+  poolWaveUniforms={
+    uTime:{value:0},uWaveEnabled:{value:1},uWaveScale:{value:POOL_CONFIG.waveScale},uSpeedScale:{value:POOL_CONFIG.speedScale},
+    uWaveA:{value:wavesA},uWaveB:{value:wavesB},uStage2:{value:1},uFresnel:{value:POOL_CONFIG.fresnelScale},
+    uDistortion:{value:POOL_CONFIG.refractionStrength},uResolution:{value:new THREE.Vector2(innerWidth*quality[poolQuality].target,innerHeight*quality[poolQuality].target)},
+    uRefraction:{value:poolRefraction.texture},uShallow:{value:new THREE.Color(POOL_CONFIG.shallowColor)},uDeep:{value:new THREE.Color(POOL_CONFIG.deepColor)}
+  };
+  const material=new THREE.ShaderMaterial({uniforms:poolWaveUniforms,vertexShader:poolBaseVertex,fragmentShader:poolFragment,transparent:true,depthWrite:false,side:THREE.DoubleSide});
+  poolWater=new THREE.Mesh(geometry,material);poolWater.name='Gerstner Pool Water';
+  poolWater.position.set(POOL_CONFIG.center.x,POOL_CONFIG.waterY,POOL_CONFIG.center.z);
+  poolWater.renderOrder=2;scene.add(poolWater);
+  applyPoolQuality();
+}
+function applyPoolQuality(){
+  if(!poolWater)return;
+  const q={low:{segments:80,target:.35},medium:{segments:160,target:.55},high:{segments:256,target:.8}}[poolQuality];
+  const old=poolWater.geometry;
+  poolWater.geometry=new THREE.PlaneGeometry(11.85,11.85,q.segments,q.segments);
+  poolWater.geometry.rotateX(-Math.PI/2);old.dispose();
+  poolRefraction.setSize(Math.max(1,Math.floor(innerWidth*q.target)),Math.max(1,Math.floor(innerHeight*q.target)));
+  poolWaveUniforms.uResolution.value.set(Math.max(1,innerWidth*q.target),Math.max(1,innerHeight*q.target));
+}
+function renderPoolScene(){
+  if(!poolWater){renderer.render(scene,camera);return;}
+  poolWaveUniforms.uTime.value=poolClock.getElapsedTime();
+  poolWaveUniforms.uWaveEnabled.value=poolStage1?1:0;
+  poolWaveUniforms.uWaveScale.value=POOL_CONFIG.waveScale;
+  poolWaveUniforms.uSpeedScale.value=POOL_CONFIG.speedScale;
+  poolWaveUniforms.uStage2.value=poolStage2?1:0;
+  poolWaveUniforms.uFresnel.value=POOL_CONFIG.fresnelScale;
+  poolWaveUniforms.uDistortion.value=POOL_CONFIG.refractionStrength;
+  if(poolStage2){
+    poolWater.visible=false;
+    renderer.setRenderTarget(poolRefraction);
+    renderer.clear();
+    renderer.render(scene,camera);
+    renderer.setRenderTarget(null);
+    poolWater.visible=true;
+  }
+  renderer.render(scene,camera);
+}
+function initPoolLab(){
+  const lab=document.getElementById('pool-lab');
+  document.getElementById('pool-lab-toggle').addEventListener('click',()=>lab.classList.toggle('open'));
+  const stage1=document.getElementById('pool-stage1'),stage2=document.getElementById('pool-stage2');
+  stage1.addEventListener('change',()=>poolStage1=stage1.checked);
+  stage2.addEventListener('change',()=>poolStage2=stage2.checked);
+  document.getElementById('pool-quality').addEventListener('change',e=>{poolQuality=e.target.value;applyPoolQuality();});
+  document.getElementById('pool-wave').addEventListener('input',e=>POOL_CONFIG.waveScale=Number(e.target.value));
+  document.getElementById('pool-speed').addEventListener('input',e=>POOL_CONFIG.speedScale=Number(e.target.value));
+  document.getElementById('pool-fresnel').addEventListener('input',e=>POOL_CONFIG.fresnelScale=Number(e.target.value));
+  document.getElementById('pool-distortion').addEventListener('input',e=>POOL_CONFIG.refractionStrength=Number(e.target.value));
+}
+createPool();initPoolLab();
+addEventListener('resize',()=>{if(poolRefraction)applyPoolQuality();});
 
 
 /* Tactical Ops-inspired procedural starter operator: no external model required. */
@@ -1022,7 +1270,7 @@ function updateJoystick(e) {
 let previous = performance.now();
 function animate(now) {
   requestAnimationFrame(animate);
-  if(!gameStarted){renderer.render(scene,camera);return;}
+  if(!gameStarted){renderPoolScene();return;}
   updateDayNight(clock.getElapsedTime());
   const dt = Math.min((now - previous) / 1000, 0.04);
   previous = now;
@@ -1068,7 +1316,7 @@ function animate(now) {
   updateFallbackSlashes(dt);
   if(effekseerContext)effekseerContext.update(dt*60);
   updateGrassChunks();
-  renderer.render(scene,camera);
+  renderPoolScene();
   if(effekseerContext){
     effekseerContext.setCameraFromThree(camera);
     effekseerContext.draw();
