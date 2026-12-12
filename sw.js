@@ -1,7 +1,6 @@
 
 const OFFLINE_FILES=[
-  './',
-  './index.html',
+  './game.html',
   './assets/glb/tree/blade.glb',
   './assets/glb/tree/tree1.glb',
   './assets/grass/grass.png',
@@ -20,7 +19,7 @@ const CACHE_NAME='pvp-offline-v4';
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE_NAME);
-    await cache.addAll(['./','./index.html','./game.html','./manifest.json','./assets/pvp-icon.svg','./assets/pvp-icon-192.png','./assets/pvp-icon-512.png']);
+    await cache.addAll(['./game.html','./manifest.json','./assets/pvp-icon.svg','./assets/pvp-icon-192.png','./assets/pvp-icon-512.png']);
     await self.skipWaiting();
   })());
 });
