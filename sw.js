@@ -1,4 +1,4 @@
-const CACHE_NAME='pvp-offline-v6';
+const CACHE_NAME='pvp-offline-v7';
 const OFFLINE_FILES=[
   './index.html','./manifest.json','./assets/pvp-icon.svg','./assets/pvp-icon-192.png','./assets/pvp-icon-512.png',
   './assets/glb/tree/blade.glb','./assets/glb/tree/tree1.glb','./assets/grass/grass.png',
