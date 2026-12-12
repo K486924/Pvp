@@ -41,7 +41,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #status,#tree-status{color:#b8c9a8;margin-top:3px}
 
 #help{position:fixed;right:12px;top:env(safe-area-inset-top,10px);z-index:5;padding:8px 10px;border-radius:9px;background:#101810a8;color:#dce5d7;font-size:11px;pointer-events:none;text-align:right}
-#joystick{position:fixed;left:22px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:118px;height:118px;border:1px solid #ffffff55;border-radius:50%;background:#10181055;z-index:8;touch-action:none}
+#joystick{position:fixed;left:22px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:118px;height:118px;border:1px solid #ffffff55;border-radius:50%;background:#10181055;z-index:30;touch-action:none;display:block;pointer-events:auto}
 #stick{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#dce8d2aa;border:1px solid #ffffff88;box-shadow:0 2px 12px #0006;pointer-events:none}
 #lookhint{position:fixed;right:18px;bottom:calc(224px + env(safe-area-inset-bottom,0px));z-index:4;color:#e6eee0a0;font-size:11px;pointer-events:none}
 #attack-controls{position:fixed;right:16px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:12;display:flex;flex-direction:column;gap:9px;pointer-events:none}
@@ -2210,18 +2210,27 @@ renderer.domElement.addEventListener('pointercancel', stopLook);
 joystick.addEventListener('pointerdown', e => {
   e.preventDefault();
   joyPointer = e.pointerId;
-  joystick.setPointerCapture(e.pointerId);
+  try { joystick.setPointerCapture(e.pointerId); } catch (_) {}
   updateJoystick(e);
 });
-joystick.addEventListener('pointermove', e => { if (e.pointerId === joyPointer) updateJoystick(e); });
+function handleJoystickMove(e) {
+  if (e.pointerId === joyPointer) {
+    e.preventDefault();
+    updateJoystick(e);
+  }
+}
 function releaseJoystick(e) {
   if (e.pointerId !== joyPointer) return;
   joyPointer = null;
   move.x = move.y = 0;
   stick.style.transform = 'translate(0px,0px)';
 }
+joystick.addEventListener('pointermove', handleJoystickMove);
+window.addEventListener('pointermove', handleJoystickMove, {passive:false});
 joystick.addEventListener('pointerup', releaseJoystick);
 joystick.addEventListener('pointercancel', releaseJoystick);
+window.addEventListener('pointerup', releaseJoystick);
+window.addEventListener('pointercancel', releaseJoystick);
 function updateJoystick(e) {
   const r = joystick.getBoundingClientRect();
   let dx = e.clientX - (r.left + r.width / 2);
@@ -2251,8 +2260,8 @@ function animate(now) {
     updateBuildPreview();renderPoolScene();return;
   }
   const oldPlayerZ = playerPosition.z;
-  const forward = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - move.y;
-  const sideways = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + move.x;
+  let forward = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - move.y;
+  let sideways = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + move.x;
   const length = Math.hypot(forward,sideways);
   updateBuildDoors(dt);
   const sprintHeld=!!(keys.ShiftLeft||keys.ShiftRight);
