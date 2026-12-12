@@ -1113,6 +1113,25 @@ function createKnight(opt){
           if(seq&&seq[i][3]&&api.onImpact)api.onImpact()}
       }else if(m==='block'){
         Object.assign(T,{shL:[-.9,-.55,0],elL:[-.9,0,0],sd:[1.7,0,0],shR:[.2,0,-.4],torso:[.15,-.2,0],hipL:[-.55,0,.1],knL:[.7,0,0],hipR:[.25,0,-.1],knR:[.5,0,0],y:[-.13,0,0],head:[.1,.15,0]});rate=18;
+      }else if(m&&typeof m==='object'){
+        const run=!!m.sprinting,forward=THREE.MathUtils.clamp(m.forward,-1,1),side=THREE.MathUtils.clamp(m.sideways,-1,1);
+        const phase=clock*(run?12.5:8.4),stride=Math.sin(phase),lift=Math.max(0,Math.cos(phase));
+        const amp=(run?.88:.48)*THREE.MathUtils.clamp(m.speed/(run?8.5:5.2),.35,1.15);
+        const back=forward<-.35,shuffle=Math.abs(side)>.58&&Math.abs(forward)<.55;
+        const legSwing=stride*amp*(back?-1:1),kneeLift=lift*(run?1.05:.58)*amp;
+        Object.assign(T,{
+          hipL:[legSwing,0,shuffle?side*.08:0],hipR:[-legSwing,0,shuffle?side*.08:0],
+          knL:[.08+kneeLift*(stride<0?1:.28),0,0],knR:[.08+kneeLift*(stride>0?1:.28),0,0],
+          torso:[run?.34:back?.12:-.06,side*.12,side*-.09],
+          head:[run?-.18:back?.04:0,-side*.045,0],
+          y:[Math.abs(stride)*(run?.075:.025)-.025,0,0],
+          shR:[-legSwing*.52-(run?.12:0),0,-.12-side*.1],
+          shL:[legSwing*.52-(run?.12:0),0,.12-side*.1],
+          elR:[run?-.95:-.35,0,0],elL:[run?-.9:-.3,0,0],
+          wr:[.2+legSwing*.18,0,0],sd:[.85+Math.abs(side)*.15,side*.12,0],
+          cape:[run?.85+Math.abs(stride)*.12:.16+Math.abs(stride)*.025,0,0]
+        });
+        rate=run?19:15;
       }else if(m==='sprint'||m==='back'||m==='walk'){
         const run=m==='sprint',p=clock*(run?12:-6),a=run?.95:.45,s=Math.sin(p),c=Math.cos(p);
         Object.assign(T,{hipL:[s*a-(run?.2:0),0,0],hipR:[-s*a-(run?.2:0),0,0],knL:[.2+Math.max(0,-c)*(run?1.6:.7),0,0],knR:[.2+Math.max(0,c)*(run?1.6:.7),0,0],torso:[run?.4:-.08,s*.12,0],y:[Math.abs(c)*(run?.09:.03)-.04,0,0],head:[run?-.25:0,0,0]});
@@ -1162,8 +1181,10 @@ let buildMode=false,buildRotation=0,selectedBuildPiece='foundation',buildPreview
 const placedBuildPieces=[];
 const nearbyDoors=[];
 const buildRaycaster=new THREE.Raycaster();
+const buildSurfaceRaycaster=new THREE.Raycaster();
+const walkSurfaceRaycaster=new THREE.Raycaster();
+const buildDown=new THREE.Vector3(0,-1,0);
 const buildCenter=new THREE.Vector2(0,0);
-const buildGroundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 const buildMaterials={
   wood:new THREE.MeshStandardMaterial({color:0x805333,roughness:.88}),
   light:new THREE.MeshStandardMaterial({color:0xb08050,roughness:.9}),
@@ -1240,17 +1261,36 @@ function selectBuildPiece(type){
   document.querySelectorAll('[data-piece]').forEach(b=>b.classList.toggle('active',b.dataset.piece===type));
   if(buildMode)makeBuildPreview();
 }
+function upwardSurfaceHit(hits){
+  for(const hit of hits){
+    if(!hit.face)continue;
+    const normal=hit.face.normal.clone().applyMatrix3(new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld)).normalize();
+    if(normal.y>.42)return hit;
+  }
+  return null;
+}
+function buildSurfaceAt(x,z){
+  buildSurfaceRaycaster.set(new THREE.Vector3(x,80,z),buildDown);
+  buildSurfaceRaycaster.far=120;
+  const targets=[ground,...placedBuildPieces];
+  const hit=upwardSurfaceHit(buildSurfaceRaycaster.intersectObjects(targets,true));
+  return hit?hit.point.y:null;
+}
 function updateBuildPreview(){
   if(!buildMode||!buildPreview)return;
   buildRaycaster.setFromCamera(buildCenter,camera);
-  const hit=new THREE.Vector3();
-  if(buildRaycaster.ray.intersectPlane(buildGroundPlane,hit)){
-    const x=Math.round(hit.x/1.5)*1.5,z=Math.round(hit.z/1.5)*1.5;
-    buildPreview.position.set(x,0,z);buildPreview.rotation.y=buildRotation;
-    buildPreview.visible=Math.abs(x)<HALF_WORLD-2&&Math.abs(z)<HALF_WORLD-2;
-    buildPreview.userData.blocked=buildPlacementBlocked(buildPreview);
-    buildPreview.traverse(o=>{if(o.isMesh)o.material.color.setHex(buildPreview.userData.blocked?0xd85b50:0x75d28a);});
-  }else buildPreview.visible=false;
+  const aimed=upwardSurfaceHit(buildRaycaster.intersectObjects([ground,...placedBuildPieces],true));
+  if(!aimed){buildPreview.visible=false;return;}
+  const x=Math.round(aimed.point.x/1.5)*1.5,z=Math.round(aimed.point.z/1.5)*1.5;
+  const surfaceY=buildSurfaceAt(x,z);
+  if(surfaceY===null){buildPreview.visible=false;return;}
+  buildPreview.position.set(x,0,z);buildPreview.rotation.y=buildRotation;buildPreview.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(buildPreview);
+  buildPreview.position.y=surfaceY-(bounds.min.y-buildPreview.position.y);
+  buildPreview.updateMatrixWorld(true);
+  buildPreview.visible=Math.abs(x)<HALF_WORLD-2&&Math.abs(z)<HALF_WORLD-2;
+  buildPreview.userData.blocked=buildPlacementBlocked(buildPreview);
+  buildPreview.traverse(o=>{if(o.isMesh)o.material.color.setHex(buildPreview.userData.blocked?0xd85b50:0x75d28a);});
 }
 function buildPlacementBlocked(candidate){
   candidate.updateMatrixWorld(true);
@@ -1295,14 +1335,19 @@ function updateBuildDoors(dt){
   for(const door of nearbyDoors){const hinge=door.userData.doorHinge;if(!hinge)continue;const target=door.userData.doorTarget||0;hinge.rotation.y+=(target-hinge.rotation.y)*Math.min(1,dt*8);}
 }
 function updateBuildElevation(){
-  let surface=0;
+  walkSurfaceRaycaster.set(new THREE.Vector3(playerPosition.x,playerPosition.y+.42,playerPosition.z),buildDown);
+  walkSurfaceRaycaster.far=8;
+  const walkable=[ground];
   for(const obj of placedBuildPieces){
-    if(obj.userData.pieceType!=='stairs')continue;
-    const local=obj.worldToLocal(new THREE.Vector3(playerPosition.x,0,playerPosition.z));
-    if(Math.abs(local.x)<=.82&&local.z>=-1.5&&local.z<=1.5){
-      const rise=THREE.MathUtils.clamp(.31+(1.25-local.z)/.39*.31,.31,2.17);
-      surface=Math.max(surface,obj.position.y+rise);
-    }
+    if(['foundation','floor','stairs'].includes(obj.userData.pieceType))walkable.push(obj);
+  }
+  const hits=walkSurfaceRaycaster.intersectObjects(walkable,true);
+  let surface=0;
+  for(const hit of hits){
+    if(!hit.face)continue;
+    const normal=hit.face.normal.clone().applyMatrix3(new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld)).normalize();
+    if(normal.y<.55||hit.point.y>playerPosition.y+.36)continue;
+    surface=Math.max(surface,hit.point.y);break;
   }
   playerPosition.y=surface;
 }
@@ -1351,7 +1396,10 @@ playerOperator.root=playerOperator.group;
 playerOperator.root.position.copy(playerPosition);
 scene.add(playerOperator.root);
 function animateStarterOperator(rig,dt,vx,vz,moving,sprinting) {
-  rig.move=moving?(sprinting?'sprint':'walk'):null;
+  const forward=-Math.sin(yaw)*vx-Math.cos(yaw)*vz;
+  const sideways=Math.cos(yaw)*vx-Math.sin(yaw)*vz;
+  const speed=Math.hypot(vx,vz);
+  rig.move=moving?{forward:forward/Math.max(speed,.001),sideways:sideways/Math.max(speed,.001),speed,sprinting}:null;
   rig.group.rotation.y=yaw;
   rig.update(dt);
 }
