@@ -1863,7 +1863,9 @@ function replaceWildHorseBreed(state,variant){
 
 /* Procedural spider enemy: pooled geometry, planted feet and two-bone IK. */
 const spiderEnemy = (() => {
+  const SPIDER_SCALE=1/3;
   const root = new THREE.Group();
+  root.scale.setScalar(SPIDER_SCALE);
   root.position.set(0,0,8);
   scene.add(root);
   const shell = new THREE.MeshStandardMaterial({color:0x21171d,roughness:.48,metalness:.12});
@@ -1997,7 +1999,7 @@ const spiderEnemy = (() => {
     root.rotation.z=(windup?-.12:slamming?.2:0)+Math.sin(walkTime*5)*.025*(speed>0?1:0)+Math.sin(walkTime*31)*.12*staggerStrength;
 
     abdomen.rotation.x=Math.sin(walkTime*2.4)*.035+Math.sin(walkTime*24)*.18*staggerStrength;
-    if(hitFlash>0)root.scale.setScalar(1+hitFlash*.12);else root.scale.setScalar(1);
+    root.scale.setScalar(SPIDER_SCALE*(hitFlash>0?1+hitFlash*.12:1));
     root.updateMatrixWorld(true);
     for(let i=0;i<legs.length;i++){
       const l=legs[i],hip=root.localToWorld(v(l.side*.58,1.38,l.hipZ));
@@ -2007,7 +2009,7 @@ const spiderEnemy = (() => {
       if(!l.plant)l.plant=nominal.clone().setY(0);
       const offset=Math.hypot(l.plant.x-nominal.x,l.plant.z-nominal.z);
       const neighbor=legs.some((o,j)=>j!==i&&Math.abs(j-i)===1&&o.step<1);
-      if(l.step>=1&&speed>.2&&offset>(neighbor?1.75:1.05)){l.step=0;l.from=l.plant.clone();l.to=lead.clone().setY(0);}
+      if(l.step>=1&&speed>.2&&offset>(neighbor?1.75:1.05)*SPIDER_SCALE){l.step=0;l.from=l.plant.clone();l.to=lead.clone().setY(0);}
       if(l.step<1){
         l.step=Math.min(1,l.step+dt*5.5);const t=smooth(l.step);
         l.plant.lerpVectors(l.from,l.to,t);l.plant.y=Math.sin(Math.PI*t)*.78;
@@ -2024,13 +2026,13 @@ const spiderEnemy = (() => {
         if(i%2===0)foot.y+=staggerStrength*.18;
       }
       if(staggerStrength>.05)hip.y-=staggerStrength*.16;
-      const delta=foot.clone().sub(hip),len=delta.length(),u=delta.clone().normalize(),L1=1.55,L2=2.05,D=THREE.MathUtils.clamp(len,.01,L1+L2-.04);
+      const delta=foot.clone().sub(hip),len=delta.length(),u=delta.clone().normalize(),L1=1.55*SPIDER_SCALE,L2=2.05*SPIDER_SCALE,D=THREE.MathUtils.clamp(len,.01,L1+L2-.04);
       const along=(L1*L1-L2*L2+D*D)/(2*D),height=Math.sqrt(Math.max(0,L1*L1-along*along));
       const pole=v(l.side*.65,.3,l.hipZ>0?1:-1).applyAxisAngle(up,heading);
       const bend=pole.sub(u.clone().multiplyScalar(pole.dot(u))).normalize();
       const knee=hip.clone().addScaledVector(u,along).addScaledVector(bend,height);
-      bone(l.upper,hip,knee,.17);bone(l.lower,knee,foot,.12);
-      l.knee.position.copy(knee);l.knee.scale.setScalar(.22);l.foot.position.copy(foot);l.foot.scale.set(.2,.12,.3);
+      bone(l.upper,hip,knee,.17*SPIDER_SCALE);bone(l.lower,knee,foot,.12*SPIDER_SCALE);
+      l.knee.position.copy(knee);l.knee.scale.setScalar(.22*SPIDER_SCALE);l.foot.position.copy(foot);l.foot.scale.set(.2*SPIDER_SCALE,.12*SPIDER_SCALE,.3*SPIDER_SCALE);
     }
     if(state==='SLAM'&&!lungeHit&&stateTime>.12){
       const hitDistance=Math.hypot(playerPosition.x-root.position.x,playerPosition.z-root.position.z);
