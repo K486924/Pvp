@@ -203,6 +203,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 let gameStarted = false;
 let offlineReady = false;
 const WORLD_SIZE = 400;
+const SPAWN_PLATFORM_TOP=3;
+const SPAWN_PLATFORM_HALF=6;
 const HALF_WORLD = WORLD_SIZE / 2;
 const CHUNK_SIZE = 10;
 const NEAR_SPACING = 0.18;
@@ -1233,8 +1235,6 @@ function createStarterOperator() {
 
 /* Core player state. Keep this initialized before horses and enemies spawn. */
 
-const SPAWN_PLATFORM_TOP=3;
-const SPAWN_PLATFORM_HALF=6;
 const playerPosition=new THREE.Vector3(0,8,0);
 let playerFallVelocity=0,playerIsFalling=true;
 
