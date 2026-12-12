@@ -18,8 +18,8 @@ const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,1,50000);came
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdce9e8,0x4b4936,1.5));const sun=new THREE.DirectionalLight(0xffe6c4,2.1);sun.position.set(-6000,11000,5000);scene.add(sun);
 const orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,0,0);orbit.enableDamping=true;orbit.dampingFactor=.06;orbit.maxDistance=24000;orbit.minDistance=250;
-const groupSurface=new THREE.Group(),groupCaves=new THREE.Group(),groupWater=new THREE.Group();scene.add(groupSurface,groupCaves,groupWater);
-const heights=new Float32Array(N*N),baseHeights=new Float32Array(N*N);let terrainMesh,terrainGeo,terrainMat,treeRoot=null,treeInstances=[],edit=false,tool='raise',radius=260,strength=.6,painting=false,lastPaint=0,undoStack=[],waterPoints=[];
+const groupSurface=new THREE.Group(),groupCaves=new THREE.Group(),groupWater=new THREE.Group();scene.add(groupSurface,groupCaves,groupWater);groupCaves.visible=false;
+const heights=new Float32Array(N*N),baseHeights=new Float32Array(N*N);let terrainMesh,terrainGeo,terrainMat,treeRoot=null,treeInstances=[],forestPlacements=[],edit=false,tool='raise',radius=260,strength=.6,painting=false,lastPaint=0,undoStack=[],waterPoints=[];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),idx=(x,z)=>z*N+x;
 function smooth(a,b,x){let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 function heightAt(x,z){
@@ -49,7 +49,7 @@ function makeTerrain(){
  terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));terrainMesh=new THREE.Mesh(terrainGeo,terrainMat);terrainMesh.receiveShadow=true;terrainMesh.name='16K editable terrain';groupSurface.add(terrainMesh);
 }
 function sampleHeight(x,z){const gx=clamp((x+HALF)/STEP,0,N-1.001),gz=clamp((z+HALF)/STEP,0,N-1.001),ix=Math.floor(gx),iz=Math.floor(gz),fx=gx-ix,fz=gz-iz;const a=heights[idx(ix,iz)],b=heights[idx(ix+1,iz)],c=heights[idx(ix,iz+1)],d=heights[idx(ix+1,iz+1)];return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a,b,fx),THREE.MathUtils.lerp(c,d,fx),fz)}
-function updateTerrain(){const p=terrainGeo.attributes.position;for(let z=0;z<N;z++)for(let x=0;x<N;x++)p.setY(idx(x,z),heights[idx(x,z)]);p.needsUpdate=true;terrainGeo.computeVertexNormals()}
+function updateTerrain(){const p=terrainGeo.attributes.position;for(let z=0;z<N;z++)for(let x=0;x<N;x++)p.setY(idx(x,z),heights[idx(x,z)]);p.needsUpdate=true;terrainGeo.computeVertexNormals()}\nfunction refreshForest(){if(!treeInstances.length||!forestPlacements.length)return;const d=new THREE.Object3D();for(const inst of treeInstances){const sourceMatrix=inst.userData.sourceMatrix;for(let i=0;i<forestPlacements.length;i++){const [x,z,scale,rot]=forestPlacements[i];d.position.set(x,sampleHeight(x,z),z);d.rotation.set(0,rot,0);d.scale.setScalar(scale);d.updateMatrix();inst.setMatrixAt(i,new THREE.Matrix4().multiplyMatrices(d.matrix,sourceMatrix))}inst.instanceMatrix.needsUpdate=true}}
 function buildWater(){
  // Cyan map markings are waterways: surface rivers follow natural low corridors through forest, central basin and plateau edge.
  const routes=[
@@ -94,8 +94,8 @@ async function loadTrees(){
  const loader=new GLTFLoader();const gltf=await new Promise((resolve,reject)=>loader.load('assets/glb/tree/tree1.glb',resolve,undefined,reject));treeRoot=gltf.scene;
  const source=[];treeRoot.updateMatrixWorld(true);treeRoot.traverse(o=>{if(o.isMesh){source.push({geometry:o.geometry,material:o.material,matrix:o.matrixWorld.clone()})}});
  if(!source.length)throw new Error('tree1.glb loaded but contains no meshes');
- const placements=makeForestPlacements(),dummy=new THREE.Object3D();
- for(const part of source){const inst=new THREE.InstancedMesh(part.geometry,part.material,placements.length);inst.frustumCulled=true;inst.castShadow=false;inst.receiveShadow=true;for(let i=0;i<placements.length;i++){const [x,z,s,rot]=placements[i];dummy.position.set(x,sampleHeight(x,z),z);dummy.rotation.set(0,rot,0);dummy.scale.setScalar(s);dummy.updateMatrix();const m=new THREE.Matrix4().multiplyMatrices(dummy.matrix,part.matrix);inst.setMatrixAt(i,m)}inst.instanceMatrix.needsUpdate=true;groupSurface.add(inst);treeInstances.push(inst)}
+ const placements=forestPlacements=makeForestPlacements(),dummy=new THREE.Object3D();
+ for(const part of source){const inst=new THREE.InstancedMesh(part.geometry,part.material,placements.length);inst.frustumCulled=true;inst.castShadow=false;inst.receiveShadow=true;for(let i=0;i<placements.length;i++){const [x,z,s,rot]=placements[i];dummy.position.set(x,sampleHeight(x,z),z);dummy.rotation.set(0,rot,0);dummy.scale.setScalar(s);dummy.updateMatrix();const m=new THREE.Matrix4().multiplyMatrices(dummy.matrix,part.matrix);inst.setMatrixAt(i,m)}inst.instanceMatrix.needsUpdate=true;groupSurface.add(inst);inst.userData.sourceMatrix=part.matrix;treeInstances.push(inst)}
  return placements.length;
 }
 function pickGround(e){const r=renderer.domElement.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(v,camera);const hit=ray.intersectObject(terrainMesh,false)[0];return hit?hit.point:null}
@@ -106,14 +106,14 @@ function sculpt(point){const gx=clamp(Math.round((point.x+HALF)/STEP),0,N-1),gz=
 }
 renderer.domElement.addEventListener('pointerdown',e=>{if(!edit||e.button!==0)return;const p=pickGround(e);if(!p)return;painting=true;snapshot();if(tool==='water'){waterPoints.push([p.x,p.z]);const dot=new THREE.Mesh(new THREE.SphereGeometry(40,8,6),new THREE.MeshBasicMaterial({color:0x29d0df}));dot.position.set(p.x,sampleHeight(p.x,p.z)+12,p.z);groupWater.add(dot)}else sculpt(p)});
 renderer.domElement.addEventListener('pointermove',e=>{if(!painting)return;const now=performance.now();if(now-lastPaint<65)return;lastPaint=now;const p=pickGround(e);if(p&&tool!=='water')sculpt(p)});
-addEventListener('pointerup',()=>painting=false);
+addEventListener('pointerup',()=>{if(painting){painting=false;if(edit&&tool!=='water')refreshForest()}});
 $('radius').oninput=e=>{radius=+e.target.value;$('radv').textContent=radius};$('strength').oninput=e=>{strength=+e.target.value;$('strv').textContent=strength};
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b))});
 $('toggleEdit').onclick=()=>{edit=!edit;$('toggleEdit').classList.toggle('active',edit);$('status').textContent=edit?'Terrain editing enabled':'Terrain editing disabled'};
 $('viewSurface').onclick=()=>{groupSurface.visible=true;groupWater.visible=true;groupCaves.visible=false;$('viewSurface').classList.add('active');$('viewCaves').classList.remove('active');orbit.target.set(0,0,0)};
 $('viewCaves').onclick=()=>{groupSurface.visible=false;groupWater.visible=false;groupCaves.visible=true;$('viewCaves').classList.add('active');$('viewSurface').classList.remove('active');orbit.target.set(0,250,0);camera.position.set(900,4200,700)};
-$('undo').onclick=()=>{const a=undoStack.pop();if(a){heights.set(a);updateTerrain();$('status').textContent='Terrain edit undone'}};
-$('reset').onclick=()=>{snapshot();heights.set(baseHeights);updateTerrain();$('status').textContent='Terrain reset'};
+$('undo').onclick=()=>{const a=undoStack.pop();if(a){heights.set(a);updateTerrain();refreshForest();$('status').textContent='Terrain edit undone'}};
+$('reset').onclick=()=>{snapshot();heights.set(baseHeights);updateTerrain();refreshForest();$('status').textContent='Terrain reset'};
 $('export').onclick=()=>{const data={format:'pvp-world',version:3,worldSize:16000,terrain:{resolution:N,heights:Array.from(heights),heightScale:1,origin:[-HALF,0,-HALF]},waterways:waterPoints,caves:{regions:['west-root-caves','south-three-tier-mountain-caverns','east-plateau-tunnels','north-sandstone-chambers']},treeAsset:'assets/glb/tree/tree1.glb',forest:{instances:treeInstances[0]?.count||0},notes:'Cyan map routes are water. Import adapter may be required for editor terrain heightmap.'};const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pvp-16k-cave-world.json';a.click();URL.revokeObjectURL(a.href)};
 async function boot(){try{setProgress(8,'Building 16K terrain…');makeTerrain();setProgress(30,'Carving regional cave networks…');addCaveNetwork();setProgress(42,'Drawing cyan waterways…');buildWater();setProgress(55,'Loading original tree1.glb…');const count=await loadTrees();setProgress(94,'Finishing world…');$('status').textContent='16K world ready · '+count+' original GLB trees';setProgress(100,'Ready');setTimeout(()=>$('loading').classList.add('hide'),350)}catch(err){console.error(err);$('loadmsg').textContent='World load failed: '+err.message+' — check connection and retry';$('status').textContent='Load error: '+err.message;$('progress').style.background='#d88b70';}}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
