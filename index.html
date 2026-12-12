@@ -203,8 +203,6 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 let gameStarted = false;
 let offlineReady = false;
 const WORLD_SIZE = 400;
-const SPAWN_PLATFORM_TOP=3;
-const SPAWN_PLATFORM_HALF=6;
 const HALF_WORLD = WORLD_SIZE / 2;
 const CHUNK_SIZE = 10;
 const NEAR_SPACING = 0.18;
@@ -305,152 +303,10 @@ ground.receiveShadow = false;
 scene.add(ground);
 
 
-/* SPAWN HOUSE — compact timber-and-stone cottage, built from lightweight primitives. */
-const houseBounds={minX:-31.2,maxX:-16.8,minZ:-6.0,maxZ:5.8};
+/* Cottage removed for movement isolation. */
 let spawnHouseDoor=null;
 const houseWalkableSurfaces=[];
-const spawnPlatform=new THREE.Mesh(
-  new THREE.BoxGeometry(12,.3,12),
-  new THREE.MeshStandardMaterial({color:0x77796f,roughness:.92,metalness:.02})
-);
-spawnPlatform.name='Elevated Spawn Platform';
-spawnPlatform.position.set(0,SPAWN_PLATFORM_TOP-.15,0);
-spawnPlatform.receiveShadow=true;
-spawnPlatform.castShadow=true;
-scene.add(spawnPlatform);
-houseWalkableSurfaces.push(spawnPlatform);
-function buildSpawnHouse(){
-  const root=new THREE.Group();root.name='Cozy Spawn Cottage';root.position.set(-24,0,0);scene.add(root);
-  const mat=(color,roughness=.85,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
-  const stone=mat(0x777568),stoneDark=mat(0x4c4b43),plaster=mat(0xd5c6a4),timber=mat(0x65432d),wood=mat(0x8a6040),woodLight=mat(0xb18458),roof=mat(0x3d4540),roofEdge=mat(0x292f2b),glass=mat(0x8bb9b5,.22,.18),iron=mat(0x343a35,.45,.65),warm=mat(0xffd18a,.35),leaf=mat(0x567447);
-  const box=(p,w,h,d,m,x,y,z,rz=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.rotation.z=rz;o.castShadow=true;o.receiveShadow=true;p.add(o);return o;};
-  const sphere=(p,r,m,x,y,z,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;};
-  const cyl=(p,r1,r2,h,m,x,y,z,n=8)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,n),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;};
-  // Raised stone foundation and warm plaster walls.
-  box(root,13.2,.65,10.2,stone,0,.42,0);
-  box(root,12.3,.18,9.5,stoneDark,0,.82,0);
-  // Thin wall panels form an actual hollow room with a doorway.
-  box(root,4.95,4.8,.18,plaster,-3.525,3.25,4.5);
-  box(root,4.95,4.8,.18,plaster,3.525,3.25,4.5);
-  box(root,2.1,1.35,.18,plaster,0,4.975,4.5);
-  box(root,.18,4.8,9,plaster,-6,3.25,0);
-  box(root,.18,4.8,9,plaster,6,3.25,0);
-  box(root,12,4.8,.18,plaster,0,3.25,-4.5);
-  // Exposed corner timbers and horizontal beams.
-  for(const x of [-5.8,5.8])for(const z of [-4.35,4.35])box(root,.24,4.85,.24,timber,x,3.25,z);
-  for(const y of [1.15,5.35])box(root,12.1,.18,.2,timber,0,y,4.53);
-  // Gable end triangles.
-  const gableGeo=new THREE.BufferGeometry();
-  gableGeo.setAttribute('position',new THREE.Float32BufferAttribute([-6,5.62,4.51,6,5.62,4.51,0,7.05,4.51, -6,5.62,-4.51,0,7.05,-4.51,6,5.62,-4.51],3));
-  gableGeo.setIndex([0,1,2,3,4,5]);gableGeo.computeVertexNormals();
-  const gable=new THREE.Mesh(gableGeo,plaster);gable.material.side=THREE.DoubleSide;gable.castShadow=true;root.add(gable);
-  // Pitched roof panels and ridge cap.
-  box(root,8.1,.34,10.5,roof,-3.55,6.18,0,.34);
-  box(root,8.1,.34,10.5,roof,3.55,6.18,0,-.34);
-  box(root,.42,.38,10.8,roofEdge,0,7.03,0);
-  for(let i=0;i<5;i++){const x=-5.9+i*2.95;box(root,.12,.2,10.55,roofEdge,x,6.2+Math.abs(x)*.22,0,(x<0?.34:-.34));}
-  // Eaves, fascia and roof-end trim.
-  box(root,13,.22,.28,timber,0,5.57,4.78);box(root,13,.22,.28,timber,0,5.57,-4.78);
-  // Real hinged front door. It swings inward, clearing the doorway.
-  box(root,.16,3.5,.22,timber,-1.02,2.55,4.62);
-  box(root,.16,3.5,.22,timber,1.02,2.55,4.62);
-  box(root,2.2,.18,.24,timber,0,4.30,4.62);
-  spawnHouseDoor=new THREE.Group();
-  spawnHouseDoor.position.set(-.88,0,4.64);
-  root.add(spawnHouseDoor);
-  box(spawnHouseDoor,1.72,3.12,.12,wood,.86,2.48,0);
-  box(spawnHouseDoor,.09,2.72,.035,woodLight,.32,2.48,.075);
-  box(spawnHouseDoor,.075,2.72,.035,woodLight,1.40,2.48,.075);
-  box(spawnHouseDoor,1.48,.09,.035,timber,.86,1.12,.075);
-  box(spawnHouseDoor,1.48,.09,.035,timber,.86,3.82,.075);
-  box(spawnHouseDoor,.11,.12,.08,iron,1.50,2.45,.13);
-  sphere(spawnHouseDoor,.07,woodLight,1.55,2.45,.17);
-  spawnHouseDoor.userData.open=false;
-  spawnHouseDoor.userData.target=0;
-  box(root,2.8,.18,1.25,roofEdge,0,4.35,5.25,-.04);
-  // Two divided front windows with deep wooden sills and warm interior glow.
-  for(const x of [-3.65,3.65]){
-    box(root,2.05,2.0,.18,timber,x,3.45,4.63);
-    box(root,1.68,1.62,.08,glass,x,3.48,4.76);
-    box(root,.12,1.68,.12,woodLight,x,3.48,4.84);
-    box(root,1.72,.12,.12,woodLight,x,3.48,4.84);
-    box(root,.11,1.62,.13,wood,x,3.48,4.88);
-    box(root,1.75,.1,.18,woodLight,x,2.48,4.76);
-    box(root,2.25,.16,.38,woodLight,x,2.35,4.88);
-  }
-  // Side windows.
-  for(const z of [-2.5,2.5]){
-    box(root,.16,1.5,1.8,timber,6.08,3.45,z);
-    box(root,.08,1.2,1.48,glass,6.18,3.45,z);
-    box(root,.12,1.3,.1,woodLight,6.24,3.45,z);
-    box(root,.12,.1,1.55,woodLight,6.24,3.45,z);
-  }
-  // Stone chimney with cap.
-  box(root,1.35,4.0,1.35,stone,3.6,7.1,-2.55);
-  box(root,1.65,.25,1.65,stoneDark,3.6,9.18,-2.55);
-  box(root,.9,.18,.9,iron,3.6,9.38,-2.55);
-  // Walkable porch and four broad stone steps with continuous 0.22 m rises.
-  const porchDeck=box(root,7.4,.28,1.8,woodLight,0,.9,5.5);
-  houseWalkableSurfaces.push(porchDeck);
-  for(let i=0;i<4;i++){
-    const rise=(i+1)*.22;
-    const step=box(root,3.35,rise,.72,i%2?stone:stoneDark,0,rise/2,8.70-i*.65);
-    houseWalkableSurfaces.push(step);
-  }
-  for(const x of [-3.35,3.35]){
-    box(root,.18,1.0,.18,timber,x,1.55,5.05);
-    box(root,.18,.9,.18,timber,x,1.50,6.0);
-  }
-  box(root,.13,.13,1.15,woodLight,-3.35,1.95,5.55);
-  box(root,.13,.13,1.15,woodLight,3.35,1.95,5.55);
-  // Porch lanterns with point lights.
-  for(const x of [-2.45,2.45]){
-    box(root,.32,.55,.3,iron,x,3.65,5.0);
-    box(root,.2,.35,.19,warm,x,3.65,5.02);
-    const light=new THREE.PointLight(0xffc77b,.7,10,2);light.position.set(x,3.55,5.35);root.add(light);
-  }
-  // Little flower boxes and low greenery.
-  for(const x of [-3.65,3.65]){
-    box(root,2.1,.38,.48,timber,x,2.2,5.12);
-    for(let i=0;i<5;i++){const f=sphere(root,.18,leaf,x-0.72+i*.36,2.55,5.12,.8,1.3,.8);f.rotation.z=(i-2)*.18;}
-    for(let i=0;i<3;i++)sphere(root,.09,mat([0xc77c72,0xe4bd72,0xb7a5d0][i]),x-.45+i*.42,2.78,5.12,.8,1,.8);
-  }
-  // A warm interior floor and a visible little rug through the doorway.
-  box(root,11.7,.08,8.7,wood,0,1.0,0);
-  box(root,2.6,.035,2.1,mat(0x8a5140),0,1.07,1.3);
-  // A stone path of irregular stepping slabs from spawn toward the porch.
-  const pathMat=mat(0x8b897b),pathDark=mat(0x66665c);
-  for(let i=0;i<10;i++){
-    const t=i/9,x=-1.5-19.5*t,z=18-10.5*t;
-    const slab=box(scene,1.45,.12,1.05,i%3===0?pathDark:pathMat,x,.055,z,(i%2?-.12:.1));
-    slab.rotation.y=(i%2?.18:-.12);
-  }
-  // A small fence and shrubs frame the cottage without enclosing the spawn.
-  for(const side of [-1,1]){
-    const x=side*9.2;
-    for(let i=0;i<4;i++){
-      const z=-3.8+i*2.45;box(root,.16,1.0,.16,timber,x,.95,z);
-      if(i<3)box(root,.16,.13,2.35,woodLight,x,1.08,z+1.15);
-    }
-    for(let i=0;i<5;i++){const shrub=sphere(root,.72,leaf,side*8.1,1.0, -5.2-i*.2,.9,.75,.9);}
-  }
-  // A woodpile beside the chimney end.
-  for(let i=0;i<5;i++)cyl(root,.12,.12,1.4,woodLight,7.0,1.0,-2.4+i*.3,8).rotation.z=Math.PI/2;
-  return root;
-}
-const spawnHouse=buildSpawnHouse();
-function blockedBySpawnHouse(x,z){
-  // Collision follows the cottage walls, not its entire footprint.
-  const lx=x+24,lz=z;
-  const insideX=Math.abs(lx)<5.95,insideZ=Math.abs(lz)<4.62;
-  const nearDoor=Math.abs(lx)<1.02&&lz>4.12&&lz<5.02;
-  const doorOpen=!!(spawnHouseDoor&&Math.abs(spawnHouseDoor.rotation.y)>.72);
-  if(nearDoor&&!doorOpen)return true;
-  if(insideZ&&Math.abs(lx)>5.72)return true;
-  if(insideX&&lz< -4.30&&lz> -4.92)return true;
-  if(insideX&&lz>4.34&&lz<4.90&&!nearDoor)return true;
-  return false;
-}
+function blockedBySpawnHouse(){return false;}
 
 const statusEl = document.getElementById('status');
 const chunkMeshes = new Map();
@@ -1235,7 +1091,7 @@ function createStarterOperator() {
 
 /* Core player state. Keep this initialized before horses and enemies spawn. */
 
-const playerPosition=new THREE.Vector3(0,8,0);
+const playerPosition=new THREE.Vector3(0,5,0);
 let playerFallVelocity=0,playerIsFalling=true;
 
 /* MODULAR BUILD MODE — lightweight procedural wooden construction kit. */
@@ -1893,201 +1749,9 @@ function replaceWildHorseBreed(state,variant){
 }
 
 
-/* Procedural spider enemy: pooled geometry, planted feet and two-bone IK. */
-const spiderEnemy = (() => {
-  const SPIDER_SCALE=1/3;
-  const root = new THREE.Group();
-  root.scale.setScalar(SPIDER_SCALE);
-  root.position.set(0,0,8);
-  scene.add(root);
-  const shell = new THREE.MeshStandardMaterial({color:0x21171d,roughness:.48,metalness:.12});
-  const armor = new THREE.MeshStandardMaterial({color:0x39232c,roughness:.42,metalness:.18});
-  const eyeMat = new THREE.MeshStandardMaterial({color:0xb52b65,emissive:0x5b082c,emissiveIntensity:1.15});
-  const gooMat = new THREE.MeshBasicMaterial({color:0x9c35b8,transparent:true,opacity:.9});
-  const darkStainMat = new THREE.MeshBasicMaterial({color:0x54205f,transparent:true,opacity:.52,depthWrite:false});
-  const sphere = new THREE.SphereGeometry(1,8,6);
-  const boneGeo = new THREE.CylinderGeometry(.72,.9,1,6);
-  const jointGeo = new THREE.SphereGeometry(1,6,5);
-  const fangGeo = new THREE.ConeGeometry(.12,.52,5);
-  function part(parent,geo,mat,pos,scale){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);m.scale.set(...scale);m.castShadow=false;m.receiveShadow=false;parent.add(m);return m;}
-  part(root,sphere,shell,[0,1.48,0],[.86,.58,1.12]);
-  const abdomen=part(root,sphere,armor,[0,1.55,-1.55],[1.03,.82,1.22]);
-  part(root,sphere,shell,[0,1.42,.98],[.56,.46,.58]);
-  part(root,sphere,eyeMat,[-.25,1.58,1.42],[.12,.12,.08]);
-  part(root,sphere,eyeMat,[.25,1.58,1.42],[.12,.12,.08]);
-  for(const d of [-1,1]){
-    const fang=part(root,fangGeo,armor,[d*.23,1.02,1.52],[.8,.8,.8]);fang.rotation.x=Math.PI;
-    part(root,sphere,eyeMat,[d*.42,1.8,1.22],[.07,.07,.07]);
-  }
-  const legs=[];
-  const hipZ=[.82,.28,-.32,-.88], footZ=[2.35,.85,-.8,-2.25];
-  for(let i=0;i<4;i++)for(const side of [-1,1]){
-    const upper=new THREE.Mesh(boneGeo,armor),lower=new THREE.Mesh(boneGeo,shell),knee=new THREE.Mesh(jointGeo,armor),foot=new THREE.Mesh(jointGeo,shell);
-    scene.add(upper,lower,knee,foot);
-    legs.push({side,hipZ:hipZ[i],footZ:footZ[i],upper,lower,knee,foot,plant:null,from:null,to:null,step:1});
-  }
-  const v=(x,y,z)=>new THREE.Vector3(x,y,z), up=v(0,1,0);
-  const bloodGeo=new THREE.SphereGeometry(1,5,4), stainGeo=new THREE.CircleGeometry(1,8);
-  const blood=[],stains=[];
-  for(let i=0;i<36;i++){
-    const m=new THREE.Mesh(bloodGeo,gooMat);m.visible=false;scene.add(m);blood.push({mesh:m,life:0,velocity:v(0,0,0)});
-  }
-  // Ground splashes are pooled and cleaned up shortly after the corpse disappears.
-  for(let i=0;i<16;i++){
-    const m=new THREE.Mesh(stainGeo,darkStainMat);m.rotation.x=-Math.PI/2;m.visible=false;scene.add(m);stains.push(m);
-  }
-  const smooth=t=>t*t*(3-2*t);
-  function bone(mesh,a,b,r){const d=b.clone().sub(a),len=Math.max(.001,d.length());mesh.position.copy(a).addScaledVector(d,.5);mesh.scale.set(r,len,r);mesh.quaternion.setFromUnitVectors(up,d.multiplyScalar(1/len));}
-  function spawnBlood(position,count=5){
-    for(let n=0;n<count;n++){
-      const p=blood.find(x=>x.life<=0);if(!p)break;
-      p.life=.5+Math.random()*.55;p.mesh.visible=true;
-      p.mesh.position.copy(position).add(v((Math.random()-.5)*.5,.04+Math.random()*.16,(Math.random()-.5)*.5));
-      p.velocity.set((Math.random()-.5)*4,.8+Math.random()*2.6,(Math.random()-.5)*4);
-      p.mesh.scale.setScalar(.07+Math.random()*.13);
-    }
-    // Each impact leaves several differently sized, scattered ground marks.
-    const puddles=count>=10?5:3;
-    for(let n=0;n<puddles;n++){
-      const stain=stains.find(x=>!x.visible);
-      if(!stain)break;
-      stain.visible=true;
-      stain.position.set(position.x+(Math.random()-.5)*(count>=10?2.8:1.65),.028,position.z+(Math.random()-.5)*(count>=10?2.8:1.65));
-      stain.rotation.z=Math.random()*Math.PI*2;
-      const size=(count>=10?.38:.28)+Math.random()*(count>=10?.48:.32);
-      stain.scale.set(size*(.7+Math.random()*.65),size*(.65+Math.random()*.8),1);
-    }
-  }
-  let state='WANDER',stateTime=0,hp=100,heading=Math.PI,walkTime=0,attackCooldown=1.25,dead=false,hitFlash=0;
-  let deathTimer=0,corpseHidden=false,stainDespawnTimer=0,stainsHidden=false;
-  const corpseMaterials=[shell,armor,eyeMat];
-  const corpseMeshes=[];
-  root.traverse(o=>{if(o.isMesh)corpseMeshes.push(o);});
-  for(const leg of legs)corpseMeshes.push(leg.upper,leg.lower,leg.knee,leg.foot);
-  function updateBlood(dt){
-    for(const p of blood){
-      if(p.life<=0)continue;
-      p.life-=dt;
-      p.velocity.y-=5.8*dt;
-      p.mesh.position.addScaledVector(p.velocity,dt);
-      p.mesh.scale.multiplyScalar(Math.max(.9,1-dt*1.8));
-      if(p.life<=0)p.mesh.visible=false;
-    }
-  }
-  let wanderTarget=v(0,0,8),lungeHit=false,staggerVelocity=v(0,0,0),staggerStrength=0,attackTarget=v(0,0,0);
-  function update(dt){
-    if(dead){
-      updateBlood(dt);
-      deathTimer+=dt;
-      const fade=THREE.MathUtils.clamp((deathTimer-6)/1.8,0,1);
-      if(fade>0){
-        for(const material of corpseMaterials){
-          material.transparent=true;
-          material.depthWrite=false;
-          material.opacity=1-fade;
-        }
-      }
-      if(deathTimer>=7.8&&!corpseHidden){
-        corpseHidden=true;
-        for(const mesh of corpseMeshes)mesh.visible=false;
-      }
-      if(corpseHidden&&!stainsHidden){
-        stainDespawnTimer+=dt;
-        if(stainDespawnTimer>=3){
-          stainsHidden=true;
-          for(const stain of stains)stain.visible=false;
-        }
-      }
-      return;
-    }
-    stateTime+=dt;walkTime+=dt;attackCooldown=Math.max(0,attackCooldown-dt);hitFlash=Math.max(0,hitFlash-dt);
-    const toPlayer=v(playerPosition.x-root.position.x,0,playerPosition.z-root.position.z);
-    const distance=toPlayer.length();
-    if(state==='WANDER'){
-      if(distance<19) {state='CHASE';stateTime=0;}
-      else if(wanderTarget.distanceTo(root.position)<2){wanderTarget.set(root.position.x+(Math.random()-.5)*22,0,root.position.z+(Math.random()-.5)*22);}
-    }else if(state==='CHASE'&&distance<6.2&&attackCooldown<=0){state='WINDUP';stateTime=0;lungeHit=false;attackTarget.set(playerPosition.x,0,playerPosition.z);}
-    else if(state==='WINDUP'&&stateTime>0.82){state='SLAM';stateTime=0;}
-    else if(state==='SLAM'&&stateTime>0.34){state='RECOVER';stateTime=0;attackCooldown=2.0;}
-    else if(state==='RECOVER'&&stateTime>0.82){state=distance<22?'CHASE':'WANDER';stateTime=0;}
-    else if(state==='STUN'&&stateTime>0.62){state=distance<24?'CHASE':'WANDER';stateTime=0;}
-    const target=(state==='WANDER')?wanderTarget:playerPosition;
-    const dx=target.x-root.position.x,dz=target.z-root.position.z;
-    const desired=Math.atan2(dx,dz);let da=Math.atan2(Math.sin(desired-heading),Math.cos(desired-heading));
-    heading+=da*Math.min(1,dt*(state==='LUNGE'?8:4.2));
-    root.rotation.y=heading;
-    let speed=state==='WANDER'?1.15:state==='CHASE'?3.45:0;
-    if(state==='CHASE')speed*=THREE.MathUtils.clamp(distance/7,.55,1);
-    if(state==='WINDUP'||state==='SLAM'||state==='RECOVER'||state==='STUN')speed=0;
-    root.position.x+=Math.sin(heading)*speed*dt+staggerVelocity.x*dt;
-    root.position.z+=Math.cos(heading)*speed*dt+staggerVelocity.z*dt;
-    staggerVelocity.multiplyScalar(Math.exp(-7.5*dt));
-    staggerStrength=Math.max(0,staggerStrength-dt*2.8);
-    const windup=state==='WINDUP',slamming=state==='SLAM';
-    const slamProgress=slamming?THREE.MathUtils.clamp(stateTime/.34,0,1):0;
-    const crouch=windup?-.42:slamming?-.18:state==='STUN'?.12:0;
-    root.position.y=(Math.sin(walkTime*10)*.035*(speed>0?1:0)+crouch)*SPIDER_SCALE;
-    root.rotation.x=(windup?-.12:slamming?.18:0)+Math.sin(walkTime*27)*.09*staggerStrength;
-    root.rotation.z=(windup?-.12:slamming?.2:0)+Math.sin(walkTime*5)*.025*(speed>0?1:0)+Math.sin(walkTime*31)*.12*staggerStrength;
+/* Spider temporarily removed while isolating player movement. */
+const spiderEnemy={root:new THREE.Group(),dead:true,update(){},damage(){}};
 
-    abdomen.rotation.x=Math.sin(walkTime*2.4)*.035+Math.sin(walkTime*24)*.18*staggerStrength;
-    root.scale.setScalar(SPIDER_SCALE*(hitFlash>0?1+hitFlash*.12:1));
-    root.updateMatrixWorld(true);
-    for(let i=0;i<legs.length;i++){
-      const l=legs[i],hip=root.localToWorld(v(l.side*.58,1.38,l.hipZ));
-      const rearLeg=l.hipZ<0;
-      const nominal=root.localToWorld(v(l.side*2.55,.02,l.footZ));
-      const lead=root.localToWorld(v(l.side*2.55,.02,l.footZ+(speed>.2?Math.sign(speed)*.75:0)));
-      if(!l.plant)l.plant=nominal.clone().setY(0);
-      const offset=Math.hypot(l.plant.x-nominal.x,l.plant.z-nominal.z);
-      const neighbor=legs.some((o,j)=>j!==i&&Math.abs(j-i)===1&&o.step<1);
-      if(l.step>=1&&speed>.2&&offset>(neighbor?1.75:1.05)*SPIDER_SCALE){l.step=0;l.from=l.plant.clone();l.to=lead.clone().setY(0);}
-      if(l.step<1){
-        l.step=Math.min(1,l.step+dt*5.5);const t=smooth(l.step);
-        l.plant.lerpVectors(l.from,l.to,t);l.plant.y=Math.sin(Math.PI*t)*.78*SPIDER_SCALE;
-      }else l.plant.y=0;
-      const foot=l.plant.clone();
-      if(windup&&rearLeg){foot.z-=Math.cos(heading)*.38*SPIDER_SCALE;foot.x-=Math.sin(heading)*.38*SPIDER_SCALE;foot.y=.02;}
-      if(windup&&!rearLeg){foot.x=root.position.x+Math.sin(heading)*2.0*SPIDER_SCALE+l.side*.55*SPIDER_SCALE;foot.z=root.position.z+Math.cos(heading)*2.0*SPIDER_SCALE;foot.y=.88*SPIDER_SCALE;}
-      if(slamming&&!rearLeg){foot.x=root.position.x+Math.sin(heading)*(1.8+slamProgress*.42)*SPIDER_SCALE+l.side*.62*SPIDER_SCALE;foot.z=root.position.z+Math.cos(heading)*(1.8+slamProgress*.42)*SPIDER_SCALE;foot.y=.02;}
-      if(slamming&&rearLeg){foot.z-=Math.cos(heading)*.3*SPIDER_SCALE;foot.x-=Math.sin(heading)*.3*SPIDER_SCALE;foot.y=.02;}
-      if(staggerStrength>.01){
-        const sideSign=l.side;
-        foot.x+=(Math.sin(heading)*staggerStrength*.42+Math.cos(heading)*sideSign*staggerStrength*.34)*SPIDER_SCALE;
-        foot.z+=(Math.cos(heading)*staggerStrength*.42-Math.sin(heading)*sideSign*staggerStrength*.34)*SPIDER_SCALE;
-        if(i%2===0)foot.y+=staggerStrength*.18*SPIDER_SCALE;
-      }
-      if(staggerStrength>.05)hip.y-=staggerStrength*.16*SPIDER_SCALE;
-      const delta=foot.clone().sub(hip),len=delta.length(),u=delta.clone().normalize(),L1=1.55*SPIDER_SCALE,L2=2.05*SPIDER_SCALE,D=THREE.MathUtils.clamp(len,.01,L1+L2-.04);
-      const along=(L1*L1-L2*L2+D*D)/(2*D),height=Math.sqrt(Math.max(0,L1*L1-along*along));
-      const pole=v(l.side*.65,.3,l.hipZ>0?1:-1).applyAxisAngle(up,heading);
-      const bend=pole.sub(u.clone().multiplyScalar(pole.dot(u))).normalize();
-      const knee=hip.clone().addScaledVector(u,along).addScaledVector(bend,height);
-      bone(l.upper,hip,knee,.17*SPIDER_SCALE);bone(l.lower,knee,foot,.12*SPIDER_SCALE);
-      l.knee.position.copy(knee);l.knee.scale.setScalar(.22*SPIDER_SCALE);l.foot.position.copy(foot);l.foot.scale.set(.2*SPIDER_SCALE,.12*SPIDER_SCALE,.3*SPIDER_SCALE);
-    }
-    if(state==='SLAM'&&!lungeHit&&stateTime>.12){
-      const hitDistance=Math.hypot(playerPosition.x-root.position.x,playerPosition.z-root.position.z);
-      if(hitDistance<3.25){lungeHit=true;playerDamage(32,'heavy');}
-    }
-    if(state==='WANDER'&&distance<19){state='CHASE';stateTime=0;}
-    updateBlood(dt);
-  }
-  function damage(amount,bloodOrigin,attackerPosition){
-    if(dead)return;
-    hp-=amount;hitFlash=.22;spawnBlood(bloodOrigin,amount>=30?9:5);
-    const away=v(root.position.x-attackerPosition.x,0,root.position.z-attackerPosition.z);
-    if(away.lengthSq()<.001)away.set(-Math.sin(heading),0,-Math.cos(heading));
-    away.normalize();
-    staggerVelocity.addScaledVector(away,Math.min(7,2.8+amount*.075));
-    staggerStrength=Math.min(1,staggerStrength+.72);
-    state='STUN';stateTime=0;
-    if(hp<=0){hp=0;dead=true;state='DEAD';spawnBlood(root.position.clone().add(v(0,1,0)),12);root.rotation.z=.8;root.position.y=-.18;}
-  }
-  return {root,update,damage,get dead(){return dead;},get hp(){return hp;}};
-})();
-let playerHP=100,playerDead=false,shieldDurability=24;
-const shieldStatus=document.getElementById('shield-status');
 function refreshShieldStatus(){
   if(shieldStatus)shieldStatus.textContent=shieldDurability>0?'SHIELD · '+shieldDurability+' / 24':'SHIELD BROKEN';
 }
@@ -2118,7 +1782,7 @@ function playerDamage(amount,attackType='light'){
 
 function respawnPlayer(){
   if(!playerDead)return;
-  playerPosition.set(0,8,0);
+  playerPosition.set(0,5,0);
   playerFallVelocity=0;playerIsFalling=true;
   playerOperator.root.position.copy(playerPosition);
   playerOperator.respawn();
@@ -2344,9 +2008,7 @@ function animate(now) {
     if(playerIsFalling){
       playerFallVelocity-=18*dt;
       playerPosition.y+=playerFallVelocity*dt;
-      const overSpawnPlatform=Math.abs(playerPosition.x)<SPAWN_PLATFORM_HALF-.35&&Math.abs(playerPosition.z)<SPAWN_PLATFORM_HALF-.35;
-      const landingHeight=overSpawnPlatform?SPAWN_PLATFORM_TOP:0;
-      if(playerPosition.y<=landingHeight){playerPosition.y=landingHeight;playerFallVelocity=0;playerIsFalling=false;}
+      if(playerPosition.y<=0){playerPosition.y=0;playerFallVelocity=0;playerIsFalling=false;}
     }else updateBuildElevation();
     playerOperator.root.position.copy(playerPosition);
   }
