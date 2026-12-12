@@ -307,6 +307,16 @@ scene.add(ground);
 const houseBounds={minX:-31.2,maxX:-16.8,minZ:-6.0,maxZ:5.8};
 let spawnHouseDoor=null;
 const houseWalkableSurfaces=[];
+const spawnPlatform=new THREE.Mesh(
+  new THREE.BoxGeometry(12,.3,12),
+  new THREE.MeshStandardMaterial({color:0x77796f,roughness:.92,metalness:.02})
+);
+spawnPlatform.name='Elevated Spawn Platform';
+spawnPlatform.position.set(0,SPAWN_PLATFORM_TOP-.15,0);
+spawnPlatform.receiveShadow=true;
+spawnPlatform.castShadow=true;
+scene.add(spawnPlatform);
+houseWalkableSurfaces.push(spawnPlatform);
 function buildSpawnHouse(){
   const root=new THREE.Group();root.name='Cozy Spawn Cottage';root.position.set(-24,0,0);scene.add(root);
   const mat=(color,roughness=.85,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
@@ -1223,7 +1233,9 @@ function createStarterOperator() {
 
 /* Core player state. Keep this initialized before horses and enemies spawn. */
 
-const playerPosition=new THREE.Vector3(0,5,0);
+const SPAWN_PLATFORM_TOP=3;
+const SPAWN_PLATFORM_HALF=6;
+const playerPosition=new THREE.Vector3(0,8,0);
 let playerFallVelocity=0,playerIsFalling=true;
 
 /* MODULAR BUILD MODE — lightweight procedural wooden construction kit. */
@@ -2106,7 +2118,7 @@ function playerDamage(amount,attackType='light'){
 
 function respawnPlayer(){
   if(!playerDead)return;
-  playerPosition.set(0,5,0);
+  playerPosition.set(0,8,0);
   playerFallVelocity=0;playerIsFalling=true;
   playerOperator.root.position.copy(playerPosition);
   playerOperator.respawn();
@@ -2332,7 +2344,9 @@ function animate(now) {
     if(playerIsFalling){
       playerFallVelocity-=18*dt;
       playerPosition.y+=playerFallVelocity*dt;
-      if(playerPosition.y<=0){playerPosition.y=0;playerFallVelocity=0;playerIsFalling=false;}
+      const overSpawnPlatform=Math.abs(playerPosition.x)<SPAWN_PLATFORM_HALF-.35&&Math.abs(playerPosition.z)<SPAWN_PLATFORM_HALF-.35;
+      const landingHeight=overSpawnPlatform?SPAWN_PLATFORM_TOP:0;
+      if(playerPosition.y<=landingHeight){playerPosition.y=landingHeight;playerFallVelocity=0;playerIsFalling=false;}
     }else updateBuildElevation();
     playerOperator.root.position.copy(playerPosition);
   }
