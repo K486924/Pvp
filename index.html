@@ -2033,9 +2033,21 @@ document.getElementById('settings-close').addEventListener('click',()=>{
   settingsPanel.classList.remove('open');settingsPanel.setAttribute('aria-hidden','true');
 });
 let offlineDownloadRunning=false;
-async function getOfflineManifest(registration){
-  const worker=registration.active||navigator.serviceWorker.controller;
-  if(!worker)throw new Error('Offline worker is not active yet. Reload once and try again.');
+async function waitForOfflineWorker(registration){
+  const worker=registration.installing||registration.waiting||registration.active||navigator.serviceWorker.controller;
+  if(!worker)throw new Error('Offline worker is unavailable. Reload once and try again.');
+  if(worker.state==='activated')return worker;
+  await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error('Offline worker activation timed out. Reload and retry.')),20000);
+    const check=()=>{
+      if(worker.state==='activated'){clearTimeout(timer);worker.removeEventListener('statechange',check);resolve();}
+      else if(worker.state==='redundant'){clearTimeout(timer);worker.removeEventListener('statechange',check);reject(new Error('Offline worker update failed. Reload and retry.'));}
+    };
+    worker.addEventListener('statechange',check);check();
+  });
+  return worker;
+}
+async function getOfflineManifest(worker){
   return await new Promise((resolve,reject)=>{
     const channel=new MessageChannel();
     const timer=setTimeout(()=>{channel.port1.close();reject(new Error('Offline worker did not respond. Reload and retry.'));},10000);
@@ -2059,7 +2071,8 @@ async function downloadOfflineAssets(){
     const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
     await registration.update().catch(()=>{});
     await navigator.serviceWorker.ready;
-    const manifest=await getOfflineManifest(registration);
+    const worker=await waitForOfflineWorker(registration);
+    const manifest=await getOfflineManifest(worker);
     const cache=await caches.open(manifest.cacheName);
     let done=0;
     const failed=[];
