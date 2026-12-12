@@ -121,7 +121,7 @@ open.addEventListener('click',()=>{if(!frame.srcdoc)frame.srcdoc=workshopSource;
 close.addEventListener('click',()=>location.reload());
 });
 </script>
-<div id="workshop-modal"><button id="workshop-close" type="button">BACK TO GAME</button><iframe id="workshop-frame" title="Character Workshop"></iframe></div><div id="hud"><strong>PvP · GRASS FIELD</strong><div>WORLD 16,000 × 16,000 METRES</div><div id="status">Preparing grass…</div><div id="tree-status">Preparing forests…</div><div id="time-status">DAY · 12:00</div>
+<div id="workshop-modal"><button id="workshop-close" type="button">BACK TO GAME</button><iframe id="workshop-frame" title="Character Workshop"></iframe></div><div id="hud"><strong>PvP · GRASS FIELD</strong><div>WORLD 16,000 × 16,000 METRES</div><div id="status">Preparing grass…</div><div id="shield-status">SHIELD · 24 / 24</div><div id="tree-status">Preparing forests…</div><div id="time-status">DAY · 12:00</div>
 </div>
 <div id="help">Move · Drag to turn · Shift sprint · 1 / 2 / 3 attack</div>
 <div id="joystick"><div id="stick"></div></div>
@@ -1973,33 +1973,35 @@ const spiderEnemy = (() => {
       if(distance<19) {state='CHASE';stateTime=0;}
       else if(wanderTarget.distanceTo(root.position)<2){wanderTarget.set(root.position.x+(Math.random()-.5)*22,0,root.position.z+(Math.random()-.5)*22);}
     }else if(state==='CHASE'&&distance<6.2&&attackCooldown<=0){state='WINDUP';stateTime=0;lungeHit=false;attackTarget.set(playerPosition.x,0,playerPosition.z);}
-    else if(state==='WINDUP'&&stateTime>0.58){state='LUNGE';stateTime=0;}
-    else if(state==='LUNGE'&&stateTime>0.46){state='RECOVER';stateTime=0;attackCooldown=1.8;}
-    else if(state==='RECOVER'&&stateTime>0.68){state=distance<22?'CHASE':'WANDER';stateTime=0;}
+    else if(state==='WINDUP'&&stateTime>0.82){state='SLAM';stateTime=0;}
+    else if(state==='SLAM'&&stateTime>0.34){state='RECOVER';stateTime=0;attackCooldown=2.0;}
+    else if(state==='RECOVER'&&stateTime>0.82){state=distance<22?'CHASE':'WANDER';stateTime=0;}
     else if(state==='STUN'&&stateTime>0.62){state=distance<24?'CHASE':'WANDER';stateTime=0;}
-    const target=(state==='WANDER')?wanderTarget:(state==='LUNGE'?attackTarget:playerPosition);
+    const target=(state==='WANDER')?wanderTarget:playerPosition;
     const dx=target.x-root.position.x,dz=target.z-root.position.z;
     const desired=Math.atan2(dx,dz);let da=Math.atan2(Math.sin(desired-heading),Math.cos(desired-heading));
     heading+=da*Math.min(1,dt*(state==='LUNGE'?8:4.2));
     root.rotation.y=heading;
-    let speed=state==='WANDER'?1.15:state==='CHASE'?3.45:state==='LUNGE'?14:0;
+    let speed=state==='WANDER'?1.15:state==='CHASE'?3.45:0;
     if(state==='CHASE')speed*=THREE.MathUtils.clamp(distance/7,.55,1);
-    if(state==='WINDUP'||state==='RECOVER'||state==='STUN')speed=0;
-    if(state==='LUNGE')speed*=Math.sin(Math.PI*THREE.MathUtils.clamp(stateTime/.46,0,1));
+    if(state==='WINDUP'||state==='SLAM'||state==='RECOVER'||state==='STUN')speed=0;
     root.position.x+=Math.sin(heading)*speed*dt+staggerVelocity.x*dt;
     root.position.z+=Math.cos(heading)*speed*dt+staggerVelocity.z*dt;
     staggerVelocity.multiplyScalar(Math.exp(-7.5*dt));
     staggerStrength=Math.max(0,staggerStrength-dt*2.8);
-    const leap=state==='LUNGE'?Math.sin(Math.PI*THREE.MathUtils.clamp(stateTime/.46,0,1))*1.05:0;
-    const crouch=state==='WINDUP'?-.34:state==='LUNGE'?.18:state==='STUN'?.12:0;
-    root.position.y=leap+Math.sin(walkTime*10)*.035*(speed>0?1:0)+crouch;
-    root.rotation.z=(state==='WINDUP'?.18:state==='LUNGE'?.08:0)+Math.sin(walkTime*5)*.025*(speed>0?1:0)+Math.sin(walkTime*31)*.12*staggerStrength;
+    const windup=state==='WINDUP',slamming=state==='SLAM';
+    const slamProgress=slamming?THREE.MathUtils.clamp(stateTime/.34,0,1):0;
+    const crouch=windup?-.42:slamming?-.18:state==='STUN'?.12:0;
+    root.position.y=Math.sin(walkTime*10)*.035*(speed>0?1:0)+crouch;
+    root.rotation.x=(windup?-.12:slamming?.18:0)+Math.sin(walkTime*27)*.09*staggerStrength;
+    root.rotation.z=(windup?-.12:slamming?.2:0)+Math.sin(walkTime*5)*.025*(speed>0?1:0)+Math.sin(walkTime*31)*.12*staggerStrength;
     root.rotation.x=Math.sin(walkTime*27)*.09*staggerStrength;
     abdomen.rotation.x=Math.sin(walkTime*2.4)*.035+Math.sin(walkTime*24)*.18*staggerStrength;
     if(hitFlash>0)root.scale.setScalar(1+hitFlash*.12);else root.scale.setScalar(1);
     root.updateMatrixWorld(true);
     for(let i=0;i<legs.length;i++){
       const l=legs[i],hip=root.localToWorld(v(l.side*.58,1.38,l.hipZ));
+      const rearLeg=l.hipZ<0;
       const nominal=root.localToWorld(v(l.side*2.55,.02,l.footZ));
       const lead=root.localToWorld(v(l.side*2.55,.02,l.footZ+(speed>.2?Math.sign(speed)*.75:0)));
       if(!l.plant)l.plant=nominal.clone().setY(0);
@@ -2011,8 +2013,10 @@ const spiderEnemy = (() => {
         l.plant.lerpVectors(l.from,l.to,t);l.plant.y=Math.sin(Math.PI*t)*.78;
       }else l.plant.y=0;
       const foot=l.plant.clone();
-      if(state==='WINDUP'&&l.footZ>.2)foot.y+=.72;
-      if(state==='LUNGE'&&l.footZ>.2){foot.x=root.position.x+Math.sin(heading)*1.55+l.side*.42;foot.z=root.position.z+Math.cos(heading)*1.55;foot.y=.85;}
+      if(windup&&rearLeg){foot.z-=Math.cos(heading)*.38;foot.x-=Math.sin(heading)*.38;foot.y=.02;}
+      if(windup&&!rearLeg){foot.x=root.position.x+Math.sin(heading)*2.0+l.side*.55;foot.z=root.position.z+Math.cos(heading)*2.0;foot.y=.88;}
+      if(slamming&&!rearLeg){foot.x=root.position.x+Math.sin(heading)*(1.8+slamProgress*.42)+l.side*.62;foot.z=root.position.z+Math.cos(heading)*(1.8+slamProgress*.42);foot.y=.02;}
+      if(slamming&&rearLeg){foot.z-=Math.cos(heading)*.3;foot.x-=Math.sin(heading)*.3;foot.y=.02;}
       if(staggerStrength>.01){
         const sideSign=l.side;
         foot.x+=Math.sin(heading)*staggerStrength*.42+Math.cos(heading)*sideSign*staggerStrength*.34;
@@ -2028,9 +2032,9 @@ const spiderEnemy = (() => {
       bone(l.upper,hip,knee,.17);bone(l.lower,knee,foot,.12);
       l.knee.position.copy(knee);l.knee.scale.setScalar(.22);l.foot.position.copy(foot);l.foot.scale.set(.2,.12,.3);
     }
-    if(state==='LUNGE'&&!lungeHit&&stateTime>.12){
+    if(state==='SLAM'&&!lungeHit&&stateTime>.12){
       const hitDistance=Math.hypot(playerPosition.x-root.position.x,playerPosition.z-root.position.z);
-      if(hitDistance<2.65){lungeHit=true;playerDamage(12);}
+      if(hitDistance<3.25){lungeHit=true;playerDamage(32,'heavy');}
     }
     if(state==='WANDER'&&distance<19){state='CHASE';stateTime=0;}
     updateBlood(dt);
@@ -2048,10 +2052,19 @@ const spiderEnemy = (() => {
   }
   return {root,update,damage,get dead(){return dead;},get hp(){return hp;}};
 })();
-let playerHP=100,playerDead=false;
-function playerDamage(amount){
+let playerHP=100,playerDead=false,shieldDurability=24;
+const shieldStatus=document.getElementById('shield-status');
+function refreshShieldStatus(){
+  if(shieldStatus)shieldStatus.textContent=shieldDurability>0?'SHIELD · '+shieldDurability+' / 24':'SHIELD BROKEN';
+}
+function playerDamage(amount,attackType='light'){
   if(playerDead)return;
-  const damage=defending?Math.max(1,Math.round(amount*.28)):amount;
+  const shieldWasUp=defending&&shieldDurability>0;
+  if(shieldWasUp){
+    shieldDurability=Math.max(0,shieldDurability-(attackType==='heavy'?8:3));
+    refreshShieldStatus();
+  }
+  const damage=shieldWasUp?Math.max(1,Math.round(amount*.28)):amount;
   playerHP=Math.max(0,playerHP-damage);
   spawnPlayerBlood();
   const hud=document.getElementById('hud');
@@ -2062,7 +2075,7 @@ function playerDamage(amount){
     playerDead=true;defending=false;defendButton.classList.remove('pressed');
     playerOperator.fall();playerVelocity.set(0,0,0);
     if(status)status.textContent='YOU DIED';
-  }else if(!defending){
+  }else if(!shieldWasUp){
     playerOperator.stagger();
   }
   setTimeout(()=>{if(!playerDead)hud.style.borderColor='#ffffff22';},180);
@@ -2092,7 +2105,7 @@ let defending=false;
 const defendButton=document.getElementById('defend-button');
 defendButton.addEventListener('pointerdown',event=>{
   event.preventDefault();event.stopPropagation();
-  if(playerDead||mountedHorse)return;
+  if(playerDead||mountedHorse||shieldDurability<=0)return;
   defending=true;defendButton.classList.add('pressed');playerOperator.move='block';
 });
 function releaseDefend(){
@@ -2138,7 +2151,7 @@ const joystick = document.getElementById('joystick');
 const stick = document.getElementById('stick');
 let joyPointer = null;
 
-addEventListener('keydown', e => { keys[e.code] = true; if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); if(!e.repeat&&e.code==='KeyF')startMeleeAttack(); if(e.code==='ShiftRight'&&!playerDead){defending=true;playerOperator.move='block';} });
+addEventListener('keydown', e => { keys[e.code] = true; if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); if(!e.repeat&&e.code==='KeyF')startMeleeAttack(); if(e.code==='ShiftRight'&&!playerDead&&shieldDurability>0){defending=true;playerOperator.move='block';} });
 addEventListener('keyup', e => { keys[e.code] = false; if(e.code==='ShiftRight')releaseDefend(); });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; releaseDefend(); releaseAttack(); });
 
