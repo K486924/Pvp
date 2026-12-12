@@ -15,7 +15,7 @@ const OFFLINE_FILES=[
   'https://raw.githubusercontent.com/effekseer/ResourceData/master/samples/00_Basic/Simple_Ring_Shape2.efkefc',
   'https://raw.githubusercontent.com/effekseer/ResourceData/master/samples/00_Basic/Laser01.efkefc'
 ];
-const CACHE_NAME='pvp-offline-v4';
+const CACHE_NAME='pvp-offline-v5';
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE_NAME);
@@ -40,7 +40,7 @@ self.addEventListener('fetch',event=>{
   if(url.origin!==self.location.origin&&!['cdn.jsdelivr.net','raw.githubusercontent.com'].includes(url.hostname))return;
 
   const isPage=request.mode==='navigate' ||
-    (url.origin===self.location.origin && (url.pathname.endsWith('/index.html') || url.pathname.endsWith('/game.html') || url.pathname.endsWith('/manifest.json') || url.pathname.endsWith('/sw.js')));
+    (url.origin===self.location.origin && (url.pathname.endsWith('/game.html') || url.pathname.endsWith('/manifest.json') || url.pathname.endsWith('/sw.js')));
 
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE_NAME);
