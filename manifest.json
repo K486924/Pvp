@@ -2,8 +2,8 @@
   "name": "PvP — Grass Field",
   "short_name": "PvP",
   "description": "Mobile survival game in a massive grass field.",
-  "id": "./",
-  "start_url": "./",
+  "id": "./game.html",
+  "start_url": "./game.html",
   "scope": "./",
   "display": "standalone",
   "display_override": [
