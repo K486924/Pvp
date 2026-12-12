@@ -1071,7 +1071,7 @@ function createKnight(opt){
           if(seq&&seq[i][3]&&api.onImpact)api.onImpact()}
       }else if(m==='block'){
         Object.assign(T,{shL:[-.9,-.55,0],elL:[-.9,0,0],sd:[1.7,0,0],shR:[.2,0,-.4],torso:[.15,-.2,0],hipL:[-.55,0,.1],knL:[.7,0,0],hipR:[.25,0,-.1],knR:[.5,0,0],y:[-.13,0,0],head:[.1,.15,0]});rate=18;
-      }else if(m==='sprint'||m==='back'){
+      }else if(m==='sprint'||m==='back'||m==='walk'){
         const run=m==='sprint',p=clock*(run?12:-6),a=run?.95:.45,s=Math.sin(p),c=Math.cos(p);
         Object.assign(T,{hipL:[s*a-(run?.2:0),0,0],hipR:[-s*a-(run?.2:0),0,0],knL:[.2+Math.max(0,-c)*(run?1.6:.7),0,0],knR:[.2+Math.max(0,c)*(run?1.6:.7),0,0],torso:[run?.4:-.08,s*.12,0],y:[Math.abs(c)*(run?.09:.03)-.04,0,0],head:[run?-.25:0,0,0]});
         if(run)Object.assign(T,{shR:[s*.8,0,-.25],elR:[-1.2,0,0],wr:[.5,0,0],shL:[-s*.6,0,.25],elL:[-1.1,0,0],sd:[1,1.2,0],cape:[1.1+s*.1,0,0]});
@@ -1106,6 +1106,7 @@ function createStarterOperator() {
 }
 function animateStarterOperator(rig,dt,vx,vz,moving,sprinting) {
   rig.move=moving?(sprinting?'sprint':'walk'):null;
+  rig.group.rotation.y=yaw;
   rig.update(dt);
 }
 /* Wild procedural horses: isolated copy of the repository's procedural horse rig. */
@@ -1384,6 +1385,7 @@ function updateMountedRider(state,speed,dt){
   const galloping=speed>6;
   rig.root.position.set(.25,1.49+(galloping?Math.sin(horseClock*8)*.035:0),0);
   rig.root.rotation.set(0,-Math.PI/2,0);
+  rig.move=null;
   rig.pelvis.rotation.set(0,0,0);
   rig.torso.rotation.z+=( -(galloping?Math.PI/5:Math.PI/30)-rig.torso.rotation.z)*Math.min(1,dt*8);
   rig.headPivot.rotation.set(0,0,-rig.torso.rotation.z*.35);
