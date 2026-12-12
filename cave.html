@@ -110,7 +110,7 @@ function clearOfTree(x,z){
  for(const t of treeClearings){const dx=x-t.x,dz=z-t.z;if(dx*dx+dz*dz<t.r*t.r)return false}
  return true;
 }
-function removeGrassChunks(){for(const m of grassChunks.values()){groupSurface.remove(m);m.geometry.dispose();if(m.material!==grassMaterial)m.material.dispose()}grassChunks.clear()}
+function removeGrassChunks(){for(const m of grassChunks.values())groupSurface.remove(m);grassChunks.clear()}
 function buildGrassChunk(cx,cz,spacing){
  if(!grassReady)return;
  const size=1000,minX=-HALF+cx*size,minZ=-HALF+cz*size;
@@ -135,11 +135,11 @@ function buildGrassChunk(cx,cz,spacing){
  mesh.count=count;mesh.instanceMatrix.needsUpdate=true;mesh.userData.grassChunk=true;mesh.userData.spacing=spacing;groupSurface.add(mesh);grassChunks.set(cx+','+cz,mesh);
 }
 function updateGrassChunks(force=false){
- if(!grassReady)return;
- const size=1000,cx=Math.floor((camera.position.x+HALF)/size),cz=Math.floor((camera.position.z+HALF)/size),wanted=new Map();
+ if(!grassReady||!groupSurface.visible)return;
+ const size=1000,camX=clamp(camera.position.x,-HALF,HALF-.01),camZ=clamp(camera.position.z,-HALF,HALF-.01),cx=Math.floor((camX+HALF)/size),cz=Math.floor((camZ+HALF)/size),wanted=new Map();
  for(let z=-2;z<=2;z++)for(let x=-2;x<=2;x++){
   const gx=cx+x,gz=cz+z;if(gx<0||gz<0||gx>=16||gz>=16)continue;
-  const mx=-HALF+(gx+.5)*size,mz=-HALF+(gz+.5)*size,dist=Math.hypot(camera.position.x-mx,camera.position.z-mz);
+  const mx=-HALF+(gx+.5)*size,mz=-HALF+(gz+.5)*size,dist=Math.hypot(camX-mx,camZ-mz);
   if(dist<1850){const spacing=dist<700?19:38;wanted.set(gx+','+gz,spacing)}
  }
  for(const [key,m] of grassChunks){const spacing=wanted.get(key);if(spacing===m.userData.spacing&&!force)wanted.delete(key);else{groupSurface.remove(m);grassChunks.delete(key)}}
@@ -169,11 +169,11 @@ addEventListener('pointerup',()=>{if(painting){painting=false;if(edit&&tool!=='w
 $('radius').oninput=e=>{radius=+e.target.value;$('radv').textContent=radius};$('strength').oninput=e=>{strength=+e.target.value;$('strv').textContent=strength};
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b))});
 $('toggleEdit').onclick=()=>{edit=!edit;$('toggleEdit').classList.toggle('active',edit);$('status').textContent=edit?'Terrain editing enabled':'Terrain editing disabled'};
-$('viewSurface').onclick=()=>{groupSurface.visible=true;groupWater.visible=true;groupCaves.visible=false;$('viewSurface').classList.add('active');$('viewCaves').classList.remove('active');orbit.target.set(0,0,0)};
+$('viewSurface').onclick=()=>{groupSurface.visible=true;groupWater.visible=true;groupCaves.visible=false;$('viewSurface').classList.add('active');$('viewCaves').classList.remove('active');orbit.target.set(0,0,0);updateGrassChunks(true)};
 $('viewCaves').onclick=()=>{groupSurface.visible=false;groupWater.visible=false;groupCaves.visible=true;$('viewCaves').classList.add('active');$('viewSurface').classList.remove('active');orbit.target.set(0,250,0);camera.position.set(900,4200,700)};
 $('undo').onclick=()=>{const a=undoStack.pop();if(a){heights.set(a);updateTerrain();refreshForest();removeGrassChunks();updateGrassChunks(true);$('status').textContent='Terrain edit undone'}};
 $('reset').onclick=()=>{snapshot();heights.set(baseHeights);updateTerrain();refreshForest();removeGrassChunks();updateGrassChunks(true);$('status').textContent='Terrain reset'};
-$('export').onclick=()=>{const R=121,out=[],colors=[];let lo=Infinity,hi=-Infinity;for(let z=0;z<R;z++)for(let x=0;x<R;x++){const wx=-HALF+x*(W/(R-1)),wz=-HALF+z*(W/(R-1)),h=sampleHeight(wx,wz);lo=Math.min(lo,h);hi=Math.max(hi,h);out.push(h);let c;if(wz<-1800)c=new THREE.Color(0xb89a62);else if(wx>1000)c=new THREE.Color(0x777b5d);else if(wz>1600)c=new THREE.Color(0x656d58);else c=new THREE.Color(0x607b4b);c.lerp(new THREE.Color(0x77766c),smooth(700,1700,h)*.75);colors.push(c.getHex())}const terrain=out.map(h=>-8+(h-lo)/Math.max(1,hi-lo)*26);const data={format:'pvp-world',version:2,objects:[],terrain,terrainColors:colors,sourceWorld:{size:16000,sourceResolution:N,heightRange:[lo,hi],editorFootprint:120},notes:'Terrain heightmap resampled from the complete 16 km cave world for the PvP World Editor 120 x 120 terrain.'};const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pvp-cave-world-editor.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);$('status').textContent='Exported editor-compatible 121 × 121 terrain · import this JSON in PvP World Editor'};
+$('export').onclick=()=>{const R=121,out=[],colors=[];let lo=Infinity,hi=-Infinity;for(let z=0;z<R;z++)for(let x=0;x<R;x++){const wx=-HALF+x*(W/(R-1)),wz=-HALF+z*(W/(R-1)),h=sampleHeight(wx,wz);lo=Math.min(lo,h);hi=Math.max(hi,h);out.push(h);let c;if(wz<-1800)c=new THREE.Color(0xb89a62);else if(wx>1000)c=new THREE.Color(0x777b5d);else if(wz>1600)c=new THREE.Color(0x656d58);else c=new THREE.Color(0x607b4b);c.lerp(new THREE.Color(0x77766c),smooth(700,1700,h)*.75);colors.push(c.getHex())}const terrain=out.map(h=>-8+(h-lo)/Math.max(1,hi-lo)*26);const data={format:'pvp-world',version:2,objects:[],terrain,terrainColors:colors,sourceWorld:{size:16000,sourceResolution:N,heightRange:[lo,hi],editorFootprint:120,treePlacements:forestPlacements.map(([x,z,scale,rotation])=>({x,z,scale,rotation}))},notes:'Terrain heightmap resampled from the complete 16 km cave world for the PvP World Editor 120 x 120 terrain.'};const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pvp-cave-world-editor.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);$('status').textContent='Exported editor-compatible 121 × 121 terrain · import this JSON in PvP World Editor'};
 async function boot(){try{setProgress(8,'Building 16K terrain…');makeTerrain();setProgress(30,'Carving regional cave networks…');addCaveNetwork();setProgress(42,'Drawing cyan waterways…');buildWater();setProgress(52,'Loading original tree1.glb…');const count=await loadTrees();setProgress(72,'Loading original blade.glb grass…');await loadGrass();setProgress(94,'Finishing world…');$('status').textContent='16K world ready · '+count+' original GLB trees · blade grass';setProgress(100,'Ready');setTimeout(()=>$('loading').classList.add('hide'),350)}catch(err){console.error(err);$('loadmsg').textContent='World load failed: '+err.message+' — check connection and retry';$('status').textContent='Load error: '+err.message;$('progress').style.background='#d88b70';}}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 let lastGrassCamera=0;function animate(){requestAnimationFrame(animate);orbit.update();const now=performance.now();if(now-lastGrassCamera>500){lastGrassCamera=now;updateGrassChunks()}renderer.render(scene,camera)}animate();boot();
