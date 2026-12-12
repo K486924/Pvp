@@ -1330,7 +1330,7 @@ function loadBuild(){
   let data;try{data=JSON.parse(localStorage.getItem('pvp-wood-build-v1')||'[]');}catch(e){data=[];}
   if(!Array.isArray(data)){setBuildNote('No valid saved build found.');return;}
   placedBuildPieces.splice(0).forEach(removeBuildPiece);
-  for(const item of data){if(!buildSpecs[item.type]||![item.x,item.y,item.z,item.rotation].every(Number.isFinite))continue;const obj=makeBuildPiece(item.type);obj.position.set(item.x,item.y,item.z);obj.rotation.y=item.rotation;obj.userData.pieceType=item.type;scene.add(obj);placedBuildPieces.push(obj);}
+  for(const item of data){if(!buildSpecs[item.type]||![item.x,item.y,item.z,item.rotation].every(Number.isFinite))continue;const obj=makeBuildPiece(item.type);obj.position.set(item.x,item.y,item.z);obj.rotation.y=item.rotation;obj.userData.pieceType=item.type;scene.add(obj);placedBuildPieces.push(obj);if(item.type==='door'&&obj.userData.doorHinge)nearbyDoors.push(obj);}
   setBuildNote('Loaded '+placedBuildPieces.length+' piece(s).');
 }
 document.getElementById('build-toggle').addEventListener('click',()=>setBuildMode(!buildMode));
@@ -1640,6 +1640,7 @@ function updateMountedRider(state,speed,dt){
   rig.swordGroup.visible=false;
 }
 function attachRider(state){
+  playerVelocity.set(0,0,0);
   const horse=state.horse;
   const mount=horse.saddle.parent;
   mount.add(playerOperator.root);
@@ -1657,6 +1658,7 @@ function attachRider(state){
 }
 function dismountRider(){
   if(!mountedHorse)return;
+  playerVelocity.set(0,0,0);
   const state=mountedHorse,mount=state.horse.saddle.parent;
   const exit=mount.localToWorld(new THREE.Vector3(-.65,.05,1.25));
   mount.remove(playerOperator.root);
