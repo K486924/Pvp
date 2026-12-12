@@ -319,10 +319,13 @@ function buildSpawnHouse(){
   // Raised stone foundation and warm plaster walls.
   box(root,13.2,.65,10.2,stone,0,.42,0);
   box(root,12.3,.18,9.5,stoneDark,0,.82,0);
-  // Front wall is split around a real doorway; the interior is not sealed.
-  box(root,4.95,4.8,9,plaster,-3.525,3.25,0);
-  box(root,4.95,4.8,9,plaster,3.525,3.25,0);
-  box(root,2.1,1.35,9,plaster,0,4.975,0);
+  // Thin wall panels form an actual hollow room with a doorway.
+  box(root,4.95,4.8,.18,plaster,-3.525,3.25,4.5);
+  box(root,4.95,4.8,.18,plaster,3.525,3.25,4.5);
+  box(root,2.1,1.35,.18,plaster,0,4.975,4.5);
+  box(root,.18,4.8,9,plaster,-6,3.25,0);
+  box(root,.18,4.8,9,plaster,6,3.25,0);
+  box(root,12,4.8,.18,plaster,0,3.25,-4.5);
   // Exposed corner timbers and horizontal beams.
   for(const x of [-5.8,5.8])for(const z of [-4.35,4.35])box(root,.24,4.85,.24,timber,x,3.25,z);
   for(const y of [1.15,5.35])box(root,12.1,.18,.2,timber,0,y,4.53);
@@ -377,16 +380,19 @@ function buildSpawnHouse(){
   box(root,1.65,.25,1.65,stoneDark,3.6,9.18,-2.55);
   box(root,.9,.18,.9,iron,3.6,9.38,-2.55);
   // Walkable porch and four broad stone steps with continuous 0.22 m rises.
-  const porchDeck=box(root,7.4,.28,2.9,woodLight,0,.9,6.0);
+  const porchDeck=box(root,7.4,.28,1.8,woodLight,0,.9,5.5);
   houseWalkableSurfaces.push(porchDeck);
   for(let i=0;i<4;i++){
     const rise=(i+1)*.22;
-    const step=box(root,3.35,rise,.72,i%2?stone:stoneDark,0,rise/2,8.08-i*.66);
+    const step=box(root,3.35,rise,.72,i%2?stone:stoneDark,0,rise/2,8.70-i*.65);
     houseWalkableSurfaces.push(step);
   }
-  box(root,7.1,.16,.24,timber,0,1.45,7.25);
-  for(const x of [-3.35,3.35]){box(root,.18,1.0,.18,timber,x,1.55,7.18);box(root,.18,.9,.18,timber,x,1.55,5.05);}
-  box(root,7.0,.13,.16,woodLight,0,1.95,7.18);
+  for(const x of [-3.35,3.35]){
+    box(root,.18,1.0,.18,timber,x,1.55,5.05);
+    box(root,.18,.9,.18,timber,x,1.50,6.0);
+  }
+  box(root,.13,.13,1.15,woodLight,-3.35,1.95,5.55);
+  box(root,.13,.13,1.15,woodLight,3.35,1.95,5.55);
   // Porch lanterns with point lights.
   for(const x of [-2.45,2.45]){
     box(root,.32,.55,.3,iron,x,3.65,5.0);
