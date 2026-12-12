@@ -1150,6 +1150,7 @@ function createKnight(opt){
     playAttack(){if(!seq)play(combo[0],0);else if(hit>=0)queued=true},
     stagger(){if(seq!==fall)play(hurt,-1)},
     fall(){if(seq!==fall)play(fall,-1)},
+    respawn(){seq=null;i=0;t=0;hit=-1;queued=false;Object.assign(P,JSON.parse(JSON.stringify(base)));for(const n in base){if(J[n])J[n].rotation.set(...base[n]);}root.rotation.set(0,0,0);hips.position.y=1.05;},
     helmet(on){helm.visible=on;bare.visible=!on},
     update(dt){
       clock+=dt;const T=Object.assign({},base);let rate=12;
@@ -2094,13 +2095,29 @@ function playerDamage(amount,attackType='light'){
   if(!playerDead&&playerHP<=0){
     playerDead=true;defending=false;defendButton.classList.remove('pressed');
     playerOperator.fall();playerVelocity.set(0,0,0);
-    if(status)status.textContent='YOU DIED';
+    if(status)status.textContent='YOU DIED · RESPAWNING';
+    setTimeout(respawnPlayer,3000);
   }else if(!shieldWasUp){
     playerOperator.stagger();
   }
   setTimeout(()=>{if(!playerDead)hud.style.borderColor='#ffffff22';},180);
 }
 
+function respawnPlayer(){
+  if(!playerDead)return;
+  playerPosition.set(0,0,0);
+  updateBuildElevation();
+  playerOperator.root.position.copy(playerPosition);
+  playerOperator.respawn();
+  playerVelocity.set(0,0,0);
+  playerHP=100;playerDead=false;defending=false;shieldDurability=24;
+  for(const p of playerBlood){p.life=0;p.mesh.visible=false;}
+  refreshShieldStatus();
+  const status=document.getElementById('status');
+  const hud=document.getElementById('hud');
+  if(status)status.textContent='KNIGHT · 100 HP';
+  if(hud)hud.style.borderColor='#ffffff22';
+}
 
 const attackReadyAt={slash:0};
 function startMeleeAttack(){
