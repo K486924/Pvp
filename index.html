@@ -2013,7 +2013,7 @@ const spiderEnemy = (() => {
     const windup=state==='WINDUP',slamming=state==='SLAM';
     const slamProgress=slamming?THREE.MathUtils.clamp(stateTime/.34,0,1):0;
     const crouch=windup?-.42:slamming?-.18:state==='STUN'?.12:0;
-    root.position.y=Math.sin(walkTime*10)*.035*(speed>0?1:0)+crouch;
+    root.position.y=(Math.sin(walkTime*10)*.035*(speed>0?1:0)+crouch)*SPIDER_SCALE;
     root.rotation.x=(windup?-.12:slamming?.18:0)+Math.sin(walkTime*27)*.09*staggerStrength;
     root.rotation.z=(windup?-.12:slamming?.2:0)+Math.sin(walkTime*5)*.025*(speed>0?1:0)+Math.sin(walkTime*31)*.12*staggerStrength;
 
@@ -2031,20 +2031,20 @@ const spiderEnemy = (() => {
       if(l.step>=1&&speed>.2&&offset>(neighbor?1.75:1.05)*SPIDER_SCALE){l.step=0;l.from=l.plant.clone();l.to=lead.clone().setY(0);}
       if(l.step<1){
         l.step=Math.min(1,l.step+dt*5.5);const t=smooth(l.step);
-        l.plant.lerpVectors(l.from,l.to,t);l.plant.y=Math.sin(Math.PI*t)*.78;
+        l.plant.lerpVectors(l.from,l.to,t);l.plant.y=Math.sin(Math.PI*t)*.78*SPIDER_SCALE;
       }else l.plant.y=0;
       const foot=l.plant.clone();
-      if(windup&&rearLeg){foot.z-=Math.cos(heading)*.38;foot.x-=Math.sin(heading)*.38;foot.y=.02;}
-      if(windup&&!rearLeg){foot.x=root.position.x+Math.sin(heading)*2.0+l.side*.55;foot.z=root.position.z+Math.cos(heading)*2.0;foot.y=.88;}
-      if(slamming&&!rearLeg){foot.x=root.position.x+Math.sin(heading)*(1.8+slamProgress*.42)+l.side*.62;foot.z=root.position.z+Math.cos(heading)*(1.8+slamProgress*.42);foot.y=.02;}
-      if(slamming&&rearLeg){foot.z-=Math.cos(heading)*.3;foot.x-=Math.sin(heading)*.3;foot.y=.02;}
+      if(windup&&rearLeg){foot.z-=Math.cos(heading)*.38*SPIDER_SCALE;foot.x-=Math.sin(heading)*.38*SPIDER_SCALE;foot.y=.02;}
+      if(windup&&!rearLeg){foot.x=root.position.x+Math.sin(heading)*2.0*SPIDER_SCALE+l.side*.55*SPIDER_SCALE;foot.z=root.position.z+Math.cos(heading)*2.0*SPIDER_SCALE;foot.y=.88*SPIDER_SCALE;}
+      if(slamming&&!rearLeg){foot.x=root.position.x+Math.sin(heading)*(1.8+slamProgress*.42)*SPIDER_SCALE+l.side*.62*SPIDER_SCALE;foot.z=root.position.z+Math.cos(heading)*(1.8+slamProgress*.42)*SPIDER_SCALE;foot.y=.02;}
+      if(slamming&&rearLeg){foot.z-=Math.cos(heading)*.3*SPIDER_SCALE;foot.x-=Math.sin(heading)*.3*SPIDER_SCALE;foot.y=.02;}
       if(staggerStrength>.01){
         const sideSign=l.side;
-        foot.x+=Math.sin(heading)*staggerStrength*.42+Math.cos(heading)*sideSign*staggerStrength*.34;
-        foot.z+=Math.cos(heading)*staggerStrength*.42-Math.sin(heading)*sideSign*staggerStrength*.34;
-        if(i%2===0)foot.y+=staggerStrength*.18;
+        foot.x+=(Math.sin(heading)*staggerStrength*.42+Math.cos(heading)*sideSign*staggerStrength*.34)*SPIDER_SCALE;
+        foot.z+=(Math.cos(heading)*staggerStrength*.42-Math.sin(heading)*sideSign*staggerStrength*.34)*SPIDER_SCALE;
+        if(i%2===0)foot.y+=staggerStrength*.18*SPIDER_SCALE;
       }
-      if(staggerStrength>.05)hip.y-=staggerStrength*.16;
+      if(staggerStrength>.05)hip.y-=staggerStrength*.16*SPIDER_SCALE;
       const delta=foot.clone().sub(hip),len=delta.length(),u=delta.clone().normalize(),L1=1.55*SPIDER_SCALE,L2=2.05*SPIDER_SCALE,D=THREE.MathUtils.clamp(len,.01,L1+L2-.04);
       const along=(L1*L1-L2*L2+D*D)/(2*D),height=Math.sqrt(Math.max(0,L1*L1-along*along));
       const pole=v(l.side*.65,.3,l.hipZ>0?1:-1).applyAxisAngle(up,heading);
