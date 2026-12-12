@@ -307,6 +307,8 @@ scene.add(ground);
 
 /* SPAWN HOUSE — compact timber-and-stone cottage, built from lightweight primitives. */
 const houseBounds={minX:-31.2,maxX:-16.8,minZ:-6.0,maxZ:5.8};
+let spawnHouseDoor=null;
+const houseWalkableSurfaces=[];
 function buildSpawnHouse(){
   const root=new THREE.Group();root.name='Cozy Spawn Cottage';root.position.set(-24,0,0);scene.add(root);
   const mat=(color,roughness=.85,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
@@ -317,7 +319,10 @@ function buildSpawnHouse(){
   // Raised stone foundation and warm plaster walls.
   box(root,13.2,.65,10.2,stone,0,.42,0);
   box(root,12.3,.18,9.5,stoneDark,0,.82,0);
-  box(root,12,4.8,9,plaster,0,3.25,0);
+  // Front wall is split around a real doorway; the interior is not sealed.
+  box(root,4.95,4.8,9,plaster,-3.525,3.25,0);
+  box(root,4.95,4.8,9,plaster,3.525,3.25,0);
+  box(root,2.1,1.35,9,plaster,0,4.975,0);
   // Exposed corner timbers and horizontal beams.
   for(const x of [-5.8,5.8])for(const z of [-4.35,4.35])box(root,.24,4.85,.24,timber,x,3.25,z);
   for(const y of [1.15,5.35])box(root,12.1,.18,.2,timber,0,y,4.53);
@@ -333,13 +338,22 @@ function buildSpawnHouse(){
   for(let i=0;i<5;i++){const x=-5.9+i*2.95;box(root,.12,.2,10.55,roofEdge,x,6.2+Math.abs(x)*.22,0,(x<0?.34:-.34));}
   // Eaves, fascia and roof-end trim.
   box(root,13,.22,.28,timber,0,5.57,4.78);box(root,13,.22,.28,timber,0,5.57,-4.78);
-  // Front door, frame, handle and little canopy.
-  box(root,2.05,3.45,.22,timber,0,2.55,4.62);
-  box(root,1.72,3.12,.12,wood,0,2.48,4.77);
-  box(root,.09,2.7,.035,woodLight,-.55,2.48,4.85);
-  box(root,.075,2.7,.035,woodLight,.55,2.48,4.85);
-  box(root,.11,.12,.08,iron,.62,2.45,4.9);
-  sphere(root,.07,woodLight,.66,2.45,4.95);
+  // Real hinged front door. It swings inward, clearing the doorway.
+  box(root,.16,3.5,.22,timber,-1.02,2.55,4.62);
+  box(root,.16,3.5,.22,timber,1.02,2.55,4.62);
+  box(root,2.2,.18,.24,timber,0,4.30,4.62);
+  spawnHouseDoor=new THREE.Group();
+  spawnHouseDoor.position.set(-.88,0,4.64);
+  root.add(spawnHouseDoor);
+  box(spawnHouseDoor,1.72,3.12,.12,wood,.86,2.48,0);
+  box(spawnHouseDoor,.09,2.72,.035,woodLight,.32,2.48,.075);
+  box(spawnHouseDoor,.075,2.72,.035,woodLight,1.40,2.48,.075);
+  box(spawnHouseDoor,1.48,.09,.035,timber,.86,1.12,.075);
+  box(spawnHouseDoor,1.48,.09,.035,timber,.86,3.82,.075);
+  box(spawnHouseDoor,.11,.12,.08,iron,1.50,2.45,.13);
+  sphere(spawnHouseDoor,.07,woodLight,1.55,2.45,.17);
+  spawnHouseDoor.userData.open=false;
+  spawnHouseDoor.userData.target=0;
   box(root,2.8,.18,1.25,roofEdge,0,4.35,5.25,-.04);
   // Two divided front windows with deep wooden sills and warm interior glow.
   for(const x of [-3.65,3.65]){
@@ -362,12 +376,17 @@ function buildSpawnHouse(){
   box(root,1.35,4.0,1.35,stone,3.6,7.1,-2.55);
   box(root,1.65,.25,1.65,stoneDark,3.6,9.18,-2.55);
   box(root,.9,.18,.9,iron,3.6,9.38,-2.55);
-  // Porch deck, two steps, rails and posts.
-  box(root,7.4,.28,2.9,woodLight,0,.9,6.0);
+  // Walkable porch and four broad stone steps with continuous 0.22 m rises.
+  const porchDeck=box(root,7.4,.28,2.9,woodLight,0,.9,6.0);
+  houseWalkableSurfaces.push(porchDeck);
+  for(let i=0;i<4;i++){
+    const rise=(i+1)*.22;
+    const step=box(root,3.35,rise,.72,i%2?stone:stoneDark,0,rise/2,8.08-i*.66);
+    houseWalkableSurfaces.push(step);
+  }
   box(root,7.1,.16,.24,timber,0,1.45,7.25);
   for(const x of [-3.35,3.35]){box(root,.18,1.0,.18,timber,x,1.55,7.18);box(root,.18,.9,.18,timber,x,1.55,5.05);}
   box(root,7.0,.13,.16,woodLight,0,1.95,7.18);
-  box(root,2.8,.22,.9,stone,0,.55,7.8);box(root,2.35,.18,.55,stoneDark,0,.37,8.35);
   // Porch lanterns with point lights.
   for(const x of [-2.45,2.45]){
     box(root,.32,.55,.3,iron,x,3.65,5.0);
@@ -405,7 +424,16 @@ function buildSpawnHouse(){
 }
 const spawnHouse=buildSpawnHouse();
 function blockedBySpawnHouse(x,z){
-  return x>houseBounds.minX-.65&&x<houseBounds.maxX+.65&&z>houseBounds.minZ-.65&&z<houseBounds.maxZ+.65;
+  // Collision follows the cottage walls, not its entire footprint.
+  const lx=x+24,lz=z;
+  const insideX=Math.abs(lx)<5.95,insideZ=Math.abs(lz)<4.62;
+  const nearDoor=Math.abs(lx)<1.02&&lz>4.12&&lz<5.02;
+  const doorOpen=!!(spawnHouseDoor&&Math.abs(spawnHouseDoor.rotation.y)>.72);
+  if(nearDoor&&!doorOpen)return true;
+  if(insideZ&&Math.abs(lx)>5.72)return true;
+  if(insideX&&lz< -4.30&&lz> -4.92)return true;
+  if(insideX&&lz>4.34&&lz<4.90&&!nearDoor)return true;
+  return false;
 }
 
 const statusEl = document.getElementById('status');
@@ -1316,6 +1344,12 @@ function removeBuildPiece(obj){
   if(!obj)return;const i=nearbyDoors.indexOf(obj);if(i>=0)nearbyDoors.splice(i,1);scene.remove(obj);obj.traverse(o=>{if(o.geometry)o.geometry.dispose();});
 }
 function toggleNearbyDoor(){
+  const houseDistance=Math.hypot(playerPosition.x+24,playerPosition.z-4.64);
+  if(spawnHouseDoor&&houseDistance<3.6){
+    spawnHouseDoor.userData.open=!spawnHouseDoor.userData.open;
+    spawnHouseDoor.userData.target=spawnHouseDoor.userData.open?Math.PI/2:0;
+    return true;
+  }
   let best=null,distance=3.4;
   for(const door of nearbyDoors){const d=Math.hypot(door.position.x-playerPosition.x,door.position.z-playerPosition.z);if(d<distance){best=door;distance=d;}}
   if(!best)return false;
@@ -1326,18 +1360,25 @@ function toggleNearbyDoor(){
 const doorInteractButton=document.getElementById('door-interact');
 doorInteractButton.addEventListener('click',toggleNearbyDoor);
 function updateDoorInteract(){
-  let nearest=null,distance=3.4;
-  for(const door of nearbyDoors){const d=Math.hypot(door.position.x-playerPosition.x,door.position.z-playerPosition.z);if(d<distance){nearest=door;distance=d;}}
-  doorInteractButton.style.display=nearest&&!buildMode&&!mountedHorse?'block':'none';
-  if(nearest)doorInteractButton.textContent=nearest.userData.doorOpen?'CLOSE DOOR':'OPEN DOOR';
+  let nearest=null,distance=3.6;
+  const houseDistance=Math.hypot(playerPosition.x+24,playerPosition.z-4.64);
+  const atHouse=houseDistance<distance;
+  for(const door of nearbyDoors){const d=Math.hypot(door.position.x-playerPosition.x,door.position.z-playerPosition.z);if(d<distance&&!atHouse){nearest=door;distance=d;}}
+  doorInteractButton.style.display=(atHouse||nearest)&&!buildMode&&!mountedHorse?'block':'none';
+  if(atHouse)doorInteractButton.textContent=spawnHouseDoor.userData.open?'CLOSE DOOR':'OPEN DOOR';
+  else if(nearest)doorInteractButton.textContent=nearest.userData.doorOpen?'CLOSE DOOR':'OPEN DOOR';
 }
 function updateBuildDoors(dt){
+  if(spawnHouseDoor){
+    const target=spawnHouseDoor.userData.target||0;
+    spawnHouseDoor.rotation.y+=(target-spawnHouseDoor.rotation.y)*Math.min(1,dt*8);
+  }
   for(const door of nearbyDoors){const hinge=door.userData.doorHinge;if(!hinge)continue;const target=door.userData.doorTarget||0;hinge.rotation.y+=(target-hinge.rotation.y)*Math.min(1,dt*8);}
 }
 function updateBuildElevation(){
   walkSurfaceRaycaster.set(new THREE.Vector3(playerPosition.x,playerPosition.y+.42,playerPosition.z),buildDown);
   walkSurfaceRaycaster.far=8;
-  const walkable=[ground];
+  const walkable=[ground,...houseWalkableSurfaces];
   for(const obj of placedBuildPieces){
     if(['foundation','floor','stairs'].includes(obj.userData.pieceType))walkable.push(obj);
   }
@@ -1389,7 +1430,8 @@ document.getElementById('build-save').addEventListener('click',saveBuild);
 document.getElementById('build-load').addEventListener('click',loadBuild);
 document.getElementById('build-exit').addEventListener('click',()=>setBuildMode(false));
 
-let yaw=0,cameraYaw=0,pitch=0;
+// Start with the camera behind the knight; the knight faces into the world.
+let yaw=Math.PI,cameraYaw=Math.PI,pitch=0;
 const playerVelocity=new THREE.Vector3();
 const playerOperator=createStarterOperator();
 playerOperator.root=playerOperator.group;
