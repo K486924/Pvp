@@ -1296,9 +1296,9 @@ function makeBuildPiece(type){
 function setBuildNote(message){const el=document.getElementById('build-note');if(el)el.textContent=message;}
 function setBuildMode(on){
   buildMode=false;
-  const panel=document.getElementById('build-panel'),toggle=document.getElementById('build-toggle');
-  if(panel)panel.classList.remove('open');
-  if(toggle)toggle.textContent='BUILD';
+  document.getElementById('build-panel')?.classList.remove('open');
+  const buildToggle=document.getElementById('build-toggle');
+  if(buildToggle)buildToggle.textContent='BUILD';
   if(buildPreview){scene.remove(buildPreview);buildPreview=null;}
   return;
   /* Original builder mode retained below for easy restoration. */
