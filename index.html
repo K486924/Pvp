@@ -1995,7 +1995,7 @@ const spiderEnemy = (() => {
     root.position.y=Math.sin(walkTime*10)*.035*(speed>0?1:0)+crouch;
     root.rotation.x=(windup?-.12:slamming?.18:0)+Math.sin(walkTime*27)*.09*staggerStrength;
     root.rotation.z=(windup?-.12:slamming?.2:0)+Math.sin(walkTime*5)*.025*(speed>0?1:0)+Math.sin(walkTime*31)*.12*staggerStrength;
-    root.rotation.x=Math.sin(walkTime*27)*.09*staggerStrength;
+
     abdomen.rotation.x=Math.sin(walkTime*2.4)*.035+Math.sin(walkTime*24)*.18*staggerStrength;
     if(hitFlash>0)root.scale.setScalar(1+hitFlash*.12);else root.scale.setScalar(1);
     root.updateMatrixWorld(true);
