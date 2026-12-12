@@ -1435,7 +1435,7 @@ document.getElementById('build-load').addEventListener('click',loadBuild);
 document.getElementById('build-exit').addEventListener('click',()=>setBuildMode(false));
 
 // Start with the camera behind the knight; the knight faces into the world.
-let yaw=Math.PI,cameraYaw=Math.PI,pitch=0;
+let yaw=0,cameraYaw=0,pitch=0;
 const playerVelocity=new THREE.Vector3();
 const playerOperator=createStarterOperator();
 playerOperator.root=playerOperator.group;
