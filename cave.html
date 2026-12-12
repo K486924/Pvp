@@ -5,7 +5,7 @@
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111a14;color:#e8eee3;font:13px system-ui}canvas{display:block}button,input,select{font:inherit}button{background:#202d23;color:#e9f0e4;border:1px solid #71836b;border-radius:8px;padding:8px 10px;font-weight:700}button.active{background:#b9d39b;color:#142014}#hud{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;z-index:5;align-items:center;pointer-events:none}#hud>*{pointer-events:auto}#title{background:#0b130eea;padding:9px;border-radius:8px;font-weight:900;letter-spacing:.12em;margin-right:auto}#panel{position:fixed;right:8px;top:62px;width:min(260px,45vw);max-height:calc(100% - 75px);overflow:auto;background:#0b150feF;border:1px solid #82947866;border-radius:12px;padding:11px;z-index:4}#panel h3{font-size:11px;letter-spacing:.13em;margin:3px 0 10px}#panel label{display:block;color:#afbea7;font-size:11px;margin:10px 0 4px}#panel input[type=range]{width:100%;accent-color:#b9d39b}#panel .row{display:flex;gap:5px;flex-wrap:wrap}#panel .row button{flex:1}#status{position:fixed;left:9px;bottom:9px;z-index:4;background:#09110ddd;border-radius:8px;padding:8px 10px;color:#c2d0b8;max-width:55vw;font-size:11px}#loading{position:fixed;inset:0;z-index:20;background:#111a14;display:grid;place-items:center;text-align:center;padding:25px}#loading.hide{display:none}#loadbox{max-width:360px}#bar{height:5px;background:#314333;border-radius:8px;overflow:hidden;margin-top:14px}#bar>i{display:block;width:0;height:100%;background:#b9d39b;transition:width .2s}#tools{display:flex;gap:5px;flex-wrap:wrap}#panel small{color:#8fa18b;line-height:1.4;display:block;margin-top:8px}@media(max-width:650px){#panel{left:8px;right:8px;top:auto;bottom:54px;width:auto;max-height:34vh;display:grid;grid-template-columns:1fr 1fr;gap:0 12px}#panel h3,#tools,#panel small{grid-column:1/-1}#hud{gap:4px}button{font-size:10px;padding:7px 8px}#status{bottom:8px;max-width:46vw}}
 </style></head><body>
 <div id="loading"><div id="loadbox"><b>PVP / 16K CAVE WORLD</b><p id="loadmsg">Preparing terrain…</p><div id="bar"><i id="progress"></i></div></div></div>
-<div id="hud"><div id="title">PVP / CAVE WORLD · 16,000 × 16,000 M</div><button id="viewSurface" class="active">SURFACE</button><button id="viewCaves">CAVES</button><button id="toggleEdit">EDIT TERRAIN</button><button id="export">EXPORT WORLD JSON</button></div>
+<div id="hud"><div id="title">PVP / CAVE WORLD · 16,000 × 16,000 M</div><button id="viewSurface" class="active">SURFACE</button><button id="viewCaves">CAVES</button><button id="toggleEdit">EDIT TERRAIN</button><button id="export">EXPORT IN PVP</button></div>
 <div id="panel"><h3>WORLD / TERRAIN TOOLS</h3><div id="tools"><button data-tool="raise" class="active">RAISE</button><button data-tool="lower">LOWER</button><button data-tool="flatten">FLATTEN</button><button data-tool="smooth">SMOOTH</button><button data-tool="water">WATER</button></div><label>Brush radius: <span id="radv">260</span> m</label><input id="radius" type="range" min="60" max="900" step="20" value="260"><label>Brush strength: <span id="strv">0.6</span></label><input id="strength" type="range" min=".1" max="3" step=".1" value=".6"><div class="row"><button id="undo">UNDO</button><button id="reset">RESET TERRAIN</button></div><small>Drag on terrain to sculpt. Water tool paints a visible water channel. Use Surface/Caves to inspect the connected cave regions. Export creates the editable terrain heightmap and cave/world metadata for the PvP editor pipeline.</small></div>
 <div id="status">Loading terrain…</div>
 <script type="module">
@@ -19,7 +19,7 @@ const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-pe
 scene.add(new THREE.HemisphereLight(0xdce9e8,0x4b4936,1.5));const sun=new THREE.DirectionalLight(0xffe6c4,2.1);sun.position.set(-6000,11000,5000);scene.add(sun);
 const orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,0,0);orbit.enableDamping=true;orbit.dampingFactor=.06;orbit.maxDistance=24000;orbit.minDistance=250;
 const groupSurface=new THREE.Group(),groupCaves=new THREE.Group(),groupWater=new THREE.Group();scene.add(groupSurface,groupCaves,groupWater);groupCaves.visible=false;
-const heights=new Float32Array(N*N),baseHeights=new Float32Array(N*N);let terrainMesh,terrainGeo,terrainMat,treeRoot=null,treeInstances=[],forestPlacements=[],edit=false,tool='raise',radius=260,strength=.6,painting=false,lastPaint=0,undoStack=[],waterPoints=[];
+const heights=new Float32Array(N*N),baseHeights=new Float32Array(N*N);let terrainMesh,terrainGeo,terrainMat,treeRoot=null,treeInstances=[],forestPlacements=[],treeClearings=[],grassGeometry=null,grassMaterial=null,grassReady=false,grassChunks=new Map(),edit=false,tool='raise',radius=260,strength=.6,painting=false,lastPaint=0,undoStack=[],waterPoints=[];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),idx=(x,z)=>z*N+x;
 function smooth(a,b,x){let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
 function heightAt(x,z){
@@ -49,7 +49,7 @@ function makeTerrain(){
  terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));terrainMesh=new THREE.Mesh(terrainGeo,terrainMat);terrainMesh.receiveShadow=true;terrainMesh.name='16K editable terrain';groupSurface.add(terrainMesh);
 }
 function sampleHeight(x,z){const gx=clamp((x+HALF)/STEP,0,N-1.001),gz=clamp((z+HALF)/STEP,0,N-1.001),ix=Math.floor(gx),iz=Math.floor(gz),fx=gx-ix,fz=gz-iz;const a=heights[idx(ix,iz)],b=heights[idx(ix+1,iz)],c=heights[idx(ix,iz+1)],d=heights[idx(ix+1,iz+1)];return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a,b,fx),THREE.MathUtils.lerp(c,d,fx),fz)}
-function updateTerrain(){const p=terrainGeo.attributes.position;for(let z=0;z<N;z++)for(let x=0;x<N;x++)p.setY(idx(x,z),heights[idx(x,z)]);p.needsUpdate=true;terrainGeo.computeVertexNormals()}\nfunction refreshForest(){if(!treeInstances.length||!forestPlacements.length)return;const d=new THREE.Object3D();for(const inst of treeInstances){const sourceMatrix=inst.userData.sourceMatrix;for(let i=0;i<forestPlacements.length;i++){const [x,z,scale,rot]=forestPlacements[i];d.position.set(x,sampleHeight(x,z),z);d.rotation.set(0,rot,0);d.scale.setScalar(scale);d.updateMatrix();inst.setMatrixAt(i,new THREE.Matrix4().multiplyMatrices(d.matrix,sourceMatrix))}inst.instanceMatrix.needsUpdate=true}}
+function updateTerrain(){const p=terrainGeo.attributes.position;for(let z=0;z<N;z++)for(let x=0;x<N;x++)p.setY(idx(x,z),heights[idx(x,z)]);p.needsUpdate=true;terrainGeo.computeVertexNormals()}\nfunction refreshForest(){if(!treeInstances.length||!forestPlacements.length)return;const d=new THREE.Object3D();for(const inst of treeInstances){const sourceMatrix=inst.userData.sourceMatrix;for(let i=0;i<forestPlacements.length;i++){const [x,z,scale,rot]=forestPlacements[i];d.position.set(x,sampleHeight(x,z)-inst.userData.baseOffset*scale,z);d.rotation.set(0,rot,0);d.scale.setScalar(scale);d.updateMatrix();inst.setMatrixAt(i,new THREE.Matrix4().multiplyMatrices(d.matrix,sourceMatrix))}inst.instanceMatrix.needsUpdate=true}}
 function buildWater(){
  // Cyan map markings are waterways: surface rivers follow natural low corridors through forest, central basin and plateau edge.
  const routes=[
@@ -92,12 +92,71 @@ function makeForestPlacements(){
 }
 async function loadTrees(){
  const loader=new GLTFLoader();const gltf=await new Promise((resolve,reject)=>loader.load('assets/glb/tree/tree1.glb',resolve,undefined,reject));treeRoot=gltf.scene;
- const source=[];treeRoot.updateMatrixWorld(true);treeRoot.traverse(o=>{if(o.isMesh){source.push({geometry:o.geometry,material:o.material,matrix:o.matrixWorld.clone()})}});
+ treeRoot.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(treeRoot);const baseOffset=bounds.min.y;
+ const source=[];treeRoot.traverse(o=>{if(o.isMesh)source.push({geometry:o.geometry,material:o.material,matrix:o.matrixWorld.clone()})});
  if(!source.length)throw new Error('tree1.glb loaded but contains no meshes');
- const placements=forestPlacements=makeForestPlacements(),dummy=new THREE.Object3D();
- for(const part of source){const inst=new THREE.InstancedMesh(part.geometry,part.material,placements.length);inst.frustumCulled=true;inst.castShadow=false;inst.receiveShadow=true;for(let i=0;i<placements.length;i++){const [x,z,s,rot]=placements[i];dummy.position.set(x,sampleHeight(x,z),z);dummy.rotation.set(0,rot,0);dummy.scale.setScalar(s);dummy.updateMatrix();const m=new THREE.Matrix4().multiplyMatrices(dummy.matrix,part.matrix);inst.setMatrixAt(i,m)}inst.instanceMatrix.needsUpdate=true;groupSurface.add(inst);inst.userData.sourceMatrix=part.matrix;treeInstances.push(inst)}
+ const placements=forestPlacements=makeForestPlacements(),dummy=new THREE.Object3D();treeClearings=placements.map(([x,z,scale])=>({x,z,r:Math.max(5,Math.max(bounds.max.x-bounds.min.x,bounds.max.z-bounds.min.z)*.34*scale+2)}));
+ for(const part of source){const inst=new THREE.InstancedMesh(part.geometry,part.material,placements.length);inst.frustumCulled=true;inst.castShadow=false;inst.receiveShadow=true;for(let i=0;i<placements.length;i++){const [x,z,scale,rot]=placements[i];dummy.position.set(x,sampleHeight(x,z)-baseOffset*scale,z);dummy.rotation.set(0,rot,0);dummy.scale.setScalar(scale);dummy.updateMatrix();inst.setMatrixAt(i,new THREE.Matrix4().multiplyMatrices(dummy.matrix,part.matrix))}inst.instanceMatrix.needsUpdate=true;groupSurface.add(inst);inst.userData.sourceMatrix=part.matrix;inst.userData.baseOffset=baseOffset;treeInstances.push(inst)}
  return placements.length;
 }
+
+function inForest(x,z){
+ if(x < -2200 && z > -1700)return true;
+ if(z > 2600 && x < 1800)return true;
+ if(x > 2300 && x < 6500 && z > -5000 && z < 6500)return true;
+ return false;
+}
+function clearOfTree(x,z){
+ for(const t of treeClearings){const dx=x-t.x,dz=z-t.z;if(dx*dx+dz*dz<t.r*t.r)return false}
+ return true;
+}
+function removeGrassChunks(){for(const m of grassChunks.values()){groupSurface.remove(m);m.geometry.dispose();if(m.material!==grassMaterial)m.material.dispose()}grassChunks.clear()}
+function buildGrassChunk(cx,cz,spacing){
+ if(!grassReady)return;
+ const size=1000,minX=-HALF+cx*size,minZ=-HALF+cz*size;
+ const cols=Math.ceil(size/spacing),max=cols*cols*3;
+ const mesh=new THREE.InstancedMesh(grassGeometry,grassMaterial,max);
+ mesh.frustumCulled=true;mesh.castShadow=false;mesh.receiveShadow=false;mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+ const dummy=new THREE.Object3D(),rng=(()=>{let seed=((cx+1)*73856093^(cz+1)*19349663)>>>0;return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}})();
+ let count=0;
+ for(let z=0;z<cols;z++)for(let x=0;x<cols;x++){
+  const wx=minX+(x+.5)*size/cols+(rng()-.5)*spacing*.7,wz=minZ+(z+.5)*size/cols+(rng()-.5)*spacing*.7;
+  if(wx < -HALF||wx>HALF||wz < -HALF||wz>HALF||!inForest(wx,wz)||!clearOfTree(wx,wz))continue;
+  // Preserve river corridors, clearings, and steep bare rock.
+  if(Math.abs(wz-(.62*wx-700))<150||Math.abs(wx-(-.32*wz-1500))<130)continue;
+  if(sampleHeight(wx,wz)>1050||rng()<.055)continue;
+  const y=sampleHeight(wx,wz),scale=.85+rng()*.75,baseYaw=rng()*Math.PI*2;
+  for(let k=0;k<3;k++){
+   const a=baseYaw+k*2.094+rng()*.24,off=.34*scale;
+   dummy.position.set(wx+Math.cos(a)*off,y,wz+Math.sin(a)*off);
+   dummy.rotation.set(0,a,0);dummy.scale.setScalar(scale);dummy.updateMatrix();mesh.setMatrixAt(count++,dummy.matrix);
+  }
+ }
+ mesh.count=count;mesh.instanceMatrix.needsUpdate=true;mesh.userData.grassChunk=true;mesh.userData.spacing=spacing;groupSurface.add(mesh);grassChunks.set(cx+','+cz,mesh);
+}
+function updateGrassChunks(force=false){
+ if(!grassReady)return;
+ const size=1000,cx=Math.floor((camera.position.x+HALF)/size),cz=Math.floor((camera.position.z+HALF)/size),wanted=new Map();
+ for(let z=-2;z<=2;z++)for(let x=-2;x<=2;x++){
+  const gx=cx+x,gz=cz+z;if(gx<0||gz<0||gx>=16||gz>=16)continue;
+  const mx=-HALF+(gx+.5)*size,mz=-HALF+(gz+.5)*size,dist=Math.hypot(camera.position.x-mx,camera.position.z-mz);
+  if(dist<1850){const spacing=dist<700?19:38;wanted.set(gx+','+gz,spacing)}
+ }
+ for(const [key,m] of grassChunks){const spacing=wanted.get(key);if(spacing===m.userData.spacing&&!force)wanted.delete(key);else{groupSurface.remove(m);grassChunks.delete(key)}}
+ for(const [key,spacing] of wanted){const [gx,gz]=key.split(',').map(Number);buildGrassChunk(gx,gz,spacing)}
+ let total=0;for(const m of grassChunks.values())total+=m.count;
+ $('status').textContent='16K world · '+(treeInstances[0]?.count||0)+' trees · '+total.toLocaleString()+' grass blades nearby';
+}
+async function loadGrass(){
+ const loader=new GLTFLoader();const gltf=await new Promise((resolve,reject)=>loader.load('assets/glb/tree/blade.glb',resolve,undefined,reject));
+ gltf.scene.updateMatrixWorld(true);let source=null,material=null;
+ gltf.scene.traverse(o=>{if(!source&&o.isMesh){source=o.geometry.clone();source.applyMatrix4(o.matrixWorld);material=Array.isArray(o.material)?o.material[0]:o.material}});
+ if(!source)throw new Error('blade.glb loaded but contains no mesh');
+ source.computeBoundingBox();source.translate(0,-source.boundingBox.min.y,0);source.computeBoundingSphere();
+ grassGeometry=source;grassMaterial=material?material.clone():new THREE.MeshStandardMaterial({color:0x6d9b3d});
+ grassMaterial.side=THREE.DoubleSide;grassMaterial.roughness=1;grassReady=true;updateGrassChunks(true);
+}
+
 function pickGround(e){const r=renderer.domElement.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(v,camera);const hit=ray.intersectObject(terrainMesh,false)[0];return hit?hit.point:null}
 function snapshot(){undoStack.push(heights.slice());if(undoStack.length>8)undoStack.shift()}
 function sculpt(point){const gx=clamp(Math.round((point.x+HALF)/STEP),0,N-1),gz=clamp(Math.round((point.z+HALF)/STEP),0,N-1),r=radius/STEP,center=heights[idx(gx,gz)];if(tool==='flatten'&&!painting)window.flattenTarget=center;
@@ -106,16 +165,16 @@ function sculpt(point){const gx=clamp(Math.round((point.x+HALF)/STEP),0,N-1),gz=
 }
 renderer.domElement.addEventListener('pointerdown',e=>{if(!edit||e.button!==0)return;const p=pickGround(e);if(!p)return;painting=true;snapshot();if(tool==='water'){waterPoints.push([p.x,p.z]);const dot=new THREE.Mesh(new THREE.SphereGeometry(40,8,6),new THREE.MeshBasicMaterial({color:0x29d0df}));dot.position.set(p.x,sampleHeight(p.x,p.z)+12,p.z);groupWater.add(dot)}else sculpt(p)});
 renderer.domElement.addEventListener('pointermove',e=>{if(!painting)return;const now=performance.now();if(now-lastPaint<65)return;lastPaint=now;const p=pickGround(e);if(p&&tool!=='water')sculpt(p)});
-addEventListener('pointerup',()=>{if(painting){painting=false;if(edit&&tool!=='water')refreshForest()}});
+addEventListener('pointerup',()=>{if(painting){painting=false;if(edit&&tool!=='water'){refreshForest();removeGrassChunks();updateGrassChunks(true)}}});
 $('radius').oninput=e=>{radius=+e.target.value;$('radv').textContent=radius};$('strength').oninput=e=>{strength=+e.target.value;$('strv').textContent=strength};
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b))});
 $('toggleEdit').onclick=()=>{edit=!edit;$('toggleEdit').classList.toggle('active',edit);$('status').textContent=edit?'Terrain editing enabled':'Terrain editing disabled'};
 $('viewSurface').onclick=()=>{groupSurface.visible=true;groupWater.visible=true;groupCaves.visible=false;$('viewSurface').classList.add('active');$('viewCaves').classList.remove('active');orbit.target.set(0,0,0)};
 $('viewCaves').onclick=()=>{groupSurface.visible=false;groupWater.visible=false;groupCaves.visible=true;$('viewCaves').classList.add('active');$('viewSurface').classList.remove('active');orbit.target.set(0,250,0);camera.position.set(900,4200,700)};
-$('undo').onclick=()=>{const a=undoStack.pop();if(a){heights.set(a);updateTerrain();refreshForest();$('status').textContent='Terrain edit undone'}};
-$('reset').onclick=()=>{snapshot();heights.set(baseHeights);updateTerrain();refreshForest();$('status').textContent='Terrain reset'};
-$('export').onclick=()=>{const data={format:'pvp-world',version:3,worldSize:16000,terrain:{resolution:N,heights:Array.from(heights),heightScale:1,origin:[-HALF,0,-HALF]},waterways:waterPoints,caves:{regions:['west-root-caves','south-three-tier-mountain-caverns','east-plateau-tunnels','north-sandstone-chambers']},treeAsset:'assets/glb/tree/tree1.glb',forest:{instances:treeInstances[0]?.count||0},notes:'Cyan map routes are water. Import adapter may be required for editor terrain heightmap.'};const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pvp-16k-cave-world.json';a.click();URL.revokeObjectURL(a.href)};
-async function boot(){try{setProgress(8,'Building 16K terrain…');makeTerrain();setProgress(30,'Carving regional cave networks…');addCaveNetwork();setProgress(42,'Drawing cyan waterways…');buildWater();setProgress(55,'Loading original tree1.glb…');const count=await loadTrees();setProgress(94,'Finishing world…');$('status').textContent='16K world ready · '+count+' original GLB trees';setProgress(100,'Ready');setTimeout(()=>$('loading').classList.add('hide'),350)}catch(err){console.error(err);$('loadmsg').textContent='World load failed: '+err.message+' — check connection and retry';$('status').textContent='Load error: '+err.message;$('progress').style.background='#d88b70';}}
+$('undo').onclick=()=>{const a=undoStack.pop();if(a){heights.set(a);updateTerrain();refreshForest();removeGrassChunks();updateGrassChunks(true);$('status').textContent='Terrain edit undone'}};
+$('reset').onclick=()=>{snapshot();heights.set(baseHeights);updateTerrain();refreshForest();removeGrassChunks();updateGrassChunks(true);$('status').textContent='Terrain reset'};
+$('export').onclick=()=>{const R=121,out=[],colors=[];let lo=Infinity,hi=-Infinity;for(let z=0;z<R;z++)for(let x=0;x<R;x++){const wx=-HALF+x*(W/(R-1)),wz=-HALF+z*(W/(R-1)),h=sampleHeight(wx,wz);lo=Math.min(lo,h);hi=Math.max(hi,h);out.push(h);let c;if(wz<-1800)c=new THREE.Color(0xb89a62);else if(wx>1000)c=new THREE.Color(0x777b5d);else if(wz>1600)c=new THREE.Color(0x656d58);else c=new THREE.Color(0x607b4b);c.lerp(new THREE.Color(0x77766c),smooth(700,1700,h)*.75);colors.push(c.getHex())}const terrain=out.map(h=>-8+(h-lo)/Math.max(1,hi-lo)*26);const data={format:'pvp-world',version:2,objects:[],terrain,terrainColors:colors,sourceWorld:{size:16000,sourceResolution:N,heightRange:[lo,hi],editorFootprint:120},notes:'Terrain heightmap resampled from the complete 16 km cave world for the PvP World Editor 120 x 120 terrain.'};const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pvp-cave-world-editor.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);$('status').textContent='Exported editor-compatible 121 × 121 terrain · import this JSON in PvP World Editor'};
+async function boot(){try{setProgress(8,'Building 16K terrain…');makeTerrain();setProgress(30,'Carving regional cave networks…');addCaveNetwork();setProgress(42,'Drawing cyan waterways…');buildWater();setProgress(52,'Loading original tree1.glb…');const count=await loadTrees();setProgress(72,'Loading original blade.glb grass…');await loadGrass();setProgress(94,'Finishing world…');$('status').textContent='16K world ready · '+count+' original GLB trees · blade grass';setProgress(100,'Ready');setTimeout(()=>$('loading').classList.add('hide'),350)}catch(err){console.error(err);$('loadmsg').textContent='World load failed: '+err.message+' — check connection and retry';$('status').textContent='Load error: '+err.message;$('progress').style.background='#d88b70';}}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-function animate(){requestAnimationFrame(animate);orbit.update();renderer.render(scene,camera)}animate();boot();
+let lastGrassCamera=0;function animate(){requestAnimationFrame(animate);orbit.update();const now=performance.now();if(now-lastGrassCamera>500){lastGrassCamera=now;updateGrassChunks()}renderer.render(scene,camera)}animate();boot();
 </script></body></html>
