@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#18231a"><title>PvP 16K Cave World</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111a14;color:#e8eee3;font:13px system-ui}canvas{display:block}button,input,select{font:inherit}button{background:#202d23;color:#e9f0e4;border:1px solid #71836b;border-radius:8px;padding:8px 10px;font-weight:700}button.active{background:#b9d39b;color:#142014}#hud{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;z-index:5;align-items:center;pointer-events:none}#hud>*{pointer-events:auto}#title{background:#0b130eea;padding:9px;border-radius:8px;font-weight:900;letter-spacing:.12em;margin-right:auto}#panel{position:fixed;right:8px;top:62px;width:min(260px,45vw);max-height:calc(100% - 75px);overflow:auto;background:#0b150feF;border:1px solid #82947866;border-radius:12px;padding:11px;z-index:4}#panel h3{font-size:11px;letter-spacing:.13em;margin:3px 0 10px}#panel label{display:block;color:#afbea7;font-size:11px;margin:10px 0 4px}#panel input[type=range]{width:100%;accent-color:#b9d39b}#panel .row{display:flex;gap:5px;flex-wrap:wrap}#panel .row button{flex:1}#status{position:fixed;left:9px;bottom:9px;z-index:4;background:#09110ddd;border-radius:8px;padding:8px 10px;color:#c2d0b8;max-width:55vw;font-size:11px}#loading{position:fixed;inset:0;z-index:20;background:#111a14;display:grid;place-items:center;text-align:center;padding:25px}#loading.hide{display:none}#loadbox{max-width:360px}#bar{height:5px;background:#314333;border-radius:8px;overflow:hidden;margin-top:14px}#bar>i{display:block;width:0;height:100%;background:#b9d39b;transition:width .2s}#tools{display:flex;gap:5px;flex-wrap:wrap}#panel small{color:#8fa18b;line-height:1.4;display:block;margin-top:8px}@media(max-width:650px){#panel{left:8px;right:8px;top:auto;bottom:54px;width:auto;max-height:34vh;display:grid;grid-template-columns:1fr 1fr;gap:0 12px}#panel h3,#tools,#panel small{grid-column:1/-1}#hud{gap:4px}button{font-size:10px;padding:7px 8px}#status{bottom:8px;max-width:46vw}}
+</style></head><body>
+<div id="loading"><div id="loadbox"><b>PVP / 16K CAVE WORLD</b><p id="loadmsg">Preparing terrain…</p><div id="bar"><i id="progress"></i></div></div></div>
+<div id="hud"><div id="title">PVP / CAVE WORLD · 16,000 × 16,000 M</div><button id="viewSurface" class="active">SURFACE</button><button id="viewCaves">CAVES</button><button id="toggleEdit">EDIT TERRAIN</button><button id="export">EXPORT WORLD JSON</button></div>
+<div id="panel"><h3>WORLD / TERRAIN TOOLS</h3><div id="tools"><button data-tool="raise" class="active">RAISE</button><button data-tool="lower">LOWER</button><button data-tool="flatten">FLATTEN</button><button data-tool="smooth">SMOOTH</button><button data-tool="water">WATER</button></div><label>Brush radius: <span id="radv">260</span> m</label><input id="radius" type="range" min="60" max="900" step="20" value="260"><label>Brush strength: <span id="strv">0.6</span></label><input id="strength" type="range" min=".1" max="3" step=".1" value=".6"><div class="row"><button id="undo">UNDO</button><button id="reset">RESET TERRAIN</button></div><small>Drag on terrain to sculpt. Water tool paints a visible water channel. Use Surface/Caves to inspect the connected cave regions. Export creates the editable terrain heightmap and cave/world metadata for the PvP editor pipeline.</small></div>
+<div id="status">Loading terrain…</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const $=id=>document.getElementById(id),W=16000,HALF=8000,N=257,STEP=W/(N-1);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xa8b7b5);scene.fog=new THREE.Fog(0xa8b7b5,12500,25000);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,1,50000);camera.position.set(10500,9000,11500);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdce9e8,0x4b4936,1.5));const sun=new THREE.DirectionalLight(0xffe6c4,2.1);sun.position.set(-6000,11000,5000);scene.add(sun);
+const orbit=new OrbitControls(camera,renderer.domElement);orbit.target.set(0,0,0);orbit.enableDamping=true;orbit.dampingFactor=.06;orbit.maxDistance=24000;orbit.minDistance=250;
+const groupSurface=new THREE.Group(),groupCaves=new THREE.Group(),groupWater=new THREE.Group();scene.add(groupSurface,groupCaves,groupWater);
+const heights=new Float32Array(N*N),baseHeights=new Float32Array(N*N);let terrainMesh,terrainGeo,terrainMat,treeRoot=null,treeInstances=[],edit=false,tool='raise',radius=260,strength=.6,painting=false,lastPaint=0,undoStack=[],waterPoints=[];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),idx=(x,z)=>z*N+x;
+function smooth(a,b,x){let t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
+function heightAt(x,z){
+ const nx=x/HALF,nz=z/HALF;let h=0;
+ // North: low, broad sandstone desert with a Doritos-like triangular dune ridge.
+ if(z < -1800){h+=Math.max(0,1-Math.abs(x)/7600)*Math.max(0,1-(z+5000)/7000)*45;const tri=smooth(-7600,-5000,z)*(1-smooth(-1800,0,z));h+=tri*(110+75*Math.sin(x*.00048+z*.00022));}
+ // West forested uplands and rolling clearings.
+ const west=smooth(1000,5700,-x);h+=west*(100+55*Math.sin(z*.0007)*Math.sin(x*.0005)+28*Math.sin((x+z)*.0013));
+ // South cross-shaped high mountain massif, with three broad elevation tiers.
+ const south=smooth(900,3000,z);const cross=Math.max(Math.exp(-Math.pow(x/2100,4)),Math.exp(-Math.pow((x+z*.12)/1600,4))*.72);
+ h+=south*cross*(500+420*smooth(1800,6200,z)+230*smooth(4500,7300,z));
+ // East: three stepped, relatively flat plateau shelves.
+ const east=smooth(800,3300,x);const shelf=Math.floor(clamp((x-900)/2100,0,2));h+=east*(250+shelf*250+24*Math.sin(z*.00065));
+ // Transition noise, restrained to avoid unwalkable spikiness.
+ h+=11*Math.sin(x*.0011)*Math.cos(z*.0013)+6*Math.sin((x-z)*.0021);
+ // Central playable basin.
+ h*=1-.55*Math.exp(-(x*x+z*z)/(2500*2500));
+ return Math.max(8,h);
+}
+function setProgress(p,msg){$('progress').style.width=p+'%';$('loadmsg').textContent=msg}
+function makeTerrain(){
+ terrainGeo=new THREE.PlaneGeometry(W,W,N-1,N-1);terrainGeo.rotateX(-Math.PI/2);const pos=terrainGeo.attributes.position;
+ for(let z=0;z<N;z++)for(let x=0;x<N;x++){const wx=-HALF+x*STEP,wz=-HALF+z*STEP,h=heightAt(wx,wz);heights[idx(x,z)]=baseHeights[idx(x,z)]=h;const vi=z*N+x;pos.setY(vi,h)}
+ terrainGeo.computeVertexNormals();
+ terrainMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,vertexColors:true});
+ const colors=[];for(let z=0;z<N;z++)for(let x=0;x<N;x++){const h=heights[idx(x,z)],wx=-HALF+x*STEP,wz=-HALF+z*STEP;let c;if(wz<-1800)c=new THREE.Color(0xb89a62);else if(wx>1000)c=new THREE.Color(0x777b5d);else if(wz>1600)c=new THREE.Color(0x656d58);else c=new THREE.Color(0x607b4b);const rock=smooth(700,1700,h);c.lerp(new THREE.Color(0x77766c),rock*.75);colors.push(c.r,c.g,c.b)}
+ terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));terrainMesh=new THREE.Mesh(terrainGeo,terrainMat);terrainMesh.receiveShadow=true;terrainMesh.name='16K editable terrain';groupSurface.add(terrainMesh);
+}
+function sampleHeight(x,z){const gx=clamp((x+HALF)/STEP,0,N-1.001),gz=clamp((z+HALF)/STEP,0,N-1.001),ix=Math.floor(gx),iz=Math.floor(gz),fx=gx-ix,fz=gz-iz;const a=heights[idx(ix,iz)],b=heights[idx(ix+1,iz)],c=heights[idx(ix,iz+1)],d=heights[idx(ix+1,iz+1)];return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a,b,fx),THREE.MathUtils.lerp(c,d,fx),fz)}
+function updateTerrain(){const p=terrainGeo.attributes.position;for(let z=0;z<N;z++)for(let x=0;x<N;x++)p.setY(idx(x,z),heights[idx(x,z)]);p.needsUpdate=true;terrainGeo.computeVertexNormals()}
+function buildWater(){
+ // Cyan map markings are waterways: surface rivers follow natural low corridors through forest, central basin and plateau edge.
+ const routes=[
+ [[-7800,3000],[-6200,2100],[-4700,1100],[-3000,400],[-1200,-450],[900,-900],[2600,-1700],[4300,-3000],[6200,-4900],[7600,-6500]],
+ [[-5200,-7600],[-4700,-6100],[-3900,-4700],[-2800,-3300],[-1700,-1800],[-900,0],[-400,2100],[-900,4200],[-1800,6500],[ -2500,7800]],
+ [[2500,-7600],[3100,-5900],[3800,-4200],[4700,-2500],[5400,-500],[5900,1500],[6500,3600],[7200,5900]]
+ ];
+ const mat=new THREE.MeshStandardMaterial({color:0x28c5d5,roughness:.22,metalness:.08,transparent:true,opacity:.88,side:THREE.DoubleSide});
+ for(const route of routes){const pts=route.map(([x,z])=>new THREE.Vector3(x,sampleHeight(x,z)+5,z));const curve=new THREE.CatmullRomCurve3(pts);const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(80,route.length*18),32,8,false),mat);groupWater.add(mesh);const bed=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(80,route.length*18),58,7,false),new THREE.MeshStandardMaterial({color:0x526b54,roughness:1}));bed.position.y=-4;groupWater.add(bed)}
+}
+function addCaveNetwork(){
+ const rock=new THREE.MeshStandardMaterial({color:0x4b4941,roughness:1}),dark=new THREE.MeshStandardMaterial({color:0x111713,roughness:1}),glow=new THREE.MeshStandardMaterial({color:0x37aeb8,emissive:0x125b64,emissiveIntensity:.8,roughness:.3});
+ function chamber(x,z,rx,rz,depth){const y=sampleHeight(x,z)-depth;const dome=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),rock);dome.position.set(x,y,z);dome.scale.set(rx,depth*.8,rz);groupCaves.add(dome);const floor=new THREE.Mesh(new THREE.CircleGeometry(Math.min(rx,rz)*.92,24),new THREE.MeshStandardMaterial({color:0x353b32,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.set(x,y-depth*.35,z);groupCaves.add(floor);const void=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),dark);void.position.set(x,y+depth*.05,z);void.scale.set(rx*.78,depth*.62,rz*.78);groupCaves.add(void);return y}
+ function tunnel(points,r=90){const pts=points.map(([x,z])=>new THREE.Vector3(x,sampleHeight(x,z)-220,z));const curve=new THREE.CatmullRomCurve3(pts);const shell=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(32,pts.length*16),r,10,false),rock);groupCaves.add(shell);const inside=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(32,pts.length*16),r*.76,10,false),dark);groupCaves.add(inside)}
+ // West: root caves under the dense forest belt.
+ chamber(-5900,900,430,320,280);chamber(-4300,1700,350,270,260);tunnel([[-5900,900],[-5300,1200],[-4900,1450],[-4300,1700]],75);tunnel([[-4300,1700],[-3500,1200],[-2800,800]],60);
+ // South: connected cavern tiers within the three-level cross mountain.
+ chamber(-900,4400,650,420,520);chamber(500,5900,520,380,850);chamber(1400,7000,450,350,1200);tunnel([[-900,4400],[-500,5000],[500,5900],[900,6500],[1400,7000]],130);tunnel([[-900,4400],[400,3900],[1500,3600]],85);
+ // East: long horizontal plateau galleries and cliff-side chambers.
+ chamber(4700,500,500,320,430);chamber(6600,1800,420,300,380);tunnel([[3500,-400],[4700,500],[5600,1000],[6600,1800],[7400,2200]],105);
+ // North: sandstone buried chambers beneath dune ridges.
+ chamber(-3300,-4900,470,330,240);chamber(-1000,-6200,390,280,220);tunnel([[-3300,-4900],[-2500,-5400],[-1700,-5900],[-1000,-6200]],80);
+ // Marked cave mouths with dark recessed portals, visible from surface.
+ const mouthSpots=[[-5900,900],[-900,4400],[500,5900],[4700,500],[6600,1800],[-3300,-4900]];
+ for(const [x,z] of mouthSpots){const y=sampleHeight(x,z)+28;const rim=new THREE.Mesh(new THREE.TorusGeometry(115,28,8,24),rock);rim.position.set(x,y,z);rim.rotation.x=Math.PI/2;groupCaves.add(rim);const hole=new THREE.Mesh(new THREE.CircleGeometry(105,24),dark);hole.position.set(x,y+1,z);hole.rotation.x=-Math.PI/2;groupCaves.add(hole)}
+}
+function makeForestPlacements(){
+ const pts=[];let seed=991;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ // Dense forest in western region, south-west mountain slopes, and western side of eastern plateau.
+ for(let i=0;i<1750;i++){const x=-7800+rand()*7600,z=-7400+rand()*14800;let density=0;if(x<-2200&&z>-1700)density=.93;else if(z>2600&&x<1800)density=.88;else if(x>2300&&x<6500&&z>-5000&&z<6500)density=.72;else if(z<-1800)density=.16;else density=.28;
+  const edge=Math.min(1,Math.max(.18,(-x+7800)/16000));if(rand()>density*(.72+.28*edge))continue;
+  // Interior groves tightly packed; outer perimeter remains separated but still reads as forest.
+  const spacing=(x<-3500&&z>0)?90:((z>2800&&x<1500)?115:((x>2500&&x<5000)?145:205));
+  const jitter=(rand()-.5)*spacing;const px=clamp(x+jitter,-7850,7850),pz=clamp(z+(rand()-.5)*spacing,-7850,7850);
+  // Keep waterbanks open and preserve some meadow clearings.
+  if(Math.abs(pz-(.62*px-700))<170||Math.abs(px-(-.32*pz-1500))<145)continue;
+  if(rand()<.09)continue;pts.push([px,pz,.78+rand()*.6,rand()*Math.PI*2]);
+ }
+ return pts;
+}
+async function loadTrees(){
+ const loader=new GLTFLoader();const gltf=await new Promise((resolve,reject)=>loader.load('assets/glb/tree/tree1.glb',resolve,undefined,reject));treeRoot=gltf.scene;
+ const source=[];treeRoot.updateMatrixWorld(true);treeRoot.traverse(o=>{if(o.isMesh){source.push({geometry:o.geometry,material:o.material,matrix:o.matrixWorld.clone()})}});
+ if(!source.length)throw new Error('tree1.glb loaded but contains no meshes');
+ const placements=makeForestPlacements(),dummy=new THREE.Object3D();
+ for(const part of source){const inst=new THREE.InstancedMesh(part.geometry,part.material,placements.length);inst.frustumCulled=true;inst.castShadow=false;inst.receiveShadow=true;for(let i=0;i<placements.length;i++){const [x,z,s,rot]=placements[i];dummy.position.set(x,sampleHeight(x,z),z);dummy.rotation.set(0,rot,0);dummy.scale.setScalar(s);dummy.updateMatrix();const m=new THREE.Matrix4().multiplyMatrices(dummy.matrix,part.matrix);inst.setMatrixAt(i,m)}inst.instanceMatrix.needsUpdate=true;groupSurface.add(inst);treeInstances.push(inst)}
+ return placements.length;
+}
+function pickGround(e){const r=renderer.domElement.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(v,camera);const hit=ray.intersectObject(terrainMesh,false)[0];return hit?hit.point:null}
+function snapshot(){undoStack.push(heights.slice());if(undoStack.length>8)undoStack.shift()}
+function sculpt(point){const gx=clamp(Math.round((point.x+HALF)/STEP),0,N-1),gz=clamp(Math.round((point.z+HALF)/STEP),0,N-1),r=radius/STEP,center=heights[idx(gx,gz)];if(tool==='flatten'&&!painting)window.flattenTarget=center;
+ for(let z=Math.max(0,Math.floor(gz-r));z<=Math.min(N-1,Math.ceil(gz+r));z++)for(let x=Math.max(0,Math.floor(gx-r));x<=Math.min(N-1,Math.ceil(gx+r));x++){const d=Math.hypot(x-gx,z-gz);if(d>r)continue;const fall=1-smooth(.45,1,d/r),k=idx(x,z);if(tool==='raise')heights[k]+=strength*fall*5;else if(tool==='lower')heights[k]-=strength*fall*5;else if(tool==='flatten')heights[k]=THREE.MathUtils.lerp(heights[k],window.flattenTarget,strength*.12*fall);else if(tool==='smooth'){let sum=0,n=0;for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,zz=z+dz;if(xx>=0&&xx<N&&zz>=0&&zz<N){sum+=heights[idx(xx,zz)];n++}}heights[k]=THREE.MathUtils.lerp(heights[k],sum/n,strength*.08*fall)}}
+ updateTerrain();
+}
+renderer.domElement.addEventListener('pointerdown',e=>{if(!edit||e.button!==0)return;const p=pickGround(e);if(!p)return;painting=true;snapshot();if(tool==='water'){waterPoints.push([p.x,p.z]);const dot=new THREE.Mesh(new THREE.SphereGeometry(40,8,6),new THREE.MeshBasicMaterial({color:0x29d0df}));dot.position.set(p.x,sampleHeight(p.x,p.z)+12,p.z);groupWater.add(dot)}else sculpt(p)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!painting)return;const now=performance.now();if(now-lastPaint<65)return;lastPaint=now;const p=pickGround(e);if(p&&tool!=='water')sculpt(p)});
+addEventListener('pointerup',()=>painting=false);
+$('radius').oninput=e=>{radius=+e.target.value;$('radv').textContent=radius};$('strength').oninput=e=>{strength=+e.target.value;$('strv').textContent=strength};
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b))});
+$('toggleEdit').onclick=()=>{edit=!edit;$('toggleEdit').classList.toggle('active',edit);$('status').textContent=edit?'Terrain editing enabled':'Terrain editing disabled'};
+$('viewSurface').onclick=()=>{groupSurface.visible=true;groupWater.visible=true;groupCaves.visible=false;$('viewSurface').classList.add('active');$('viewCaves').classList.remove('active');orbit.target.set(0,0,0)};
+$('viewCaves').onclick=()=>{groupSurface.visible=false;groupWater.visible=false;groupCaves.visible=true;$('viewCaves').classList.add('active');$('viewSurface').classList.remove('active');orbit.target.set(0,250,0);camera.position.set(900,4200,700)};
+$('undo').onclick=()=>{const a=undoStack.pop();if(a){heights.set(a);updateTerrain();$('status').textContent='Terrain edit undone'}};
+$('reset').onclick=()=>{snapshot();heights.set(baseHeights);updateTerrain();$('status').textContent='Terrain reset'};
+$('export').onclick=()=>{const data={format:'pvp-world',version:3,worldSize:16000,terrain:{resolution:N,heights:Array.from(heights),heightScale:1,origin:[-HALF,0,-HALF]},waterways:waterPoints,caves:{regions:['west-root-caves','south-three-tier-mountain-caverns','east-plateau-tunnels','north-sandstone-chambers']},treeAsset:'assets/glb/tree/tree1.glb',forest:{instances:treeInstances[0]?.count||0},notes:'Cyan map routes are water. Import adapter may be required for editor terrain heightmap.'};const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pvp-16k-cave-world.json';a.click();URL.revokeObjectURL(a.href)};
+async function boot(){try{setProgress(8,'Building 16K terrain…');makeTerrain();setProgress(30,'Carving regional cave networks…');addCaveNetwork();setProgress(42,'Drawing cyan waterways…');buildWater();setProgress(55,'Loading original tree1.glb…');const count=await loadTrees();setProgress(94,'Finishing world…');$('status').textContent='16K world ready · '+count+' original GLB trees';setProgress(100,'Ready');setTimeout(()=>$('loading').classList.add('hide'),350)}catch(err){console.error(err);$('loadmsg').textContent='World load failed: '+err.message+' — check connection and retry';$('status').textContent='Load error: '+err.message;$('progress').style.background='#d88b70';}}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+function animate(){requestAnimationFrame(animate);orbit.update();renderer.render(scene,camera)}animate();boot();
+</script></body></html>
