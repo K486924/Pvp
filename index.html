@@ -74,7 +74,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #horse-dismount{left:22px;bottom:calc(158px + env(safe-area-inset-bottom,0px))}
 #horse-jump{right:16px;bottom:calc(22px + env(safe-area-inset-bottom,0px));min-width:84px;height:66px;border-color:#d7e8b8;background:linear-gradient(145deg,#d5e6a8,#718d52)}
 #horse-dismount:active,#horse-jump:active{transform:scale(.95);filter:brightness(1.12)}
-#horse-jump:disabled{opacity:.55}
+ #horse-jump:disabled{opacity:.55}
+#door-interact{display:none;position:fixed;left:50%;bottom:calc(160px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:18;min-width:112px;height:46px;border:1px solid #d8c18a;border-radius:11px;background:#17231ddd;color:#f2e8ce;font-weight:900;letter-spacing:.12em;touch-action:manipulation}
 </style><style>#workshop-modal{display:none;position:fixed;inset:0;z-index:60;background:#070c0bea;padding:12px}#workshop-modal.open{display:block}#workshop-frame{width:100%;height:100%;border:1px solid #9caf8a66;border-radius:14px;background:#171c25}#workshop-close{position:absolute;right:22px;top:22px;z-index:2;border:1px solid #a8bc9b;border-radius:9px;background:#18251d;color:#e8eadf;padding:10px 14px;font-weight:800}
 #build-toggle{position:fixed;right:12px;top:calc(54px + env(safe-area-inset-top,0px));z-index:22;padding:10px 13px;border:1px solid #c5d5b5aa;border-radius:10px;background:#18251deF;color:#e7efdF;font-weight:900;font-size:11px;letter-spacing:.12em;display:none;touch-action:manipulation}
 #build-panel{display:none;position:fixed;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:23;padding:10px;border:1px solid #b7c99b77;border-radius:14px;background:#101810ed;color:#edf3e8;backdrop-filter:blur(10px);max-height:42vh;overflow:auto}
@@ -130,6 +131,7 @@ close.addEventListener('click',()=>location.reload());
 <div id="horse-action-wrap"><button id="horse-action" type="button">SADDLE</button></div>
 <button id="horse-dismount" type="button">DISMOUNT</button>
 <button id="horse-jump" type="button">JUMP</button>
+<button id="door-interact" type="button">OPEN DOOR</button>
 <div id="attack-controls" aria-label="Sword attacks">
   <button class="attack-btn" id="attack-thrust" data-attack="thrust" type="button">THRUST<small>3 · PIERCE</small></button>
   <button class="attack-btn" id="attack-heavy" data-attack="heavy" type="button">HEAVY<small>2 · POWER</small></button>
@@ -1117,7 +1119,13 @@ function createKnight(opt){
         if(run)Object.assign(T,{shR:[s*.8,0,-.25],elR:[-1.2,0,0],wr:[.5,0,0],shL:[-s*.6,0,.25],elL:[-1.1,0,0],sd:[1,1.2,0],cape:[1.1+s*.1,0,0]});
         else Object.assign(T,{shL:[-.6,-.3,0],elL:[-.8,0,0],sd:[1.3,.2,0]});
         rate=20;
-      }else{T.y=[Math.sin(clock*2)*.012,0,0];T.torso=[Math.sin(clock*2)*.02,0,0]}
+      }else{
+        const breath=Math.sin(clock*1.7),settle=Math.sin(clock*.83+.7);
+        T.y=[Math.sin(clock*2)*.012,0,0];
+        T.torso=[breath*.018,0,0];T.head=[settle*.018,Math.sin(clock*.55)*.025,0];
+        T.shR=[-.035+breath*.018,0,-.025];T.shL=[-.035-breath*.018,0,.025];
+        T.elR=[-.12,0,0];T.elL=[-.12,0,0];T.cape=[.16+Math.sin(clock*1.2)*.018,0,0];
+      }
       const k=1-Math.exp(-rate*dt);
       for(const n in base){for(let a=0;a<3;a++)P[n][a]+=(T[n][a]-P[n][a])*k;
         if(J[n])J[n].rotation.set(...P[n])}
@@ -1275,13 +1283,34 @@ function toggleNearbyDoor(){
   best.userData.doorTarget=best.userData.doorOpen?Math.PI/2:0;
   setBuildNote(best.userData.doorOpen?'Door opened.':'Door closed.');return true;
 }
+const doorInteractButton=document.getElementById('door-interact');
+doorInteractButton.addEventListener('click',toggleNearbyDoor);
+function updateDoorInteract(){
+  let nearest=null,distance=3.4;
+  for(const door of nearbyDoors){const d=Math.hypot(door.position.x-playerPosition.x,door.position.z-playerPosition.z);if(d<distance){nearest=door;distance=d;}}
+  doorInteractButton.style.display=nearest&&!buildMode&&!mountedHorse?'block':'none';
+  if(nearest)doorInteractButton.textContent=nearest.userData.doorOpen?'CLOSE DOOR':'OPEN DOOR';
+}
 function updateBuildDoors(dt){
   for(const door of nearbyDoors){const hinge=door.userData.doorHinge;if(!hinge)continue;const target=door.userData.doorTarget||0;hinge.rotation.y+=(target-hinge.rotation.y)*Math.min(1,dt*8);}
+}
+function updateBuildElevation(){
+  let surface=0;
+  for(const obj of placedBuildPieces){
+    if(obj.userData.pieceType!=='stairs')continue;
+    const local=obj.worldToLocal(new THREE.Vector3(playerPosition.x,0,playerPosition.z));
+    if(Math.abs(local.x)<=.82&&local.z>=-1.5&&local.z<=1.5){
+      const rise=THREE.MathUtils.clamp(.31+(1.25-local.z)/.39*.31,.31,2.17);
+      surface=Math.max(surface,obj.position.y+rise);
+    }
+  }
+  playerPosition.y=surface;
 }
 function resolveBuildCollision(oldX,oldZ){
   const radius=.34;
   for(const obj of placedBuildPieces){
     if(!buildSpecs[obj.userData.pieceType]?.solid)continue;
+    if(obj.userData.pieceType==='door'&&obj.userData.doorOpen)continue;
     const box3=new THREE.Box3().setFromObject(obj);box3.expandByScalar(-.04);
     const x=THREE.MathUtils.clamp(playerPosition.x,box3.min.x,box3.max.x),z=THREE.MathUtils.clamp(playerPosition.z,box3.min.z,box3.max.z);
     if((playerPosition.x-x)**2+(playerPosition.z-z)**2<radius*radius){
@@ -2199,6 +2228,7 @@ function animate(now) {
     if(blockedBySpawnHouse(playerPosition.x,oldPlayerZ))playerPosition.x=oldPlayerX;
     if(blockedBySpawnHouse(playerPosition.x,playerPosition.z))playerPosition.z=oldPlayerZ;
     resolveBuildCollision(oldPlayerX,oldPlayerZ);
+    updateBuildElevation();
     playerOperator.root.position.copy(playerPosition);
   }
   const velocityX=(playerPosition.x-oldPlayerX)/Math.max(dt,.0001);
@@ -2208,6 +2238,7 @@ function animate(now) {
   if(!mountedHorse)animateStarterOperator(playerOperator,dt,velocityX,velocityZ,moving,sprinting);
   updateWildHorses(dt,now*.001);
   updateHorseInteraction();
+  updateDoorInteract();
   spiderEnemy.update(dt);
   if(playerOperator.attack){
     const attack=playerOperator.attack,progress=attack.elapsed/attack.duration;
