@@ -921,199 +921,193 @@ addEventListener('resize',()=>{if(poolRefraction)applyPoolQuality();});
 
 
 /* Tactical Ops-inspired procedural starter operator: no external model required. */
-function makeOperatorMaterial(color) {
-  return new THREE.MeshStandardMaterial({color,roughness:0.88,metalness:0.02});
-}
-function makeOperatorLimb(length,top,bottom,material) {
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(top,bottom,length,8),material);
-  mesh.position.y = -length*0.5;
-  return mesh;
-}
-function createStarterOperator() {
-  const root = new THREE.Group();
-  root.name = 'Starter Tactical Operator';
-  let savedLook={};try{const raw=JSON.parse(localStorage.getItem('pvp-character')||'{}');savedLook=raw.character||raw||{};}catch(e){}
-  const hex=(value,fallback)=>/^#[0-9a-f]{6}$/i.test(value||'')?Number.parseInt(value.slice(1),16):fallback;
-  const suit=makeOperatorMaterial(hex(savedLook.topColor,0x344454)), vest=makeOperatorMaterial(hex(savedLook.metal,0x596b55));
-  const dark=makeOperatorMaterial(hex(savedLook.bottomColor,0x17212a)), skin=makeOperatorMaterial(hex(savedLook.skin,0xb98d70));
-  const helmet=makeOperatorMaterial(hex(savedLook.hairColor,0x263746));
-  const visor=new THREE.MeshStandardMaterial({color:0x70b9c7,roughness:0.35,metalness:0.25});
-  const pelvis=new THREE.Group(); pelvis.position.y=0.91; root.add(pelvis);
-  pelvis.add(new THREE.Mesh(new THREE.BoxGeometry(0.38,0.18,0.25),dark));
-  const torso=new THREE.Group(); torso.position.y=0.08; pelvis.add(torso);
-  const chest=new THREE.Mesh(new THREE.BoxGeometry(0.43,0.52,0.25),suit);
-  chest.position.y=0.25; torso.add(chest);
-  const armor=new THREE.Mesh(new THREE.BoxGeometry(0.47,0.41,0.29),vest);
-  armor.position.set(0,0.27,-0.015); torso.add(armor);
-  armor.visible=savedLook.top===1||savedLook.top===2;
-  if(savedLook.body===0){chest.scale.set(.88,1,1);armor.scale.set(.88,1,1);}
-  if(savedLook.body===2){chest.scale.set(1.16,1,1);armor.scale.set(1.16,1,1);}
-  const pack=new THREE.Mesh(new THREE.BoxGeometry(0.31,0.38,0.15),dark);
-  pack.position.set(0,0.27,0.19); torso.add(pack);
-  const headPivot=new THREE.Group(); headPivot.position.y=0.53; torso.add(headPivot);
-  const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.085,0.12,8),skin);
-  neck.position.y=0.045; headPivot.add(neck);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(0.16,12,10),skin);
-  head.position.y=0.19; headPivot.add(head);
-  const helmetShell=new THREE.Mesh(new THREE.SphereGeometry(0.18,12,9,0,Math.PI*2,0,Math.PI*0.62),helmet);
-  helmetShell.position.y=0.025; head.add(helmetShell);
-  const faceShield=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.065,0.055),visor);
-  faceShield.position.set(0,0.015,-0.15); head.add(faceShield);
-  const helmetMode=Number.isFinite(savedLook.helmet)?savedLook.helmet:1;
-  helmetShell.visible=helmetMode!==0;
-  faceShield.visible=helmetMode!==0;
-  if(helmetMode===0&&Number(savedLook.hair)>0){
-    const hairMat=makeOperatorMaterial(hex(savedLook.hairColor,0x30231b));
-    const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.17,9,7,0,Math.PI*2,0,Math.PI*.58),hairMat);
-    hairCap.position.set(0,.075,0);head.add(hairCap);
-    if(savedLook.hair===2||savedLook.hair===3){
-      for(let i=-2;i<=2;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.045,.12,5),hairMat);spike.position.set(i*.052,.19,.015);spike.rotation.z=i*.13;head.add(spike);}
+function createKnight(opt){
+  const F=!!opt.female, J={}, root=new THREE.Group();
+  const mat=c=>new THREE.MeshStandardMaterial({color:c,flatShading:true,metalness:.25,roughness:.55});
+  const steel=mat(0xc9ced6),dark=mat(0x444956),cloth=mat(F?0x7a2848:0x24305a),gold=mat(0xd4a83a),skin=mat(0xe8b896),hair=mat(F?0x8a4424:0xdcb65c);
+  function mesh(p,geo,m,x,y,z){const o=new THREE.Mesh(geo,m);o.position.set(x||0,y||0,z||0);o.castShadow=true;p.add(o);return o}
+  const box=(p,w,h,d,m,x,y,z)=>mesh(p,new THREE.BoxGeometry(w,h,d),m,x,y,z);
+  const cyl=(p,a,b,h,m,x,y,z,n)=>mesh(p,new THREE.CylinderGeometry(a,b,h,n||6),m,x,y,z);
+  const ball=(p,r,m,x,y,z)=>mesh(p,new THREE.IcosahedronGeometry(r,0),m,x,y,z);
+  function joint(n,p,x,y,z){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.order='YXZ';p.add(g);return J[n]=g}
+
+  const hips=joint('hips',root,0,1.05,0);
+  cyl(hips,F?.19:.22,F?.34:.28,F?.36:.3,cloth,0,-.1,0,8);
+  cyl(hips,F?.2:.24,F?.21:.24,.09,gold,0,.07,0,8);
+  const torso=joint('torso',hips,0,.08,0);
+  cyl(torso,F?.2:.24,F?.15:.21,.24,dark,0,.14,0);
+  cyl(torso,F?.26:.35,F?.18:.23,.36,steel,0,.4,0).scale.z=.7;
+  if(F)[-.09,.09].forEach(x=>ball(torso,.095,steel,x,.43,.11).scale.set(1,.85,.7));
+  box(torso,.07,.2,.03,gold,0,.42,F?.19:.22);
+  const head=joint('head',torso,0,.66,0);
+  cyl(head,.07,.08,.12,skin,0,0,0);
+  // planar head: rings of [y, front z, cheek x, cheek z, side x, side z, rear x, rear z, back z]
+  const rings=[[.03,.135,.045,.125,.065,.07,.05,-.01,-.03],[.08,.148,.065,.132,.11,.05,.08,-.06,-.08],[.16,.143,.085,.14,.14,.05,.12,-.1,-.13],[.22,.132,.09,.128,.138,.04,.13,-.11,-.16],[.27,.165,.1,.148,.145,.04,.14,-.11,-.17],[.34,.13,.08,.11,.12,.02,.11,-.1,-.14],[.38,.05,.04,.04,.06,0,.05,-.06,-.08]]
+    .map(([y,f,a,b,c,d,e,g,h])=>[[0,y,f],[a,y,b],[c,y,d],[e,y,g],[0,y,h],[-e,y,g],[-c,y,d],[-a,y,b]]);
+  const poly=(tris,m)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(tris.flat(2),3));g.computeVertexNormals();return mesh(head,g,m)};
+  const tris=[];
+  for(let r=0;r<6;r++)for(let i=0;i<8;i++){const j=(i+1)%8,l=rings[r],u=rings[r+1];tris.push([l[i],l[j],u[i]],[l[j],u[j],u[i]])}
+  for(let i=0;i<8;i++){const j=(i+1)%8;tris.push([[0,.03,.05],rings[0][j],rings[0][i]],[[0,.39,0],rings[6][i],rings[6][j]])}
+  poly(tris,skin);
+  if(F)skin.emissive.setHex(0x3a241c); // softer facets
+  const top=F?[0,.2,.14]:[0,.25,.165],tip=F?[0,.16,.165]:[0,.155,.195],nl=F?[-.018,.153,.14]:[-.032,.15,.138],nr=[-nl[0],nl[1],nl[2]];
+  poly([[top,nl,tip],[top,tip,nr],[tip,nl,nr]],skin);
+  [-1,1].forEach(s=>{
+    if(F){
+      const dot=(r,c,x,y,z,h)=>{const o=mesh(head,new THREE.CircleGeometry(r,12),new THREE.MeshBasicMaterial({color:c}),x,y,z);o.scale.y=h||1;return o};
+      dot(.032,0xffffff,s*.058,.21,.15,1.1);
+      dot(.025,0x3f7a56,s*.056,.207,.152,1.15);
+      dot(.013,0x17141c,s*.056,.207,.154,1.15);
+      dot(.008,0xffffff,s*.056+.009,.219,.156);
+      dot(.022,0xe8918a,s*.088,.16,.15,.55);
+      box(head,.07,.01,.012,dark,s*.059,.247,.153).rotation.z=-s*.12; // lashes
+    }else{
+      box(head,.05,.018,.012,dark,s*.058,.217,.14);
+      box(head,.075,.014,.02,hair,s*.058,.248,.153).rotation.z=s*.1;
+    }
+    box(head,.025,.08,.05,skin,s*.148,.19,-.01);
+  });
+  const lip=mat(F?0xd4606e:0xa8705f);
+  if(F)mesh(head,new THREE.TorusGeometry(.022,.006,4,10,Math.PI),lip,0,.118,.15).rotation.z=Math.PI;
+  else{box(head,.07,.014,.016,lip,0,.108,.146);box(head,.055,.018,.016,lip,0,.089,.145)}
+  const bare=new THREE.Group(),helm=new THREE.Group(),locks=new THREE.Group();head.add(bare,helm,locks);
+  const PI=Math.PI,hm=hair.clone();hm.side=THREE.DoubleSide;
+  const arc=(p,a,b,h,y)=>mesh(p,new THREE.CylinderGeometry(a,b,h,12,1,true,PI*.37,PI*1.26),hm,0,y,0);
+  const crown=()=>mesh(bare,new THREE.SphereGeometry(.184,12,5,0,PI*2,0,PI*.42),hm,0,.27,0);
+  const tuft=(p,r,h,t,rad,y,tilt)=>{const s=mesh(p,new THREE.ConeGeometry(r,h,4),hm,Math.sin(t)*rad,y,Math.cos(t)*rad);s.rotation.order='YXZ';s.rotation.set(PI,t,tilt||0);s.scale.z=.4};
+  function style(n){
+    bare.clear();locks.clear();crown();
+    if(!F){
+      arc(bare,.179,.165,.14,.25);
+      if(n===0)for(let i=-2;i<=2;i++)mesh(bare,new THREE.ConeGeometry(.055,.17,4),hair,i*.065,.38,.12).rotation.set(2.5,0,i*.2);
+      if(n===1)for(let i=-3;i<=3;i++)tuft(bare,.03,.06,i*.23,.17,.3,.5); // side sweep
+      if(n===2){ball(bare,.085,hm,0,.41,-.14);cyl(bare,.05,.05,.03,gold,0,.38,-.12).rotation.x=-.7} // top knot
+      return;
+    }
+    for(let i=-5;i<=5;i++)tuft(bare,.026,i%2?.07:.09,i*.21,.174,.292,i*.04); // bangs
+    arc(locks,.179,.19,.2,.22);
+    if(n===2){arc(locks,.19,.205,.12,.07);arc(locks,.205,.15,.07,-.025);return} // bob
+    [-1,1].forEach(s=>{ // two strands in front of the ears
+      cyl(locks,.032,.014,.36,hair,s*.158,.14,.05).scale.z=.6;
+    });
+    if(n===0){ // long fall over the cape
+      const f=cyl(locks,.18,.14,.72,hair,0,-.15,-.235,8);f.scale.z=.3;f.rotation.x=.2;
+      for(let i=-2;i<=2;i++)mesh(locks,new THREE.ConeGeometry(.04,.14,4),hair,i*.055,-.55,-.31).rotation.x=PI+.2;
+    }else{ // ponytail
+      ball(locks,.075,gold,0,.26,-.2).scale.set(.8,.6,.8);
+      ball(locks,.1,hair,0,.23,-.26);
+      cyl(locks,.095,.02,.55,hair,0,-.04,-.29).rotation.x=.15;
     }
   }
-  function buildArm(side) {
-    const shoulder=new THREE.Group(); shoulder.position.set(side*0.255,0.43,0); torso.add(shoulder);
-    shoulder.add(makeOperatorLimb(0.28,0.07,0.058,suit));
-    const elbow=new THREE.Group(); elbow.position.y=-0.28; shoulder.add(elbow);
-    elbow.add(makeOperatorLimb(0.25,0.056,0.046,suit));
-    const hand=new THREE.Group(); hand.position.y=-0.255; elbow.add(hand);
-    const glove=new THREE.Mesh(new THREE.BoxGeometry(0.075,0.09,0.09),dark);
-    hand.add(glove);
-    return {shoulder,elbow,hand};
-  }
-  function buildLeg(side) {
-    const hip=new THREE.Group(); hip.position.set(side*0.12,-0.05,0); pelvis.add(hip);
-    hip.add(makeOperatorLimb(0.43,0.09,0.072,suit));
-    const knee=new THREE.Group(); knee.position.y=-0.43; hip.add(knee);
-    knee.add(makeOperatorLimb(0.42,0.07,0.055,dark));
-    const boot=new THREE.Mesh(new THREE.BoxGeometry(0.13,0.10,0.25),dark);
-    boot.position.set(0,-0.41,-0.055); knee.add(boot);
-    return {hip,knee};
-  }
-  const leftArm=buildArm(-1), rightArm=buildArm(1);
-  const leftLeg=buildLeg(-1), rightLeg=buildLeg(1);
+  style(0);
+  cyl(helm,.19,.2,.2,steel,0,.17,0,8);
+  mesh(helm,new THREE.ConeGeometry(.2,.22,8),steel,0,.38,0);
+  box(helm,.25,.035,.04,dark,0,.2,.18);
+  box(helm,.035,.19,.045,gold,0,.17,.185);
+  box(helm,.045,F?.1:.15,.26,cloth,0,.47,-.04);
 
-  // Compact steel sword, attached to the operator's right-hand pivot.
-  const swordGroup=new THREE.Group();
-  swordGroup.name='Starter Sword';
-  const steel=new THREE.MeshStandardMaterial({color:0xb9c9ce,metalness:0.78,roughness:0.24});
-  const edge=new THREE.MeshStandardMaterial({color:0xe5f3f4,metalness:0.82,roughness:0.18});
-  const grip=new THREE.Mesh(new THREE.CylinderGeometry(0.027,0.032,0.22,8),dark);
-  grip.position.y=0.105;
-  const guard=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.055,0.09),dark);
-  guard.position.y=-0.025;
-  const blade=new THREE.Mesh(new THREE.BoxGeometry(0.085,0.88,0.035),steel);
-  blade.position.y=-0.49;
-  const bladeEdge=new THREE.Mesh(new THREE.BoxGeometry(0.012,0.82,0.008),edge);
-  bladeEdge.position.set(-0.037,-0.49,-0.021);
-  const tip=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.17,4),steel);
-  tip.position.y=-1.015;
-  tip.rotation.z=Math.PI;
-  swordGroup.add(grip,guard,blade,bladeEdge,tip);
-  swordGroup.rotation.z=0.06;
-  rightArm.hand.add(swordGroup);
-  swordGroup.visible=savedLook.weapon===1;
+  [['R',-1],['L',1]].forEach(([k,s])=>{
+    const sh=joint('sh'+k,torso,s*(F?.29:.38),.52,0);
+    ball(sh,F?.12:.16,steel,0,.02,0).scale.y=.8;
+    cyl(sh,.08,.065,.3,dark,0,-.17,0);
+    const el=joint('el'+k,sh,0,-.34,0);
+    cyl(el,F?.08:.095,.065,.28,steel,0,-.13,0);
+    ball(el,.075,dark,0,-.31,0);
+    const hp=joint('hip'+k,hips,s*(F?.12:.14),-.08,0);
+    cyl(hp,F?.1:.12,.08,.45,F?dark:steel,0,-.23,0);
+    const kn=joint('kn'+k,hp,0,-.47,0);
+    ball(kn,.09,gold,0,0,.03);
+    cyl(kn,F?.09:.11,.065,.42,steel,0,-.23,0);
+    box(kn,.15,.1,.28,dark,0,-.45,.06);
+  });
+  const wr=joint('wr',J.elR,0,-.31,0); // sword
+  cyl(wr,.03,.03,.24,dark,0,0,0).rotation.x=Math.PI/2;
+  const bl=new THREE.Shape();
+  [[.13,.07],[.09,.2],[.19,.2],[.34,.09],[1.22,.09],[1.4,0],[1.22,-.09],[.34,-.09],[.19,-.2],[.09,-.2],[.13,-.07]].forEach((p,i)=>bl[i?'lineTo':'moveTo'](p[0],p[1]));
+  mesh(wr,new THREE.ExtrudeGeometry(bl,{depth:.03,bevelEnabled:false}),steel,.015,0,0).rotation.y=-Math.PI/2;
+  box(wr,.045,.05,.85,dark,0,0,.6);
+  mesh(wr,new THREE.ConeGeometry(.055,.1,4),steel,0,0,-.17).rotation.x=-Math.PI/2;
+  const sd=joint('sd',J.elL,0,-.24,0); // shield
+  const shape=new THREE.Shape();
+  [[-.28,.34],[.28,.34],[.28,0],[0,-.46],[-.28,0]].forEach((p,i)=>shape[i?'lineTo':'moveTo'](p[0],p[1]));
+  const geo=new THREE.ExtrudeGeometry(shape,{depth:.05,bevelEnabled:false});
+  mesh(sd,geo,gold,.08,0,.09);
+  mesh(sd,geo,cloth,.08,0,.11).scale.set(.84,.84,1);
+  const cape=joint('cape',torso,0,.55,-.2);
+  const cg=new THREE.PlaneGeometry(.58,1.15,3,4);cg.translate(0,-.57,0);
+  const cm=mat(F?0x7a2848:0x24305a);cm.side=THREE.DoubleSide;mesh(cape,cg,cm);
 
-  root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
-  scene.add(root);
-  return {root,pelvis,torso,headPivot,leftArm,rightArm,leftLeg,rightLeg,swordGroup,phase:0,attack:null};
+  const base={cape:[.15,0,0],shR:[-.25,0,-.2],elR:[-.7,0,0],wr:[-.25,0,0],shL:[-.2,0,.2],elL:[-.55,0,0],sd:[.7,.6,0],hipL:[-.08,0,.05],hipR:[.08,0,-.05],knL:[.1,0,0],knR:[.1,0,0],hips:[0,0,0],torso:[0,0,0],head:[0,0,0],root:[0,0,0],y:[0,0,0]};
+  const P=JSON.parse(JSON.stringify(base));
+  // attack combo: [seconds, speed, pose]
+  const combo=[
+    // 1: off the shoulder and down
+    [[.26,15,{shR:[-.6,.1,-.2],elR:[-2,0,0],wr:[-.4,0,0],shL:[-1,-.7,0],elL:[-1.4,0,0],torso:[-.1,-.4,0]}],[.26,24,{shR:[-.8,.3,0],elR:[-.2,0,0],wr:[1.4,0,0],shL:[-.9,-.7,0],elL:[-.5,0,0],torso:[.45,.35,0],hipL:[-.6,0,0],knL:[.7,0,0],y:[-.12,0,0]}]],
+    // 2: full spinning sweep
+    [[.16,18,{shR:[-1.4,-1.2,0],elR:[-.2,0,0],wr:[1.4,0,0],shL:[-1.3,-1,0],elL:[-.6,0,0],torso:[.1,-.7,0],y:[-.15,0,0],knL:[.6,0,0],knR:[.6,0,0]}],[.48,10,{hips:[0,6.283,0],shR:[-1.5,-.7,0],elR:[-.1,0,0],wr:[1.5,0,0],shL:[-1.3,-.8,0],elL:[-.4,0,0],torso:[.1,.2,0],y:[-.1,0,0],knL:[.5,0,0],knR:[.5,0,0]}]],
+    [[.22,15,{shR:[.6,.6,-.1],elR:[-1.7,0,0],wr:[1.1,0,0],torso:[0,-.7,0],y:[-.12,0,0],knL:[.7,0,0],knR:[.7,0,0],hipL:[-.4,0,0],hipR:[-.3,0,0]}],[.34,28,{shR:[-1.55,-.25,0],elR:[0,0,0],wr:[1.2,0,0],torso:[.35,.25,0],hipL:[-.9,0,0],knL:[.9,0,0],hipR:[.5,0,0],y:[-.15,0,0]}]],
+    // 4: heavy leaping slam (crouch, hang, drop, hold)
+    [[.28,12,{shR:[-.4,0,-.2],elR:[-1,0,0],wr:[1.2,0,0],shL:[-.6,-.6,0],elL:[-1,0,0],torso:[.5,0,0],y:[-.35,0,0],hipL:[-1,0,0],hipR:[-.6,0,0],knL:[1.4,0,0],knR:[1.4,0,0]}],
+     [.42,11,{shR:[-2.9,.15,0],elR:[-.5,0,0],wr:[-.2,0,0],shL:[-2.8,-.4,0],elL:[-.7,0,0],torso:[-.35,0,0],head:[-.2,0,0],y:[.65,0,0],hipL:[-1,0,0],knL:[1.5,0,0],hipR:[.2,0,0],knR:[1.2,0,0]}],
+     [.14,32,{shR:[-1,.2,0],elR:[-.1,0,0],wr:[.9,0,0],shL:[-1,-.6,0],elL:[-.4,0,0],torso:[.7,0,0],y:[-.38,0,0],hipL:[-1.3,0,0],knL:[1.5,0,0],hipR:[.2,0,0],knR:[1.6,0,0]}],
+     [.6,30,{shR:[-1,.2,0],elR:[-.1,0,0],wr:[.9,0,0],shL:[-1,-.6,0],elL:[-.4,0,0],torso:[.72,0,0],head:[-.2,0,0],y:[-.4,0,0],hipL:[-1.3,0,0],knL:[1.5,0,0],hipR:[.2,0,0],knR:[1.6,0,0]},1]]
+  ];
+  const hurt=[[.18,22,{torso:[-.5,.25,0],head:[-.4,0,0],shR:[.3,0,-.9],shL:[.2,0,.9],hipR:[.5,0,0],knR:[.5,0,0]}],[.55,7,{torso:[.4,-.15,.1],head:[.3,0,.2],knL:[.6,0,0],knR:[.6,0,0],hipL:[-.4,0,0],y:[-.15,0,0]}]];
+  const fall=[[.2,15,{torso:[-.4,0,0],head:[-.3,0,0],knL:[.6,0,0],knR:[.6,0,0]}],[1.5,8,{root:[-1.52,0,0],y:[.22,0,0],shR:[-.3,0,-1.2],shL:[-.3,0,1.2],hipL:[-.2,0,.15],head:[.2,0,0]}],[.6,6,{root:[-.5,0,0],y:[-.35,0,0],hipL:[-1.5,0,0],knL:[1.9,0,0],hipR:[-.4,0,0],knR:[1.6,0,0],torso:[.7,0,0]}]];
+  let seq=null,i=0,t=0,hit=-1,queued=false,clock=0;
+  const play=(s,h)=>{seq=s;i=0;t=0;hit=h;queued=false};
+  const api={group:root,joints:J,move:null,hair:style,
+    playAttack(){if(!seq)play(combo[0],0);else if(hit>=0)queued=true},
+    stagger(){if(seq!==fall)play(hurt,-1)},
+    fall(){if(seq!==fall)play(fall,-1)},
+    helmet(on){helm.visible=on;bare.visible=!on},
+    update(dt){
+      clock+=dt;const T=Object.assign({},base);let rate=12;
+      const m=api.move;
+      if(seq){
+        Object.assign(T,seq[i][2]);rate=seq[i][1];t+=dt;
+        if(t>=seq[i][0]){t=0;i++;
+          if(i>=seq.length){ if(queued&&hit<3)play(combo[hit+1],hit+1); else seq=null }
+          if(seq&&seq[i][3]&&api.onImpact)api.onImpact()}
+      }else if(m==='block'){
+        Object.assign(T,{shL:[-.9,-.55,0],elL:[-.9,0,0],sd:[1.7,0,0],shR:[.2,0,-.4],torso:[.15,-.2,0],hipL:[-.55,0,.1],knL:[.7,0,0],hipR:[.25,0,-.1],knR:[.5,0,0],y:[-.13,0,0],head:[.1,.15,0]});rate=18;
+      }else if(m==='sprint'||m==='back'){
+        const run=m==='sprint',p=clock*(run?12:-6),a=run?.95:.45,s=Math.sin(p),c=Math.cos(p);
+        Object.assign(T,{hipL:[s*a-(run?.2:0),0,0],hipR:[-s*a-(run?.2:0),0,0],knL:[.2+Math.max(0,-c)*(run?1.6:.7),0,0],knR:[.2+Math.max(0,c)*(run?1.6:.7),0,0],torso:[run?.4:-.08,s*.12,0],y:[Math.abs(c)*(run?.09:.03)-.04,0,0],head:[run?-.25:0,0,0]});
+        if(run)Object.assign(T,{shR:[s*.8,0,-.25],elR:[-1.2,0,0],wr:[.5,0,0],shL:[-s*.6,0,.25],elL:[-1.1,0,0],sd:[1,1.2,0],cape:[1.1+s*.1,0,0]});
+        else Object.assign(T,{shL:[-.6,-.3,0],elL:[-.8,0,0],sd:[1.3,.2,0]});
+        rate=20;
+      }else{T.y=[Math.sin(clock*2)*.012,0,0];T.torso=[Math.sin(clock*2)*.02,0,0]}
+      const k=1-Math.exp(-rate*dt);
+      for(const n in base){for(let a=0;a<3;a++)P[n][a]+=(T[n][a]-P[n][a])*k;
+        if(J[n])J[n].rotation.set(...P[n])}
+      root.rotation.x=P.root[0];hips.position.y=1.05+P.y[0];
+      if(P.hips[1]>Math.PI&&!T.hips[1])P.hips[1]-=Math.PI*2;
+      // two-handed attacks: shield goes on the back
+      const two=seq&&hit>=0,home=two?torso:J.elL;
+      if(sd.parent!==home)home.add(sd);
+      if(two){sd.position.set(-.08,.3,-.3);sd.rotation.set(0,Math.PI,0)}else sd.position.set(0,-.24,0);
+    }};
+  api.helmet(opt.helmet!==false);
+  return api;
+}
+
+function createStarterOperator() {
+  const knight=createKnight({female:false,helmet:true});
+  const root=knight.group;
+  const emptySword=new THREE.Group();
+  root.add(emptySword);
+  knight.pelvis=knight.joints.hips;
+  knight.torso=knight.joints.torso;
+  knight.headPivot=knight.joints.head;
+  knight.swordGroup=emptySword;
+  knight.attack=null;
+  return knight;
 }
 function animateStarterOperator(rig,dt,vx,vz,moving,sprinting) {
-  const speed=Math.hypot(vx,vz);
-  const localForward=-Math.sin(yaw)*vx-Math.cos(yaw)*vz;
-  const localStrafe=Math.cos(yaw)*vx-Math.sin(yaw)*vz;
-  const f=speed>0.001?localForward/speed:0;
-  const side=speed>0.001?localStrafe/speed:0;
-  rig.phase+=dt*(moving?(sprinting?13.2:9.0)*THREE.MathUtils.clamp(speed/5.2,0.45,1.5):1.5);
-  const wave=Math.sin(rig.phase),lift=Math.abs(wave),amount=moving?(sprinting?0.9:0.58):0;
-  const lSwing=wave*amount*f+wave*amount*0.62*side;
-  const rSwing=-wave*amount*f-wave*amount*0.62*side;
-  rig.root.rotation.y=yaw;
-  rig.pelvis.position.y=0.91-(moving?lift*(sprinting?0.065:0.03):Math.sin(rig.phase)*0.006);
-  rig.pelvis.rotation.set(0,0,-side*0.08);
-  rig.torso.rotation.set(moving?(sprinting?0.16:0.045)*Math.max(0,f):0.015,0,-side*0.055);
-  rig.headPivot.rotation.set(-rig.torso.rotation.x*0.6,0,side*0.035);
-  rig.leftLeg.hip.rotation.set(lSwing,0,-side*0.08,'YXZ');
-  rig.rightLeg.hip.rotation.set(rSwing,0,side*0.08,'YXZ');
-  rig.leftLeg.knee.rotation.x=moving?-Math.max(0,-wave*f)*(sprinting?1.05:0.68)-0.04:-0.04;
-  rig.rightLeg.knee.rotation.x=moving?-Math.max(0,wave*f)*(sprinting?1.05:0.68)-0.04:-0.04;
-  rig.leftArm.shoulder.rotation.set(-lSwing*0.42-0.28,0,-side*0.10,'YXZ');
-  rig.rightArm.shoulder.rotation.set(-rSwing*0.42-0.28,0,side*0.10,'YXZ');
-  rig.leftArm.elbow.rotation.set(-0.28,0,0);
-  rig.rightArm.elbow.rotation.set(-0.28,0,0);
-  rig.leftArm.hand.rotation.set(0,0,0);
-  rig.rightArm.hand.rotation.set(0,0,0);
-
-  // Each attack is a four-stage full-body motion: anticipation, strike,
-  // follow-through and recovery. Values are interpolated every frame.
-  if(rig.attack){
-    const a=rig.attack;
-    a.elapsed+=dt;
-    const p=THREE.MathUtils.clamp(a.elapsed/a.duration,0,1);
-    const smooth=t=>t*t*(3-2*t);
-    const sample=(frames)=>{
-      let i=0;
-      while(i<frames.length-2&&p>frames[i+1][0])i++;
-      const from=frames[i],to=frames[i+1];
-      const t=smooth(THREE.MathUtils.clamp((p-from[0])/(to[0]-from[0]),0,1));
-      return from.slice(1).map((v,n)=>THREE.MathUtils.lerp(v,to[n+1],t));
-    };
-    let pose;
-    if(a.type==='slash'){
-      // Pull across the chest, then fully extend and rotate through a wide cut.
-      pose=sample([
-        [0,0.04,0,0.02,0.50,-0.92,-0.18,-0.62,0.12,0.02,0.02,0.05,0.10,0.30,-0.08,0.06],
-        [0.24,0.18,-0.10,0.04,1.02,-1.28,-0.28,-0.72,0.05,0.10,0.25,0.12,0.18,0.72,-0.18,0.10],
-        [0.56,0.30,0.12,0.02,1.12,1.35,-0.10,-0.18,-0.12,-0.12,-0.12,0.16,-0.12,0.25,-0.04,0.02],
-        [0.78,0.12,0.08,0.02,0.62,0.62,-0.30,-0.24,0.08,-0.02,0.12,0.05,0.08,0.18,-0.02,0.02],
-        [1,0.015,0,0,0,0, -0.28,0,0,0,0,0,0,0,0,0]
-      ]);
-    }else if(a.type==='heavy'){
-      // Load the blade high behind the shoulder, then drive it down with a braced body.
-      pose=sample([
-        [0,0.02,0,0,-0.95,0.28,-0.18,-0.92,0,0,0.05,0.18,0.10,0.52,-0.10,0.05],
-        [0.30,-0.16,-0.10,0,-1.42,0.38,-0.10,-1.18,-0.05,0.02,0.42,0.28,0.12,0.88,-0.28,0.22],
-        [0.60,0.40,0.12,0,1.48,0.12,-0.05,-0.12,0.05,-0.04,-0.42,-0.08,-0.08,0.92,-0.46,0.48],
-        [0.82,0.24,0.08,0,0.82,0.04,-0.32,-0.08,0.02,0,0.18,0.05,0.05,0.30,-0.12,0.12],
-        [1,0.015,0,0,0,0,-0.28,0,0,0,0,0,0,0,0,0]
-      ]);
-    }else{
-      // Compress, step into range and spear the sword straight ahead.
-      pose=sample([
-        [0,0.02,0,0,0.48,0.02,-0.16,-0.88,0.02,0,0.05,0.10,0.05,0.18,-0.05,0.02],
-        [0.24,-0.08,-0.08,0,0.16,0.02,-0.18,-1.08,0.02,0,0.20,0.12,0.08,0.45,-0.18,0.10],
-        [0.62,0.32,0.12,0,1.52,0.02,-0.04,-0.02,0,0, -0.12,-0.04,-0.04,0.08,0.52,-0.30],
-        [0.82,0.16,0.08,0,1.02,0.02,-0.24,-0.12,0,0,0.08,0.02,0.02,0.20,0.18,-0.08],
-        [1,0.015,0,0,0,0,-0.28,0,0,0,0,0,0,0,0,0]
-      ]);
-    }
-    const [lean,torsoYaw,pelvisYaw,shoulderX,shoulderY,shoulderZ,elbowX,wristX,wristY,wristZ,leftShoulderX,leftShoulderY,leftShoulderZ,leftElbowX,leftLegX,rightLegX=0]=pose;
-    rig.torso.rotation.x+=lean;
-    rig.torso.rotation.y=torsoYaw;
-    rig.pelvis.rotation.y=pelvisYaw;
-    rig.rightArm.shoulder.rotation.set(shoulderX,shoulderY,shoulderZ,'YXZ');
-    rig.rightArm.elbow.rotation.set(elbowX,0,0);
-    rig.rightArm.hand.rotation.set(wristX,wristY,wristZ);
-    rig.leftArm.shoulder.rotation.set(leftShoulderX,leftShoulderY,leftShoulderZ,'YXZ');
-    rig.leftArm.elbow.rotation.x=leftElbowX;
-    rig.leftLeg.hip.rotation.x+=leftLegX;
-    rig.rightLeg.hip.rotation.x+=rightLegX;
-    // The head counterbalances the torso so the operator stays visually focused.
-    rig.headPivot.rotation.x=-rig.torso.rotation.x*0.42;
-    rig.headPivot.rotation.y=-torsoYaw*0.22;
-    if(p>=1){
-      rig.attack=null;
-      rig.rightArm.hand.rotation.set(0,0,0);
-    }
-  }
+  rig.move=moving?(sprinting?'sprint':'walk'):null;
+  rig.update(dt);
 }
-
-let yaw = 0;
-let pitch = 0;
-const playerPosition = new THREE.Vector3(0,0,22);
-const playerOperator = createStarterOperator();
-
-playerOperator.root.position.copy(playerPosition);
-
 /* Wild procedural horses: isolated copy of the repository's procedural horse rig. */
 const WildHorseFactory = (() => {
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),PI=Math.PI,Y=V(0,1,0);
@@ -1386,43 +1380,15 @@ function horseIk(parent,upper,lower,start,target,l1,l2,pole){
   lower.quaternion.copy(qUpper.clone().invert().multiply(qLower));
 }
 function updateMountedRider(state,speed,dt){
-  const horse=state.horse;
-  const mount=horse.saddle.parent;
   const rig=playerOperator;
   const galloping=speed>6;
-  const bounce=galloping?Math.sin(horseClock*8)*.045:Math.sin(horseClock*5)*.012;
-  rig.pelvis.position.y=.91+bounce;
-  // The pelvis stays seated at walk and lifts slightly into a gallop.
-  rig.root.position.set(.25,2.40+(galloping?.18:0)-rig.pelvis.position.y,0);
+  rig.root.position.set(.25,1.49+(galloping?Math.sin(horseClock*8)*.035:0),0);
   rig.root.rotation.set(0,-Math.PI/2,0);
-  const lean=galloping?Math.PI/4:Math.PI/36;
-  rig.torso.rotation.z+=(-lean-rig.torso.rotation.z)*Math.min(1,dt*9);
-  rig.torso.rotation.x=0;
-  rig.torso.rotation.y=0;
-  rig.headPivot.rotation.set(0,0,-rig.torso.rotation.z*.38);
   rig.pelvis.rotation.set(0,0,0);
-  mount.updateMatrixWorld(true);
+  rig.torso.rotation.z+=( -(galloping?Math.PI/5:Math.PI/30)-rig.torso.rotation.z)*Math.min(1,dt*8);
+  rig.headPivot.rotation.set(0,0,-rig.torso.rotation.z*.35);
+  rig.update(dt);
   rig.root.updateMatrixWorld(true);
-
-  const anchor=(x,y,z)=>mount.localToWorld(new THREE.Vector3(x,y,z));
-  const leftFoot=anchor(.30,1.42,-.57),rightFoot=anchor(.30,1.42,.57);
-  const leftHand=anchor(.60,2.45,-.14),rightHand=anchor(.60,2.45,.14);
-  const pelvis=rig.pelvis,torso=rig.torso;
-  pelvis.updateMatrixWorld(true);torso.updateMatrixWorld(true);
-  const legTargets=[leftFoot,rightFoot].map(p=>pelvis.worldToLocal(p.clone()));
-  // Lengthen the operator's lower body for the horse's wide stirrup spacing.
-  for(const leg of [rig.leftLeg,rig.rightLeg]){
-    leg.hip.children[0].scale.y=.54/.43;
-    leg.knee.position.y=-.54;
-    leg.knee.children[0].scale.y=.54/.42;
-    leg.knee.children[1].position.y=-.54;
-  }
-  horseIk(pelvis,rig.leftLeg.hip,rig.leftLeg.knee,rig.leftLeg.hip.position.clone(),legTargets[0],.54,.54,new THREE.Vector3(-.25,0,-1));
-  horseIk(pelvis,rig.rightLeg.hip,rig.rightLeg.knee,rig.rightLeg.hip.position.clone(),legTargets[1],.54,.54,new THREE.Vector3(.25,0,-1));
-  const armTargets=[leftHand,rightHand].map(p=>torso.worldToLocal(p.clone()));
-  horseIk(torso,rig.leftArm.shoulder,rig.leftArm.elbow,rig.leftArm.shoulder.position.clone(),armTargets[0],.28,.255,new THREE.Vector3(-.18,0,-1));
-  horseIk(torso,rig.rightArm.shoulder,rig.rightArm.elbow,rig.rightArm.shoulder.position.clone(),armTargets[1],.28,.255,new THREE.Vector3(.18,0,-1));
-  rig.leftArm.hand.rotation.set(0,0,0);rig.rightArm.hand.rotation.set(0,0,0);
   rig.swordGroup.visible=false;
 }
 function attachRider(state){
@@ -1856,6 +1822,7 @@ function startMeleeAttack(type) {
   if(now<attackReadyAt[type])return;
   attackReadyAt[type]=now+config.cooldown*1000;
   playerOperator.attack={type,elapsed:0,duration:config.duration,hitSet:new Set()};
+  playerOperator.playAttack();
   if(!effekseerContext)createFallbackSlash(type);
   ensureEffekseer().then(ready=>{
     if(ready)playEffekseerAttack(type);
