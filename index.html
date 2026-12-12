@@ -2248,6 +2248,7 @@ function animate(now) {
     playerPosition.set(mountedHorse.horse.root.position.x,0,mountedHorse.horse.root.position.z);
     updateMountedRider(mountedHorse,Math.abs(mountedSpeed),dt);
   }else{
+    if(playerDead){forward=0;sideways=0;playerVelocity.set(0,0,0);}
     const inputLength=Math.hypot(forward,sideways);
     const f=inputLength>.001?forward/inputLength:0,s=inputLength>.001?sideways/inputLength:0;
     const desiredX=(-Math.sin(cameraYaw)*f+Math.cos(cameraYaw)*s)*(sprintHeld?8.5:5.2);
@@ -2280,7 +2281,9 @@ function animate(now) {
   updateDoorInteract();
   spiderEnemy.update(dt);
   if(playerOperator.attack){
-    const attack=playerOperator.attack,progress=attack.elapsed/attack.duration;
+    const attack=playerOperator.attack;
+    attack.elapsed+=dt;
+    const progress=attack.elapsed/attack.duration;
     if(progress>.25&&progress<.76&&!attack.spiderHit){
       const dx=spiderEnemy.root.position.x-playerPosition.x,dz=spiderEnemy.root.position.z-playerPosition.z;
       const dist=Math.hypot(dx,dz),facing=(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/Math.max(.001,dist);
@@ -2289,6 +2292,7 @@ function animate(now) {
         spiderEnemy.damage(28,spiderEnemy.root.position.clone().add(new THREE.Vector3(0,1.4,0)),playerPosition);
       }
     }
+    if(attack.elapsed>=attack.duration)playerOperator.attack=null;
   }
   updatePlayerBlood(dt);
   const followDistance=mountedHorse?6.8:4.25;
