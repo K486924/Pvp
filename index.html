@@ -665,6 +665,20 @@ function loadGrass() {
 loadGrass();
 
 const treeObstacles=[];
+const treeRenderables=[];
+const TREE_RENDER_DISTANCE=90;
+let lastTreeCull=0,lastTreeCullX=Infinity,lastTreeCullZ=Infinity;
+function updateTreeVisibility(force=false){
+  const now=performance.now();
+  const dx=camera.position.x-lastTreeCullX,dz=camera.position.z-lastTreeCullZ;
+  if(!force&&now-lastTreeCull<350&&dx*dx+dz*dz<16)return;
+  lastTreeCull=now;lastTreeCullX=camera.position.x;lastTreeCullZ=camera.position.z;
+  const limitSq=TREE_RENDER_DISTANCE*TREE_RENDER_DISTANCE;
+  for(const tree of treeRenderables){
+    const x=tree.position.x-camera.position.x,z=tree.position.z-camera.position.z;
+    tree.visible=x*x+z*z<=limitSq;
+  }
+}
 function loadForests() {
   const treeStatus = document.getElementById('tree-status');
   const loader = new GLTFLoader();
@@ -715,11 +729,13 @@ function loadForests() {
           tree.position.set(x, -treeBounds.min.y, z);
           tree.rotation.y = rand() * Math.PI * 2;
           forests.add(tree);
+          treeRenderables.push(tree);
         }
       }
     }
 
     scene.add(forests);
+    updateTreeVisibility(true);
     treeStatus.textContent = '2 dense forests · 60 trees';
   }, undefined, error => {
     console.error('Tree model failed to load:', error);
@@ -2321,6 +2337,7 @@ function animate(now) {
   camera.lookAt(playerPosition.x,playerPosition.y+lookHeight+Math.tan(pitch)*2.8,playerPosition.z);
   
   updateGrassChunks();
+  updateTreeVisibility();
   renderPoolScene();
 
 }
