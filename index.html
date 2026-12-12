@@ -1223,7 +1223,8 @@ function createStarterOperator() {
 
 /* Core player state. Keep this initialized before horses and enemies spawn. */
 
-const playerPosition=new THREE.Vector3(0,0,0);
+const playerPosition=new THREE.Vector3(0,5,0);
+let playerFallVelocity=0,playerIsFalling=true;
 
 /* MODULAR BUILD MODE — lightweight procedural wooden construction kit. */
 let buildMode=false,buildRotation=0,selectedBuildPiece='foundation',buildPreview=null;
@@ -2105,8 +2106,8 @@ function playerDamage(amount,attackType='light'){
 
 function respawnPlayer(){
   if(!playerDead)return;
-  playerPosition.set(0,0,0);
-  updateBuildElevation();
+  playerPosition.set(0,5,0);
+  playerFallVelocity=0;playerIsFalling=true;
   playerOperator.root.position.copy(playerPosition);
   playerOperator.respawn();
   playerVelocity.set(0,0,0);
@@ -2328,7 +2329,11 @@ function animate(now) {
     if(blockedBySpawnHouse(playerPosition.x,oldPlayerZ))playerPosition.x=oldPlayerX;
     if(blockedBySpawnHouse(playerPosition.x,playerPosition.z))playerPosition.z=oldPlayerZ;
     resolveBuildCollision(oldPlayerX,oldPlayerZ);
-    updateBuildElevation();
+    if(playerIsFalling){
+      playerFallVelocity-=18*dt;
+      playerPosition.y+=playerFallVelocity*dt;
+      if(playerPosition.y<=0){playerPosition.y=0;playerFallVelocity=0;playerIsFalling=false;}
+    }else updateBuildElevation();
     playerOperator.root.position.copy(playerPosition);
   }
   const velocityX=(playerPosition.x-oldPlayerX)/Math.max(dt,.0001);
