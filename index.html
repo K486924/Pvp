@@ -1873,10 +1873,10 @@ const spiderEnemy = (() => {
   const eyeMat = new THREE.MeshStandardMaterial({color:0xb52b65,emissive:0x5b082c,emissiveIntensity:1.15});
   const gooMat = new THREE.MeshBasicMaterial({color:0x9c35b8,transparent:true,opacity:.9});
   const darkStainMat = new THREE.MeshBasicMaterial({color:0x54205f,transparent:true,opacity:.52,depthWrite:false});
-  const sphere = new THREE.SphereGeometry(1,12,9);
-  const boneGeo = new THREE.CylinderGeometry(.72,.9,1,7);
+  const sphere = new THREE.SphereGeometry(1,6,5);
+  const boneGeo = new THREE.CylinderGeometry(.72,.9,1,6);
   const jointGeo = new THREE.SphereGeometry(1,8,6);
-  const fangGeo = new THREE.ConeGeometry(.12,.52,6);
+  const fangGeo = new THREE.ConeGeometry(.12,.52,5);
   function part(parent,geo,mat,pos,scale){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);m.scale.set(...scale);m.castShadow=false;m.receiveShadow=false;parent.add(m);return m;}
   part(root,sphere,shell,[0,1.48,0],[.86,.58,1.12]);
   const abdomen=part(root,sphere,armor,[0,1.55,-1.55],[1.03,.82,1.22]);
@@ -1895,7 +1895,7 @@ const spiderEnemy = (() => {
     legs.push({side,hipZ:hipZ[i],footZ:footZ[i],upper,lower,knee,foot,plant:null,from:null,to:null,step:1});
   }
   const v=(x,y,z)=>new THREE.Vector3(x,y,z), up=v(0,1,0);
-  const bloodGeo=new THREE.SphereGeometry(1,6,5), stainGeo=new THREE.CircleGeometry(1,12);
+  const bloodGeo=new THREE.SphereGeometry(1,5,4), stainGeo=new THREE.CircleGeometry(1,8);
   const blood=[],stains=[];
   for(let i=0;i<36;i++){
     const m=new THREE.Mesh(bloodGeo,gooMat);m.visible=false;scene.add(m);blood.push({mesh:m,life:0,velocity:v(0,0,0)});
