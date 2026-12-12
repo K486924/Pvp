@@ -2033,53 +2033,69 @@ document.getElementById('settings-close').addEventListener('click',()=>{
   settingsPanel.classList.remove('open');settingsPanel.setAttribute('aria-hidden','true');
 });
 let offlineDownloadRunning=false;
+async function getOfflineManifest(registration){
+  const worker=registration.active||navigator.serviceWorker.controller;
+  if(!worker)throw new Error('Offline worker is not active yet. Reload once and try again.');
+  return await new Promise((resolve,reject)=>{
+    const channel=new MessageChannel();
+    const timer=setTimeout(()=>{channel.port1.close();reject(new Error('Offline worker did not respond. Reload and retry.'));},10000);
+    channel.port1.onmessage=event=>{
+      clearTimeout(timer);channel.port1.close();
+      const data=event.data;
+      if(!data||!Array.isArray(data.files)||!data.cacheName)reject(new Error('Offline asset list is invalid.'));
+      else resolve(data);
+    };
+    worker.postMessage({type:'GET_OFFLINE_MANIFEST'},[channel.port2]);
+  });
+}
 async function downloadOfflineAssets(){
   if(offlineDownloadRunning)return;
   offlineDownloadRunning=true;
   offlineButton.disabled=true;
-  offlineButton.textContent='DOWNLOADING…';
+  offlineButton.textContent='PREPARING…';
+  offlineFill.style.width='0%';
   try{
     if(!('serviceWorker' in navigator)||!('caches' in window))throw new Error('Offline storage is not supported by this browser.');
-    const registration=await navigator.serviceWorker.register('./sw.js');
+    const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+    await registration.update().catch(()=>{});
     await navigator.serviceWorker.ready;
-    const files=[
-      './index.html','./manifest.json','./assets/pvp-icon.svg','./assets/pvp-icon-192.png','./assets/pvp-icon-512.png',
-      './assets/glb/tree/blade.glb','./assets/glb/tree/tree1.glb','./assets/grass/grass.png',
-      'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
-      'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.core.js',
-      'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js',
-      'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js',
-      'https://cdn.jsdelivr.net/npm/effekseer-for-web@1.80.8/dist/index.js',
-      'https://cdn.jsdelivr.net/npm/effekseer-for-web@1.80.8/dist/effekseer-webgl.js',
-      'https://cdn.jsdelivr.net/npm/effekseer-for-web@1.80.8/dist/effekseer-webgl.wasm',
-      'https://raw.githubusercontent.com/effekseer/ResourceData/master/samples/00_Basic/Simple_Ribbon_Sword.efkefc',
-      'https://raw.githubusercontent.com/effekseer/ResourceData/master/samples/00_Basic/Simple_Ring_Shape2.efkefc',
-      'https://raw.githubusercontent.com/effekseer/ResourceData/master/samples/00_Basic/Laser01.efkefc'
-    ];
-    const cache=await caches.open('pvp-offline-v5');
-    let done=0,failed=[];
-    for(const url of files){
+    const manifest=await getOfflineManifest(registration);
+    const cache=await caches.open(manifest.cacheName);
+    let done=0;
+    const failed=[];
+    for(const url of manifest.files){
       try{
-        const request=new Request(url,{mode:'cors',cache:'reload'});
-        const response=await fetch(request);
+        const request=new Request(new URL(url,location.href).href,{mode:'cors',credentials:'same-origin',cache:'reload'});
+        let response=await fetch(request);
         if(!response.ok)throw new Error('HTTP '+response.status);
         await cache.put(request,response.clone());
-      }catch(error){failed.push(url.split('/').slice(-1)[0]);}
+        if(!await cache.match(request,{ignoreSearch:true}))throw new Error('Cache verification failed');
+      }catch(error){
+        failed.push(url.split('/').slice(-1)[0]||url);
+      }
       done++;
-      offlineFill.style.width=(done/files.length*100)+'%';
-      offlineDetail.textContent='Downloaded '+done+' / '+files.length+' files';
+      offlineFill.style.width=(done/manifest.files.length*100)+'%';
+      offlineDetail.textContent='Saving '+done+' / '+manifest.files.length+' assets';
     }
-    offlineReady=failed.length===0;
-    if(offlineReady){
-      offlineButton.textContent='OFFLINE PACKAGE READY';
-      offlineDetail.textContent='All game files are saved on this device.';
-    }else{
+    const missing=[];
+    for(const url of manifest.files){
+      const request=new Request(new URL(url,location.href).href,{mode:'cors'});
+      if(!await cache.match(request,{ignoreSearch:true}))missing.push(url.split('/').slice(-1)[0]||url);
+    }
+    if(failed.length||missing.length){
+      const problems=[...new Set([...failed,...missing])];
+      offlineReady=false;
       offlineButton.textContent='RETRY OFFLINE DOWNLOAD';
-      offlineDetail.textContent=failed.length+' file(s) unavailable: '+failed.slice(0,3).join(', ')+(failed.length>3?'…':'');
+      offlineDetail.textContent=problems.length+' asset(s) missing or blocked: '+problems.slice(0,4).join(', ')+(problems.length>4?'…':'');
+    }else{
+      offlineReady=true;
+      offlineButton.textContent='OFFLINE PACKAGE READY';
+      offlineDetail.textContent='Verified '+manifest.files.length+' assets in device storage. You can now test offline mode.';
     }
   }catch(error){
+    offlineReady=false;
     offlineButton.textContent='RETRY OFFLINE DOWNLOAD';
-    offlineDetail.textContent=error.message||'Download failed.';
+    offlineDetail.textContent=error.message||'Offline download failed.';
   }finally{
     offlineDownloadRunning=false;
     offlineButton.disabled=false;
@@ -2087,7 +2103,7 @@ async function downloadOfflineAssets(){
 }
 offlineButton.addEventListener('click',downloadOfflineAssets);
 if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('Service worker unavailable:',error));
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(error=>console.warn('Service worker unavailable:',error));
 }
 
 const mainMenu=document.getElementById('main-menu');
