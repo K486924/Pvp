@@ -1451,7 +1451,8 @@ document.getElementById('build-load').addEventListener('click',loadBuild);
 document.getElementById('build-exit').addEventListener('click',()=>setBuildMode(false));
 
 // Start with the camera behind the knight; the knight faces into the world.
-let yaw=0,cameraYaw=0,pitch=0;
+// The knight's face is modeled toward local +Z. Start facing -Z with the camera behind at +Z.
+let yaw=Math.PI,cameraYaw=0,pitch=0;
 const playerVelocity=new THREE.Vector3();
 const playerOperator=createStarterOperator();
 playerOperator.root=playerOperator.group;
@@ -2288,9 +2289,14 @@ function animate(now) {
     playerVelocity.x=THREE.MathUtils.damp(playerVelocity.x,desiredX,accel,dt);
     playerVelocity.z=THREE.MathUtils.damp(playerVelocity.z,desiredZ,accel,dt);
     if(inputLength>.001){
-      const targetYaw=Math.atan2(-desiredX,-desiredZ);
+      // The knight's model faces local +Z, so use the actual movement vector.
+      const targetYaw=Math.atan2(desiredX,desiredZ);
       const turn=Math.atan2(Math.sin(targetYaw-yaw),Math.cos(targetYaw-yaw));
       yaw+=turn*Math.min(1,dt*13);
+      // While walking, smoothly bring the camera back behind the knight.
+      const rearCameraYaw=yaw-Math.PI;
+      const cameraTurn=Math.atan2(Math.sin(rearCameraYaw-cameraYaw),Math.cos(rearCameraYaw-cameraYaw));
+      cameraYaw+=cameraTurn*Math.min(1,dt*2.8);
     }
     playerPosition.x+=playerVelocity.x*dt;
     playerPosition.z+=playerVelocity.z*dt;
