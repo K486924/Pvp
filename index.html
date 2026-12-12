@@ -1459,7 +1459,8 @@ playerOperator.root=playerOperator.group;
 playerOperator.root.position.copy(playerPosition);
 scene.add(playerOperator.root);
 function animateStarterOperator(rig,dt,vx,vz,moving,sprinting) {
-  const forward=-Math.sin(yaw)*vx-Math.cos(yaw)*vz;
+  // Convert world velocity into the knight's local axes. Local +Z is forward.
+  const forward=Math.sin(yaw)*vx+Math.cos(yaw)*vz;
   const sideways=Math.cos(yaw)*vx-Math.sin(yaw)*vz;
   const speed=Math.hypot(vx,vz);
   rig.move=playerDead?null:defending?'block':moving?{forward:forward/Math.max(speed,.001),sideways:sideways/Math.max(speed,.001),speed,sprinting}:null;
@@ -2293,10 +2294,6 @@ function animate(now) {
       const targetYaw=Math.atan2(desiredX,desiredZ);
       const turn=Math.atan2(Math.sin(targetYaw-yaw),Math.cos(targetYaw-yaw));
       yaw+=turn*Math.min(1,dt*13);
-      // While walking, smoothly bring the camera back behind the knight.
-      const rearCameraYaw=yaw-Math.PI;
-      const cameraTurn=Math.atan2(Math.sin(rearCameraYaw-cameraYaw),Math.cos(rearCameraYaw-cameraYaw));
-      cameraYaw+=cameraTurn*Math.min(1,dt*2.8);
     }
     playerPosition.x+=playerVelocity.x*dt;
     playerPosition.z+=playerVelocity.z*dt;
