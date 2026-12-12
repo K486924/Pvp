@@ -1802,7 +1802,12 @@ function animate(now) {
   
   updateGrassChunks();
   updateTreeVisibility();
-  renderPoolScene();
+
+  // Gameplay uses a direct scene pass. The pool lab's off-screen refraction
+  // pass is retained for testing, but should not be able to blank the entire
+  // world render on mobile GPUs during normal play.
+  renderer.setRenderTarget(null);
+  renderer.render(scene,camera);
 
 }
 requestAnimationFrame(animate);
@@ -1919,6 +1924,18 @@ startButton.addEventListener('click',()=>{
   mainMenu.style.display='none';
   document.body.classList.add('playing');
   previous=performance.now();
+
+  // Snap the follow camera to the player before the first gameplay frame.
+  // The old menu camera starts 22 metres away; easing it from there can leave
+  // the player/world outside the useful view on slower mobile devices.
+  updateGroundElevation();
+  playerOperator.root.position.copy(playerPosition);
+  camera.position.set(
+    playerPosition.x + Math.sin(cameraYaw) * 4.25,
+    playerPosition.y + 2.35,
+    playerPosition.z + Math.cos(cameraYaw) * 4.25
+  );
+  camera.lookAt(playerPosition.x,playerPosition.y + 1.22,playerPosition.z);
 
   renderer.setSize(innerWidth,innerHeight);
   camera.aspect=innerWidth/innerHeight;
