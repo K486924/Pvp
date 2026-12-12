@@ -1152,6 +1152,7 @@ const playerPosition=new THREE.Vector3(0,0,0);
 /* MODULAR BUILD MODE — lightweight procedural wooden construction kit. */
 let buildMode=false,buildRotation=0,selectedBuildPiece='foundation',buildPreview=null;
 const placedBuildPieces=[];
+const nearbyDoors=[];
 const buildRaycaster=new THREE.Raycaster();
 const buildCenter=new THREE.Vector2(0,0);
 const buildGroundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
@@ -1189,11 +1190,12 @@ function makeBuildPiece(type){
   }else if(type==='beam'){
     box(3,.2,.2,buildMaterials.dark,0,.1,0);
   }else if(type==='door'){
-    box(1,2.2,.16,buildMaterials.wood,0,1.1,0);
     box(.08,2.2,.2,buildMaterials.dark,-.54,1.1,0);
     box(.08,2.2,.2,buildMaterials.dark,.54,1.1,0);
     box(1.08,.09,.2,buildMaterials.light,0,2.2,0);
-    const knob= new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),buildMaterials.iron);knob.position.set(.34,1.05,.11);g.add(knob);
+    const hinge=new THREE.Group();hinge.position.set(-.5,0,0);g.add(hinge);g.userData.doorHinge=hinge;g.userData.doorOpen=false;
+    const slab=new THREE.Mesh(new THREE.BoxGeometry(1,2.2,.16),buildMaterials.wood);slab.position.set(.5,1.1,0);slab.castShadow=true;hinge.add(slab);
+    const knob=new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),buildMaterials.iron);knob.position.set(.84,1.05,.11);hinge.add(knob);
   }else if(type==='window'){
     box(3,2.5,.16,buildMaterials.wood,0,1.25,0);
     box(1.35,1.15,.08,buildMaterials.glass,0,1.42,.105);
@@ -1238,18 +1240,55 @@ function updateBuildPreview(){
     const x=Math.round(hit.x/1.5)*1.5,z=Math.round(hit.z/1.5)*1.5;
     buildPreview.position.set(x,0,z);buildPreview.rotation.y=buildRotation;
     buildPreview.visible=Math.abs(x)<HALF_WORLD-2&&Math.abs(z)<HALF_WORLD-2;
+    buildPreview.userData.blocked=buildPlacementBlocked(buildPreview);
+    buildPreview.traverse(o=>{if(o.isMesh)o.material.color.setHex(buildPreview.userData.blocked?0xd85b50:0x75d28a);});
   }else buildPreview.visible=false;
+}
+function buildPlacementBlocked(candidate){
+  candidate.updateMatrixWorld(true);
+  const a=new THREE.Box3().setFromObject(candidate).expandByScalar(-.075);
+  for(const existing of placedBuildPieces){
+    existing.updateMatrixWorld(true);
+    const b=new THREE.Box3().setFromObject(existing).expandByScalar(-.075);
+    if(a.intersectsBox(b))return true;
+  }
+  return false;
 }
 function placeBuildPiece(){
   if(!buildMode||!buildPreview||!buildPreview.visible)return;
+  if(buildPlacementBlocked(buildPreview)){setBuildNote('That piece overlaps another structure. Move or rotate it first.');return;}
   const type=selectedBuildPiece,obj=makeBuildPiece(type);
   obj.position.copy(buildPreview.position);obj.rotation.y=buildRotation;
   obj.userData.pieceType=type;obj.userData.buildId=Date.now()+Math.random();
   scene.add(obj);placedBuildPieces.push(obj);
+  if(type==='door'&&obj.userData.doorHinge)nearbyDoors.push(obj);
   setBuildNote(buildSpecs[type].label+' placed. '+placedBuildPieces.length+' piece(s) in this build.');
 }
 function removeBuildPiece(obj){
-  if(!obj)return;scene.remove(obj);obj.traverse(o=>{if(o.geometry)o.geometry.dispose();});
+  if(!obj)return;const i=nearbyDoors.indexOf(obj);if(i>=0)nearbyDoors.splice(i,1);scene.remove(obj);obj.traverse(o=>{if(o.geometry)o.geometry.dispose();});
+}
+function toggleNearbyDoor(){
+  let best=null,distance=3.4;
+  for(const door of nearbyDoors){const d=Math.hypot(door.position.x-playerPosition.x,door.position.z-playerPosition.z);if(d<distance){best=door;distance=d;}}
+  if(!best)return false;
+  best.userData.doorOpen=!best.userData.doorOpen;
+  best.userData.doorTarget=best.userData.doorOpen?Math.PI/2:0;
+  setBuildNote(best.userData.doorOpen?'Door opened.':'Door closed.');return true;
+}
+function updateBuildDoors(dt){
+  for(const door of nearbyDoors){const hinge=door.userData.doorHinge;if(!hinge)continue;const target=door.userData.doorTarget||0;hinge.rotation.y+=(target-hinge.rotation.y)*Math.min(1,dt*8);}
+}
+function resolveBuildCollision(oldX,oldZ){
+  const radius=.34;
+  for(const obj of placedBuildPieces){
+    if(!buildSpecs[obj.userData.pieceType]?.solid)continue;
+    const box3=new THREE.Box3().setFromObject(obj);box3.expandByScalar(-.04);
+    const x=THREE.MathUtils.clamp(playerPosition.x,box3.min.x,box3.max.x),z=THREE.MathUtils.clamp(playerPosition.z,box3.min.z,box3.max.z);
+    if((playerPosition.x-x)**2+(playerPosition.z-z)**2<radius*radius){
+      const dx=Math.abs(playerPosition.x-x),dz=Math.abs(playerPosition.z-z);
+      if(dx>dz)playerPosition.x=oldX;else playerPosition.z=oldZ;
+    }
+  }
 }
 function undoBuildPiece(){const obj=placedBuildPieces.pop();if(obj){removeBuildPiece(obj);setBuildNote('Last piece undone.');}}
 function deleteLastBuildPiece(){undoBuildPiece();}
@@ -1269,13 +1308,15 @@ document.getElementById('build-toggle').addEventListener('click',()=>setBuildMod
 document.querySelectorAll('[data-piece]').forEach(b=>b.addEventListener('click',()=>selectBuildPiece(b.dataset.piece)));
 document.getElementById('build-rotate').addEventListener('click',()=>{buildRotation=(buildRotation+Math.PI/2)%(Math.PI*2);if(buildPreview)buildPreview.rotation.y=buildRotation;});
 document.getElementById('build-place').addEventListener('click',placeBuildPiece);
+renderer.domElement.addEventListener('dblclick',()=>{if(!buildMode)toggleNearbyDoor();});
 document.getElementById('build-undo').addEventListener('click',undoBuildPiece);
 document.getElementById('build-delete').addEventListener('click',deleteLastBuildPiece);
 document.getElementById('build-save').addEventListener('click',saveBuild);
 document.getElementById('build-load').addEventListener('click',loadBuild);
 document.getElementById('build-exit').addEventListener('click',()=>setBuildMode(false));
 
-let yaw=0,pitch=0;
+let yaw=0,cameraYaw=0,pitch=0;
+const playerVelocity=new THREE.Vector3();
 const playerOperator=createStarterOperator();
 playerOperator.root=playerOperator.group;
 playerOperator.root.position.copy(playerPosition);
@@ -2040,9 +2081,9 @@ renderer.domElement.addEventListener('click', () => {
 });
 document.addEventListener('mousemove', e => {
   if (document.pointerLockElement !== renderer.domElement) return;
-  yaw -= e.movementX * 0.0022;
+  cameraYaw -= e.movementX * 0.0022;
   pitch -= e.movementY * 0.0020;
-  pitch = THREE.MathUtils.clamp(pitch, -0.65, 0.65);
+  pitch = THREE.MathUtils.clamp(pitch, -0.95, 0.78);
 });
 
 renderer.domElement.addEventListener('pointerdown', e => {
@@ -2058,8 +2099,8 @@ renderer.domElement.addEventListener('pointermove', e => {
   const dy = e.clientY - lastLookY;
   lastLookX = e.clientX;
   lastLookY = e.clientY;
-  yaw -= dx * 0.004;
-  pitch = THREE.MathUtils.clamp(pitch - dy * 0.004, -0.65, 0.65);
+  cameraYaw -= dx * 0.004;
+  pitch = THREE.MathUtils.clamp(pitch - dy * 0.004, -0.95, 0.78);
 });
 function stopLook(e) { if (e.pointerId === lookPointer) lookPointer = null; }
 renderer.domElement.addEventListener('pointerup', stopLook);
@@ -2102,8 +2143,8 @@ function animate(now) {
   const oldPlayerX = playerPosition.x;
   if(buildMode){
     const buildDistance=4.25;
-    camera.position.x+=(playerPosition.x+Math.sin(yaw)*buildDistance-camera.position.x)*Math.min(1,dt*7);
-    camera.position.z+=(playerPosition.z+Math.cos(yaw)*buildDistance-camera.position.z)*Math.min(1,dt*7);
+    camera.position.x+=(playerPosition.x+Math.sin(cameraYaw)*buildDistance-camera.position.x)*Math.min(1,dt*7);
+    camera.position.z+=(playerPosition.z+Math.cos(cameraYaw)*buildDistance-camera.position.z)*Math.min(1,dt*7);
     camera.position.y+=(playerPosition.y+2.35-camera.position.y)*Math.min(1,dt*7);
     camera.lookAt(playerPosition.x,playerPosition.y+1.22+Math.tan(pitch)*2.8,playerPosition.z);
     updateBuildPreview();renderPoolScene();return;
@@ -2112,6 +2153,7 @@ function animate(now) {
   const forward = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - move.y;
   const sideways = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + move.x;
   const length = Math.hypot(forward,sideways);
+  updateBuildDoors(dt);
   const sprintHeld=!!(keys.ShiftLeft||keys.ShiftRight);
   let mountedSpeed=0;
   if(mountedHorse){
@@ -2138,15 +2180,25 @@ function animate(now) {
     playerPosition.set(mountedHorse.horse.root.position.x,0,mountedHorse.horse.root.position.z);
     updateMountedRider(mountedHorse,Math.abs(mountedSpeed),dt);
   }else{
-    if(length>.001){
-      const f=forward/Math.max(1,length),s=sideways/Math.max(1,length),speed=sprintHeld?8.5:5.2;
-      playerPosition.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt;
-      playerPosition.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*speed*dt;
-      playerPosition.x=THREE.MathUtils.clamp(playerPosition.x,-HALF_WORLD+.5,HALF_WORLD-.5);
-      playerPosition.z=THREE.MathUtils.clamp(playerPosition.z,-HALF_WORLD+.5,HALF_WORLD-.5);
-      if(blockedBySpawnHouse(playerPosition.x,oldPlayerZ))playerPosition.x=oldPlayerX;
-      if(blockedBySpawnHouse(playerPosition.x,playerPosition.z))playerPosition.z=oldPlayerZ;
+    const inputLength=Math.hypot(forward,sideways);
+    const f=inputLength>.001?forward/inputLength:0,s=inputLength>.001?sideways/inputLength:0;
+    const desiredX=(-Math.sin(cameraYaw)*f+Math.cos(cameraYaw)*s)*(sprintHeld?8.5:5.2);
+    const desiredZ=(-Math.cos(cameraYaw)*f-Math.sin(cameraYaw)*s)*(sprintHeld?8.5:5.2);
+    const accel=inputLength>.001?18:11;
+    playerVelocity.x=THREE.MathUtils.damp(playerVelocity.x,desiredX,accel,dt);
+    playerVelocity.z=THREE.MathUtils.damp(playerVelocity.z,desiredZ,accel,dt);
+    if(inputLength>.001){
+      const targetYaw=Math.atan2(-desiredX,-desiredZ);
+      const turn=Math.atan2(Math.sin(targetYaw-yaw),Math.cos(targetYaw-yaw));
+      yaw+=turn*Math.min(1,dt*13);
     }
+    playerPosition.x+=playerVelocity.x*dt;
+    playerPosition.z+=playerVelocity.z*dt;
+    playerPosition.x=THREE.MathUtils.clamp(playerPosition.x,-HALF_WORLD+.5,HALF_WORLD-.5);
+    playerPosition.z=THREE.MathUtils.clamp(playerPosition.z,-HALF_WORLD+.5,HALF_WORLD-.5);
+    if(blockedBySpawnHouse(playerPosition.x,oldPlayerZ))playerPosition.x=oldPlayerX;
+    if(blockedBySpawnHouse(playerPosition.x,playerPosition.z))playerPosition.z=oldPlayerZ;
+    resolveBuildCollision(oldPlayerX,oldPlayerZ);
     playerOperator.root.position.copy(playerPosition);
   }
   const velocityX=(playerPosition.x-oldPlayerX)/Math.max(dt,.0001);
@@ -2169,8 +2221,8 @@ function animate(now) {
     }
   }
   const followDistance=mountedHorse?6.8:4.25;
-  const desiredX=playerPosition.x+Math.sin(yaw)*followDistance;
-  const desiredZ=playerPosition.z+Math.cos(yaw)*followDistance;
+  const desiredX=playerPosition.x+Math.sin(cameraYaw)*followDistance;
+  const desiredZ=playerPosition.z+Math.cos(cameraYaw)*followDistance;
   camera.position.x+=(desiredX-camera.position.x)*Math.min(1,dt*7);
   camera.position.z+=(desiredZ-camera.position.z)*Math.min(1,dt*7);
   const cameraHeight=mountedHorse?4.15:2.35;
