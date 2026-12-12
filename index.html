@@ -75,7 +75,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #horse-jump{right:16px;bottom:calc(22px + env(safe-area-inset-bottom,0px));min-width:84px;height:66px;border-color:#d7e8b8;background:linear-gradient(145deg,#d5e6a8,#718d52)}
 #horse-dismount:active,#horse-jump:active{transform:scale(.95);filter:brightness(1.12)}
 #horse-jump:disabled{opacity:.55}
-</style><style>#workshop-modal{display:none;position:fixed;inset:0;z-index:60;background:#070c0bea;padding:12px}#workshop-modal.open{display:block}#workshop-frame{width:100%;height:100%;border:1px solid #9caf8a66;border-radius:14px;background:#171c25}#workshop-close{position:absolute;right:22px;top:22px;z-index:2;border:1px solid #a8bc9b;border-radius:9px;background:#18251d;color:#e8eadf;padding:10px 14px;font-weight:800}</style>
+</style><style>#workshop-modal{display:none;position:fixed;inset:0;z-index:60;background:#070c0bea;padding:12px}#workshop-modal.open{display:block}#workshop-frame{width:100%;height:100%;border:1px solid #9caf8a66;border-radius:14px;background:#171c25}#workshop-close{position:absolute;right:22px;top:22px;z-index:2;border:1px solid #a8bc9b;border-radius:9px;background:#18251d;color:#e8eadf;padding:10px 14px;font-weight:800}
+#build-toggle{position:fixed;right:12px;top:calc(54px + env(safe-area-inset-top,0px));z-index:22;padding:10px 13px;border:1px solid #c5d5b5aa;border-radius:10px;background:#18251deF;color:#e7efdF;font-weight:900;font-size:11px;letter-spacing:.12em;display:none;touch-action:manipulation}
+#build-panel{display:none;position:fixed;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:23;padding:10px;border:1px solid #b7c99b77;border-radius:14px;background:#101810ed;color:#edf3e8;backdrop-filter:blur(10px);max-height:42vh;overflow:auto}
+#build-panel.open{display:block}.build-title{font-size:11px;letter-spacing:.16em;font-weight:900;margin:0 0 8px;color:#d8e6c9}.build-parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.build-parts button,.build-actions button{min-height:38px;border:1px solid #71836b88;border-radius:8px;background:#202d23;color:#e4edda;font-size:10px;font-weight:800;padding:6px 4px;touch-action:manipulation}.build-parts button.active{background:#b5c991;color:#142016;border-color:#e2edc8}.build-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}.build-note{font-size:9px;color:#aab9a1;margin-top:7px;line-height:1.4}
+@media(orientation:landscape){#build-panel{left:auto;right:12px;bottom:12px;width:min(340px,42vw);max-height:72vh}.build-parts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 
 
 
@@ -171,6 +176,25 @@ close.addEventListener('click',()=>location.reload());
   });
 })();
 </script>
+
+<button id="build-toggle" type="button">BUILD</button>
+<section id="build-panel" aria-label="Construction tools">
+  <div class="build-title">WOODWORK / CONSTRUCTION</div>
+  <div class="build-parts">
+    <button data-piece="foundation" class="active">FOUNDATION</button><button data-piece="floor">FLOORBOARDS</button>
+    <button data-piece="wall">WALL</button><button data-piece="beam">BEAM</button>
+    <button data-piece="door">DOOR</button><button data-piece="window">WINDOW</button>
+    <button data-piece="stairs">STAIRS</button><button data-piece="roof">ROOF SLOPE</button>
+  </div>
+  <div class="build-actions">
+    <button id="build-rotate">ROTATE 90°</button><button id="build-place">PLACE</button>
+    <button id="build-undo">UNDO</button><button id="build-delete">DELETE LAST</button>
+    <button id="build-save">SAVE</button><button id="build-load">LOAD</button>
+    <button id="build-exit">EXIT BUILD</button>
+  </div>
+  <div class="build-note" id="build-note">Aim at the ground to position the preview. Pieces snap to a 1.5 m grid. Save is stored on this device.</div>
+</section>
+
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -1122,7 +1146,135 @@ function createStarterOperator() {
 }
 
 /* Core player state. Keep this initialized before horses and enemies spawn. */
+
 const playerPosition=new THREE.Vector3(0,0,0);
+
+/* MODULAR BUILD MODE — lightweight procedural wooden construction kit. */
+let buildMode=false,buildRotation=0,selectedBuildPiece='foundation',buildPreview=null;
+const placedBuildPieces=[];
+const buildRaycaster=new THREE.Raycaster();
+const buildCenter=new THREE.Vector2(0,0);
+const buildGroundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+const buildMaterials={
+  wood:new THREE.MeshStandardMaterial({color:0x805333,roughness:.88}),
+  light:new THREE.MeshStandardMaterial({color:0xb08050,roughness:.9}),
+  dark:new THREE.MeshStandardMaterial({color:0x4a3020,roughness:.9}),
+  glass:new THREE.MeshStandardMaterial({color:0x8bb9c5,roughness:.2,metalness:.12,transparent:true,opacity:.48}),
+  iron:new THREE.MeshStandardMaterial({color:0x343a35,roughness:.55,metalness:.55})
+};
+const buildSpecs={
+ foundation:{label:'Foundation',half:[1.5,.15,1.5],solid:false},
+ floor:{label:'Floorboards',half:[1.5,.08,1.5],solid:false},
+ wall:{label:'Wall',half:[1.5,1.25,.10],solid:true},
+ beam:{label:'Beam',half:[1.5,.10,.10],solid:true},
+ door:{label:'Door',half:[.5,1.1,.09],solid:true},
+ window:{label:'Window',half:[1.5,1.25,.10],solid:true},
+ stairs:{label:'Stairs',half:[.75,1.1,1.5],solid:false},
+ roof:{label:'Roof slope',half:[1.65,.12,1.65],solid:false}
+};
+function makeBuildPiece(type){
+  const g=new THREE.Group();g.userData.pieceType=type;
+  const add=(geo,mat,x,y,z,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.z=rz;m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
+  const box=(w,h,d,mat,x,y,z,rz=0)=>add(new THREE.BoxGeometry(w,h,d),mat,x,y,z,rz);
+  if(type==='foundation'){
+    box(3,.3,3,buildMaterials.dark,0,.15,0);
+    for(let i=0;i<5;i++)box(.045,.31,3,buildMaterials.light,-1.2+i*.6,.155,0);
+  }else if(type==='floor'){
+    for(let i=0;i<8;i++)box(3,.13,.36,i%2?buildMaterials.wood:buildMaterials.light,0,.065,-1.31+i*.375);
+    for(const z of [-1.2,0,1.2])box(3,.08,.08,buildMaterials.dark,0,-.015,z);
+  }else if(type==='wall'){
+    box(3,2.5,.18,buildMaterials.wood,0,1.25,0);
+    for(let x of [-1.42,0,1.42])box(.12,2.5,.24,buildMaterials.dark,x,1.25,0);
+    box(3,.16,.24,buildMaterials.light,0,2.42,0);
+  }else if(type==='beam'){
+    box(3,.2,.2,buildMaterials.dark,0,.1,0);
+  }else if(type==='door'){
+    box(1,2.2,.16,buildMaterials.wood,0,1.1,0);
+    box(.08,2.2,.2,buildMaterials.dark,-.54,1.1,0);
+    box(.08,2.2,.2,buildMaterials.dark,.54,1.1,0);
+    box(1.08,.09,.2,buildMaterials.light,0,2.2,0);
+    const knob= new THREE.Mesh(new THREE.SphereGeometry(.055,8,6),buildMaterials.iron);knob.position.set(.34,1.05,.11);g.add(knob);
+  }else if(type==='window'){
+    box(3,2.5,.16,buildMaterials.wood,0,1.25,0);
+    box(1.35,1.15,.08,buildMaterials.glass,0,1.42,.105);
+    for(const x of [-.76,.76])box(.12,1.45,.22,buildMaterials.dark,x,1.42,.1);
+    for(const y of [.68,2.16])box(1.62,.12,.22,buildMaterials.dark,0,y,.1);
+    box(.10,1.2,.23,buildMaterials.light,0,1.42,.12);
+    box(1.35,.10,.23,buildMaterials.light,0,1.42,.12);
+  }else if(type==='stairs'){
+    for(let i=0;i<7;i++){const h=(i+1)*.31,z=1.25-i*.39;box(1.5,h,.43,buildMaterials.wood,0,h/2,z);box(1.5,.06,.43,buildMaterials.light,0,h,z);}
+    for(const x of [-.68,.68]){const rail=box(.12,2.35,.12,buildMaterials.dark,x,1.12,-.1);rail.rotation.x=-.55;}
+  }else if(type==='roof'){
+    const left=box(2.15,.16,3.2,buildMaterials.dark,-.78,.85,0,-.52);
+    const right=box(2.15,.16,3.2,buildMaterials.wood,.78,.85,0,.52);
+    for(let i=0;i<5;i++){box(.035,.19,3.2,buildMaterials.light,-1.55+i*.36,.86,0,-.52);box(.035,.19,3.2,buildMaterials.light,.1+i*.36,.86,0,.52);}
+  }
+  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return g;
+}
+function setBuildNote(message){const el=document.getElementById('build-note');if(el)el.textContent=message;}
+function setBuildMode(on){
+  buildMode=!!on;
+  const panel=document.getElementById('build-panel'),toggle=document.getElementById('build-toggle');
+  if(panel)panel.classList.toggle('open',buildMode);
+  if(toggle)toggle.textContent=buildMode?'BUILDING':'BUILD';
+  if(buildPreview){scene.remove(buildPreview);buildPreview=null;}
+  if(buildMode){if(mountedHorse){setBuildNote('Dismount before building.');buildMode=false;panel.classList.remove('open');return;}makeBuildPreview();setBuildNote('Select a piece, aim at the ground, then tap PLACE.');}
+}
+function makeBuildPreview(){
+  if(buildPreview)scene.remove(buildPreview);
+  buildPreview=makeBuildPiece(selectedBuildPiece);
+  buildPreview.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.48;o.material.depthWrite=false;}});scene.add(buildPreview);
+}
+function selectBuildPiece(type){
+  if(!buildSpecs[type])return;selectedBuildPiece=type;
+  document.querySelectorAll('[data-piece]').forEach(b=>b.classList.toggle('active',b.dataset.piece===type));
+  if(buildMode)makeBuildPreview();
+}
+function updateBuildPreview(){
+  if(!buildMode||!buildPreview)return;
+  buildRaycaster.setFromCamera(buildCenter,camera);
+  const hit=new THREE.Vector3();
+  if(buildRaycaster.ray.intersectPlane(buildGroundPlane,hit)){
+    const x=Math.round(hit.x/1.5)*1.5,z=Math.round(hit.z/1.5)*1.5;
+    buildPreview.position.set(x,0,z);buildPreview.rotation.y=buildRotation;
+    buildPreview.visible=Math.abs(x)<HALF_WORLD-2&&Math.abs(z)<HALF_WORLD-2;
+  }else buildPreview.visible=false;
+}
+function placeBuildPiece(){
+  if(!buildMode||!buildPreview||!buildPreview.visible)return;
+  const type=selectedBuildPiece,obj=makeBuildPiece(type);
+  obj.position.copy(buildPreview.position);obj.rotation.y=buildRotation;
+  obj.userData.pieceType=type;obj.userData.buildId=Date.now()+Math.random();
+  scene.add(obj);placedBuildPieces.push(obj);
+  setBuildNote(buildSpecs[type].label+' placed. '+placedBuildPieces.length+' piece(s) in this build.');
+}
+function removeBuildPiece(obj){
+  if(!obj)return;scene.remove(obj);obj.traverse(o=>{if(o.geometry)o.geometry.dispose();});
+}
+function undoBuildPiece(){const obj=placedBuildPieces.pop();if(obj){removeBuildPiece(obj);setBuildNote('Last piece undone.');}}
+function deleteLastBuildPiece(){undoBuildPiece();}
+function saveBuild(){
+  const data=placedBuildPieces.map(o=>({type:o.userData.pieceType,x:o.position.x,y:o.position.y,z:o.position.z,rotation:o.rotation.y}));
+  try{localStorage.setItem('pvp-wood-build-v1',JSON.stringify(data));setBuildNote('Saved '+data.length+' piece(s) on this device.');}
+  catch(e){setBuildNote('Save failed: device storage is unavailable.');}
+}
+function loadBuild(){
+  let data;try{data=JSON.parse(localStorage.getItem('pvp-wood-build-v1')||'[]');}catch(e){data=[];}
+  if(!Array.isArray(data)){setBuildNote('No valid saved build found.');return;}
+  placedBuildPieces.splice(0).forEach(removeBuildPiece);
+  for(const item of data){if(!buildSpecs[item.type]||![item.x,item.y,item.z,item.rotation].every(Number.isFinite))continue;const obj=makeBuildPiece(item.type);obj.position.set(item.x,item.y,item.z);obj.rotation.y=item.rotation;obj.userData.pieceType=item.type;scene.add(obj);placedBuildPieces.push(obj);}
+  setBuildNote('Loaded '+placedBuildPieces.length+' piece(s).');
+}
+document.getElementById('build-toggle').addEventListener('click',()=>setBuildMode(!buildMode));
+document.querySelectorAll('[data-piece]').forEach(b=>b.addEventListener('click',()=>selectBuildPiece(b.dataset.piece)));
+document.getElementById('build-rotate').addEventListener('click',()=>{buildRotation=(buildRotation+Math.PI/2)%(Math.PI*2);if(buildPreview)buildPreview.rotation.y=buildRotation;});
+document.getElementById('build-place').addEventListener('click',placeBuildPiece);
+document.getElementById('build-undo').addEventListener('click',undoBuildPiece);
+document.getElementById('build-delete').addEventListener('click',deleteLastBuildPiece);
+document.getElementById('build-save').addEventListener('click',saveBuild);
+document.getElementById('build-load').addEventListener('click',loadBuild);
+document.getElementById('build-exit').addEventListener('click',()=>setBuildMode(false));
+
 let yaw=0,pitch=0;
 const playerOperator=createStarterOperator();
 playerOperator.root=playerOperator.group;
@@ -1948,6 +2100,7 @@ function animate(now) {
   const dt = Math.min((now - previous) / 1000, 0.04);
   previous = now;
   const oldPlayerX = playerPosition.x;
+  if(buildMode){updateBuildPreview();renderPoolScene();return;}
   const oldPlayerZ = playerPosition.z;
   const forward = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - move.y;
   const sideways = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + move.x;
@@ -2139,6 +2292,7 @@ startButton.addEventListener('click',()=>{
   startButton.disabled=true;
   menuStatus.textContent='Starting…';
   mainMenu.style.display='none';
+  document.getElementById('build-toggle').style.display='block';
   document.body.classList.add('playing');
   previous=performance.now();
 
