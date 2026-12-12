@@ -131,10 +131,10 @@ function buildGrassChunk(cx,cz,spacing){
 function updateGrassChunks(force=false){
  if(!grassReady||!groupSurface.visible)return;
  const size=1000,camX=clamp(camera.position.x,-HALF,HALF-.01),camZ=clamp(camera.position.z,-HALF,HALF-.01),cx=Math.floor((camX+HALF)/size),cz=Math.floor((camZ+HALF)/size),wanted=new Map();
- for(let z=-2;z<=2;z++)for(let x=-2;x<=2;x++){
+ for(let z=-1;z<=1;z++)for(let x=-1;x<=1;x++){
   const gx=cx+x,gz=cz+z;if(gx<0||gz<0||gx>=16||gz>=16)continue;
   const mx=-HALF+(gx+.5)*size,mz=-HALF+(gz+.5)*size,dist=Math.hypot(camX-mx,camZ-mz);
-  if(dist<1850){const spacing=dist<700?19:38;wanted.set(gx+','+gz,spacing)}
+  if(dist<1450){const spacing=dist<650?28:52;wanted.set(gx+','+gz,spacing)}
  }
  for(const [key,m] of grassChunks){const spacing=wanted.get(key);if(spacing===m.userData.spacing&&!force)wanted.delete(key);else{groupSurface.remove(m);grassChunks.delete(key)}}
  for(const [key,spacing] of wanted){const [gx,gz]=key.split(',').map(Number);buildGrassChunk(gx,gz,spacing)}
@@ -148,7 +148,7 @@ async function loadGrass(){
  if(!source)throw new Error('blade.glb loaded but contains no mesh');
  source.computeBoundingBox();source.translate(0,-source.boundingBox.min.y,0);source.computeBoundingSphere();
  grassGeometry=source;grassMaterial=material?material.clone():new THREE.MeshStandardMaterial({color:0x6d9b3d});
- grassMaterial.side=THREE.DoubleSide;grassMaterial.roughness=1;grassReady=true;updateGrassChunks(true);
+ grassMaterial.side=THREE.DoubleSide;grassMaterial.roughness=1;grassReady=true;
 }
 
 function pickGround(e){const r=renderer.domElement.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(v,camera);const hit=ray.intersectObject(terrainMesh,false)[0];return hit?hit.point:null}
@@ -168,7 +168,7 @@ $('viewCaves').onclick=()=>{groupSurface.visible=false;groupWater.visible=false;
 $('undo').onclick=()=>{const a=undoStack.pop();if(a){heights.set(a);updateTerrain();refreshForest();removeGrassChunks();updateGrassChunks(true);$('status').textContent='Terrain edit undone'}};
 $('reset').onclick=()=>{snapshot();heights.set(baseHeights);updateTerrain();refreshForest();removeGrassChunks();updateGrassChunks(true);$('status').textContent='Terrain reset'};
 $('export').onclick=()=>{const out=Array.from(heights),colors=[];let lo=Infinity,hi=-Infinity;for(let z=0;z<N;z++)for(let x=0;x<N;x++){const wx=-HALF+x*STEP,wz=-HALF+z*STEP,h=heights[idx(x,z)];lo=Math.min(lo,h);hi=Math.max(hi,h);let c;if(wz<-1800)c=new THREE.Color(0xb89a62);else if(wx>1000)c=new THREE.Color(0x777b5d);else if(wz>1600)c=new THREE.Color(0x656d58);else c=new THREE.Color(0x607b4b);c.lerp(new THREE.Color(0x77766c),smooth(700,1700,h)*.75);colors.push(c.getHex())}const data={format:'pvp-world',version:2,worldSize:W,terrainResolution:N,objects:[],terrain:out,terrainColors:colors,sourceWorld:{size:W,sourceResolution:N,heightRange:[lo,hi],treePlacements:forestPlacements.map(([x,z,scale,rotation])=>({x,z,scale,rotation}))},notes:'Full-resolution 257 x 257 terrain heightmap preserved at 16,000 x 16,000 metres.'};const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='pvp-cave-world-editor.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);$('status').textContent='Exported editor-compatible 121 × 121 terrain · import this JSON in PvP World Editor'};
-async function boot(){try{setProgress(8,'Building 16K terrain…');makeTerrain();setProgress(30,'Carving regional cave networks…');addCaveNetwork();setProgress(42,'Drawing cyan waterways…');buildWater();setProgress(52,'Loading original tree1.glb…');const count=await loadTrees();setProgress(72,'Loading original blade.glb grass…');await loadGrass();setProgress(94,'Finishing world…');$('status').textContent='16K world ready · '+count+' original GLB trees · blade grass';setProgress(100,'Ready');setTimeout(()=>$('loading').classList.add('hide'),350)}catch(err){console.error(err);$('loadmsg').textContent='World load failed: '+err.message+' — check connection and retry';$('status').textContent='Load error: '+err.message;$('progress').style.background='#d88b70';}}
+async function boot(){try{setProgress(8,'Building 16K terrain…');makeTerrain();setProgress(30,'Carving regional cave networks…');addCaveNetwork();setProgress(42,'Drawing cyan waterways…');buildWater();setProgress(52,'Loading original tree1.glb…');const count=await loadTrees();setProgress(72,'Loading original blade.glb grass…');await loadGrass();setProgress(94,'Finishing world…');$('status').textContent='16K world ready · '+count+' original GLB trees · blade grass';setProgress(100,'Ready');setTimeout(()=>{$('loading').classList.add('hide');setTimeout(()=>updateGrassChunks(true),250)},350)}catch(err){console.error(err);$('loadmsg').textContent='World load failed: '+err.message+' — check connection and retry';$('status').textContent='Load error: '+err.message;$('progress').style.background='#d88b70';}}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 let lastGrassCamera=0;function animate(){requestAnimationFrame(animate);orbit.update();const now=performance.now();if(now-lastGrassCamera>500){lastGrassCamera=now;updateGrassChunks()}renderer.render(scene,camera)}animate();boot();
 </script></body></html>
