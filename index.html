@@ -1120,6 +1120,14 @@ function createStarterOperator() {
   knight.attack=null;
   return knight;
 }
+
+/* Core player state. Keep this initialized before horses and enemies spawn. */
+const playerPosition=new THREE.Vector3(0,0,0);
+let yaw=0,pitch=0;
+const playerOperator=createStarterOperator();
+playerOperator.root=playerOperator.group;
+playerOperator.root.position.copy(playerPosition);
+scene.add(playerOperator.root);
 function animateStarterOperator(rig,dt,vx,vz,moving,sprinting) {
   rig.move=moving?(sprinting?'sprint':'walk'):null;
   rig.group.rotation.y=yaw;
