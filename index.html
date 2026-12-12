@@ -28,6 +28,13 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .menu-foot{margin-top:18px;color:#8c9c87;font-size:10px;letter-spacing:.08em}
 #menu-status{min-height:16px;margin-top:12px;color:#d2dfc7;font-size:11px}
 #offline-download{width:100%;min-height:46px;margin-top:12px;border:1px solid #879c7b88;border-radius:10px;background:#17251b;color:#dbe8d2;font-size:11px;font-weight:800;letter-spacing:.12em}#offline-download:disabled{opacity:.55}#offline-progress{height:4px;margin-top:10px;background:#ffffff20;border-radius:8px;overflow:hidden}#offline-progress-fill{height:100%;width:0;background:#b8d49b;transition:width .15s}#offline-detail{min-height:14px;margin-top:7px;color:#9eae96;font-size:10px}
+#settings-panel{display:none;position:fixed;inset:0;z-index:80;align-items:center;justify-content:center;padding:22px;background:#050907eF;color:#edf3e8}
+#settings-panel.open{display:flex}
+.settings-card{width:min(420px,100%);padding:24px 20px;border:1px solid #c5d5b544;border-radius:18px;background:linear-gradient(155deg,#1a281f,#0b120f);box-shadow:0 24px 90px #000b}
+.settings-title{margin:0 0 8px;font-size:20px;letter-spacing:.12em}
+.settings-note{color:#a7b7a0;font-size:12px;line-height:1.5;margin-bottom:14px}
+#settings-close{width:100%;min-height:42px;margin-top:16px;border:1px solid #879c7b88;border-radius:10px;background:#101a14;color:#dce8d2;font-weight:800}
+
 @media(orientation:portrait){.menu-panel{padding:28px 22px}#main-menu:after{content:'LANDSCAPE MODE RECOMMENDED';position:absolute;bottom:calc(20px + env(safe-area-inset-bottom,0px));font-size:9px;letter-spacing:.18em;color:#84927e}}
 
 #hud{position:fixed;top:env(safe-area-inset-top,10px);left:12px;z-index:5;padding:9px 12px;border:1px solid #ffffff22;border-radius:10px;background:#101810b8;color:#e8eee5;font-size:12px;letter-spacing:.03em;pointer-events:none;backdrop-filter:blur(8px)}
@@ -84,12 +91,20 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <div class="menu-subtitle">GRASS FIELD · ZOMBIE SURVIVAL</div>
     <button id="start-game" type="button">START GAME</button>
     <button id="character-workshop" type="button" style="width:100%;min-height:48px;margin-top:10px;border:1px solid #a8bc9b88;border-radius:11px;background:#18251d;color:#dce8d2;font-size:12px;font-weight:850;letter-spacing:.16em">CHARACTER WORKSHOP</button>
-      <div id="menu-status">Fullscreen · Landscape</div>
-    <button id="offline-download" type="button">DOWNLOAD FOR OFFLINE</button>
-    <div id="offline-progress"><div id="offline-progress-fill"></div></div>
-    <div id="offline-detail">Download game assets once to play without internet.</div>
+    <button id="open-settings" type="button" style="width:100%;min-height:44px;margin-top:10px;border:1px solid #879c7b88;border-radius:11px;background:#101a14;color:#dce8d2;font-size:11px;font-weight:850;letter-spacing:.16em">GAME SETTINGS</button>
+    <div id="menu-status">Fullscreen · Landscape</div>
     <div class="menu-foot">MOVE · TURN · FIGHT · SURVIVE</div>
   </div>
+</div>
+<div id="settings-panel" aria-hidden="true">
+  <section class="settings-card">
+    <h2 class="settings-title">GAME SETTINGS</h2>
+    <div class="settings-note">DEVICE STORAGE</div>
+    <button id="offline-download" type="button">DOWNLOAD FOR OFFLINE</button>
+    <div id="offline-progress"><div id="offline-progress-fill"></div></div>
+    <div id="offline-detail">Save the game and required assets on this device.</div>
+    <button id="settings-close" type="button">BACK</button>
+  </section>
 </div>
 
 <script>
@@ -2010,6 +2025,13 @@ requestAnimationFrame(animate);
 const offlineButton=document.getElementById('offline-download');
 const offlineFill=document.getElementById('offline-progress-fill');
 const offlineDetail=document.getElementById('offline-detail');
+const settingsPanel=document.getElementById('settings-panel');
+document.getElementById('open-settings').addEventListener('click',()=>{
+  settingsPanel.classList.add('open');settingsPanel.setAttribute('aria-hidden','false');
+});
+document.getElementById('settings-close').addEventListener('click',()=>{
+  settingsPanel.classList.remove('open');settingsPanel.setAttribute('aria-hidden','true');
+});
 let offlineDownloadRunning=false;
 async function downloadOfflineAssets(){
   if(offlineDownloadRunning)return;
@@ -2034,7 +2056,7 @@ async function downloadOfflineAssets(){
       'https://raw.githubusercontent.com/effekseer/ResourceData/master/samples/00_Basic/Simple_Ring_Shape2.efkefc',
       'https://raw.githubusercontent.com/effekseer/ResourceData/master/samples/00_Basic/Laser01.efkefc'
     ];
-    const cache=await caches.open('pvp-offline-v2');
+    const cache=await caches.open('pvp-offline-v5');
     let done=0,failed=[];
     for(const url of files){
       try{
