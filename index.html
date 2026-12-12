@@ -2100,7 +2100,14 @@ function animate(now) {
   const dt = Math.min((now - previous) / 1000, 0.04);
   previous = now;
   const oldPlayerX = playerPosition.x;
-  if(buildMode){updateBuildPreview();renderPoolScene();return;}
+  if(buildMode){
+    const buildDistance=4.25;
+    camera.position.x+=(playerPosition.x+Math.sin(yaw)*buildDistance-camera.position.x)*Math.min(1,dt*7);
+    camera.position.z+=(playerPosition.z+Math.cos(yaw)*buildDistance-camera.position.z)*Math.min(1,dt*7);
+    camera.position.y+=(playerPosition.y+2.35-camera.position.y)*Math.min(1,dt*7);
+    camera.lookAt(playerPosition.x,playerPosition.y+1.22+Math.tan(pitch)*2.8,playerPosition.z);
+    updateBuildPreview();renderPoolScene();return;
+  }
   const oldPlayerZ = playerPosition.z;
   const forward = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - move.y;
   const sideways = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + move.x;
