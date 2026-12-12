@@ -44,13 +44,12 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #joystick{position:fixed;left:22px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:118px;height:118px;border:1px solid #ffffff55;border-radius:50%;background:#10181055;z-index:8;touch-action:none}
 #stick{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#dce8d2aa;border:1px solid #ffffff88;box-shadow:0 2px 12px #0006;pointer-events:none}
 #lookhint{position:fixed;right:18px;bottom:calc(224px + env(safe-area-inset-bottom,0px));z-index:4;color:#e6eee0a0;font-size:11px;pointer-events:none}
-#attack-controls{position:fixed;right:16px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:12;display:flex;flex-direction:column;gap:8px;pointer-events:none}
-.attack-btn{width:76px;height:58px;border:1px solid #d9e8d088;border-radius:13px;background:linear-gradient(145deg,#26392fdc,#101a15ee);color:#edf6e9;box-shadow:0 5px 18px #0008;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 11px system-ui;letter-spacing:.06em;touch-action:none;pointer-events:auto;user-select:none;-webkit-user-select:none}
-.attack-btn small{font-size:9px;color:#b9cbb2;font-weight:500;letter-spacing:.02em}
+#attack-controls{position:fixed;right:16px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:12;display:flex;flex-direction:column;gap:9px;pointer-events:none}
+.attack-btn{width:76px;height:58px;border:1px solid #d9e8d088;border-radius:13px;background:linear-gradient(145deg,#26392fdc,#101a15ee);color:#edf6e9;box-shadow:0 5px 18px #0008;display:flex;align-items:center;justify-content:center;font:800 11px system-ui;letter-spacing:.08em;touch-action:none;pointer-events:auto;user-select:none;-webkit-user-select:none}
 .attack-btn:active,.attack-btn.pressed{background:linear-gradient(145deg,#607b52,#263c2d);transform:scale(.96);border-color:#dfffc2}
 #attack-slash{border-color:#b5d9d2aa}
-#attack-heavy{border-color:#d5a968aa}
-#attack-thrust{border-color:#8db9e9aa}
+#defend-button{border-color:#9cb7d9aa;background:linear-gradient(145deg,#28394bdc,#101722ee)}
+#defend-button.pressed{background:linear-gradient(145deg,#526f91,#263c52);border-color:#d6e8ff}
 @media(max-width:600px){#help{display:none}}
 @media(max-width:420px){#attack-controls{right:10px;gap:7px}.attack-btn{width:66px;height:54px}#lookhint{right:12px}}
 @media(hover:hover) and (pointer:fine){#joystick,#lookhint{display:none}#help{font-size:12px}}
@@ -132,10 +131,9 @@ close.addEventListener('click',()=>location.reload());
 <button id="horse-dismount" type="button">DISMOUNT</button>
 <button id="horse-jump" type="button">JUMP</button>
 <button id="door-interact" type="button">OPEN DOOR</button>
-<div id="attack-controls" aria-label="Sword attacks">
-  <button class="attack-btn" id="attack-thrust" data-attack="thrust" type="button">THRUST<small>3 · PIERCE</small></button>
-  <button class="attack-btn" id="attack-heavy" data-attack="heavy" type="button">HEAVY<small>2 · POWER</small></button>
-  <button class="attack-btn" id="attack-slash" data-attack="slash" type="button">SLASH<small>1 · QUICK</small></button>
+<div id="attack-controls" aria-label="Combat controls">
+  <button class="attack-btn" id="attack-slash" type="button">ATTACK</button>
+  <button class="attack-btn" id="defend-button" type="button">DEFEND</button>
 </div>
 <div id="pool-lab">
   <button id="pool-lab-toggle" type="button">POOL LAB · STAGE TEST</button>
@@ -1447,7 +1445,7 @@ function animateStarterOperator(rig,dt,vx,vz,moving,sprinting) {
   const forward=-Math.sin(yaw)*vx-Math.cos(yaw)*vz;
   const sideways=Math.cos(yaw)*vx-Math.sin(yaw)*vz;
   const speed=Math.hypot(vx,vz);
-  rig.move=moving?{forward:forward/Math.max(speed,.001),sideways:sideways/Math.max(speed,.001),speed,sprinting}:null;
+  rig.move=playerDead?null:defending?'block':moving?{forward:forward/Math.max(speed,.001),sideways:sideways/Math.max(speed,.001),speed,sprinting}:null;
   rig.group.rotation.y=yaw;
   rig.update(dt);
 }
@@ -2050,143 +2048,86 @@ const spiderEnemy = (() => {
   }
   return {root,update,damage,get dead(){return dead;},get hp(){return hp;}};
 })();
+let playerHP=100,playerDead=false;
 function playerDamage(amount){
-  // Temporary damage feedback until the player health HUD is introduced.
+  if(playerDead)return;
+  const damage=defending?Math.max(1,Math.round(amount*.28)):amount;
+  playerHP=Math.max(0,playerHP-damage);
+  spawnPlayerBlood();
   const hud=document.getElementById('hud');
-  hud.style.borderColor='#b74a9a';
-  setTimeout(()=>{hud.style.borderColor='#ffffff22';},180);
-}
-
-
-let effekseerContext=null;
-let effekseerLoadPromise=null;
-const effekseerEffects=new Map();
-const fallbackSlashes=[];
-const attackReadyAt={slash:0,heavy:0,thrust:0};
-const attackConfig={
-  slash:{duration:0.42,cooldown:0.30},
-  heavy:{duration:0.88,cooldown:0.82},
-  thrust:{duration:0.58,cooldown:0.58}
-};
-
-function createFallbackSlash(type) {
-  const colors={slash:0x9de7dc,heavy:0xffc36c,thrust:0x9ccfff};
-  const group=new THREE.Group();
-  const material=new THREE.MeshBasicMaterial({
-    color:colors[type],transparent:true,opacity:0.9,
-    blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide
-  });
-  const arc=new THREE.Mesh(
-    new THREE.TorusGeometry(type==='heavy'?1.18:0.92,0.035,6,30,Math.PI*1.2),
-    material
-  );
-  arc.rotation.z=-0.58;
-  group.add(arc);
-  group.position.set(
-    playerPosition.x-Math.sin(yaw)*0.95,
-    1.22,
-    playerPosition.z-Math.cos(yaw)*0.95
-  );
-  group.rotation.y=yaw;
-  group.rotation.x=type==='thrust'?0.25:0.55;
-  scene.add(group);
-  fallbackSlashes.push({group,material,age:0,duration:type==='heavy'?0.42:0.30});
-}
-
-function updateFallbackSlashes(dt) {
-  for(let i=fallbackSlashes.length-1;i>=0;i--){
-    const fx=fallbackSlashes[i];
-    fx.age+=dt;
-    const t=THREE.MathUtils.clamp(fx.age/fx.duration,0,1);
-    fx.material.opacity=(1-t)*0.9;
-    fx.group.scale.setScalar(0.75+t*0.55);
-    if(t>=1){
-      scene.remove(fx.group);
-      fx.group.traverse(o=>{
-        if(o.geometry)o.geometry.dispose();
-        if(o.material)o.material.dispose();
-      });
-      fallbackSlashes.splice(i,1);
-    }
+  const status=document.getElementById('status');
+  if(status)status.textContent='KNIGHT · '+playerHP+' HP';
+  hud.style.borderColor='#b74a4a';
+  if(!playerDead&&playerHP<=0){
+    playerDead=true;defending=false;defendButton.classList.remove('pressed');
+    playerOperator.fall();playerVelocity.set(0,0,0);
+    if(status)status.textContent='YOU DIED';
+  }else if(!defending){
+    playerOperator.stagger();
   }
+  setTimeout(()=>{if(!playerDead)hud.style.borderColor='#ffffff22';},180);
 }
 
-async function ensureEffekseer() {
-  if(effekseerContext)return true;
-  if(!effekseerLoadPromise){
-    effekseerLoadPromise=(async()=>{
-      const runtime=await import('https://cdn.jsdelivr.net/npm/effekseer-for-web@1.80.8/dist/index.js');
-      const cdn='https://cdn.jsdelivr.net/npm/effekseer-for-web@1.80.8/dist/';
-      await runtime.initRuntime({
-        backend:'webgl',
-        scriptPath:cdn+'effekseer-webgl.js',
-        wasmPath:cdn+'effekseer-webgl.wasm'
-      });
-      effekseerContext=await runtime.createContext({
-        backend:'webgl',
-        graphicsContext:renderer.getContext()
-      });
-      effekseerContext.setRestorationOfStatesFlag(false);
-      const base='https://raw.githubusercontent.com/effekseer/ResourceData/master/samples/00_Basic/';
-      const effectFiles={
-        slash:base+'Simple_Ribbon_Sword.efkefc',
-        heavy:base+'Simple_Ring_Shape2.efkefc',
-        thrust:base+'Laser01.efkefc'
-      };
-      await Promise.all(Object.entries(effectFiles).map(async([name,url])=>{
-        try{effekseerEffects.set(name,await effekseerContext.loadEffect(url));}
-        catch(error){console.warn('Effekseer effect unavailable:',name,error);}
-      }));
-      return effekseerEffects.size>0;
-    })().catch(error=>{
-      console.warn('Effekseer runtime unavailable; using local slash effects.',error);
-      return false;
-    });
-  }
-  return effekseerLoadPromise;
-}
 
-function playEffekseerAttack(type) {
-  if(!effekseerContext)return;
-  const effect=effekseerEffects.get(type);
-  if(!effect)return;
-  const x=playerPosition.x-Math.sin(yaw)*0.95;
-  const y=1.2;
-  const z=playerPosition.z-Math.cos(yaw)*0.95;
-  const handle=effekseerContext.play(effect,x,y,z);
-  if(handle){
-    handle.setRotation(0,yaw,0);
-    const scale=type==='heavy'?1.35:type==='thrust'?0.9:1.0;
-    handle.setScale(scale,scale,scale);
-  }
-}
-
-function startMeleeAttack(type) {
-  const config=attackConfig[type];
-  if(!config)return;
+const attackReadyAt={slash:0};
+function startMeleeAttack(){
+  if(mountedHorse||playerDead||defending)return;
   const now=performance.now();
-  if(now<attackReadyAt[type])return;
-  attackReadyAt[type]=now+config.cooldown*1000;
-  playerOperator.attack={type,elapsed:0,duration:config.duration,hitSet:new Set()};
+  if(now<attackReadyAt.slash)return;
+  attackReadyAt.slash=now+480;
+  playerOperator.attack={type:'slash',elapsed:0,duration:.52,spiderHit:false};
   playerOperator.playAttack();
-  if(!effekseerContext)createFallbackSlash(type);
-  ensureEffekseer().then(ready=>{
-    if(ready)playEffekseerAttack(type);
-  });
 }
-
-document.querySelectorAll('[data-attack]').forEach(button=>{
-  button.addEventListener('pointerdown',event=>{
-    event.preventDefault();
-    event.stopPropagation();
-    startMeleeAttack(button.dataset.attack);
-    button.classList.add('pressed');
-  });
-  const release=()=>button.classList.remove('pressed');
-  button.addEventListener('pointerup',release);
-  button.addEventListener('pointercancel',release);
-  button.addEventListener('lostpointercapture',release);
+const attackButton=document.getElementById('attack-slash');
+attackButton.addEventListener('pointerdown',event=>{
+  event.preventDefault();event.stopPropagation();
+  startMeleeAttack();attackButton.classList.add('pressed');
 });
+const releaseAttack=()=>attackButton.classList.remove('pressed');
+attackButton.addEventListener('pointerup',releaseAttack);
+attackButton.addEventListener('pointercancel',releaseAttack);
+attackButton.addEventListener('lostpointercapture',releaseAttack);
+
+let defending=false;
+const defendButton=document.getElementById('defend-button');
+defendButton.addEventListener('pointerdown',event=>{
+  event.preventDefault();event.stopPropagation();
+  if(playerDead||mountedHorse)return;
+  defending=true;defendButton.classList.add('pressed');playerOperator.move='block';
+});
+function releaseDefend(){
+  defending=false;defendButton.classList.remove('pressed');
+  if(!playerDead)playerOperator.move=null;
+}
+defendButton.addEventListener('pointerup',releaseDefend);
+defendButton.addEventListener('pointercancel',releaseDefend);
+defendButton.addEventListener('lostpointercapture',releaseDefend);
+
+const playerBlood=[];
+const playerBloodMaterial=new THREE.MeshBasicMaterial({color:0x9d1717,transparent:true,opacity:.9});
+const playerBloodGeometry=new THREE.SphereGeometry(1,6,5);
+for(let i=0;i<8;i++){
+  const mesh=new THREE.Mesh(playerBloodGeometry,playerBloodMaterial);
+  mesh.visible=false;scene.add(mesh);playerBlood.push({mesh,life:0,velocity:new THREE.Vector3()});
+}
+function spawnPlayerBlood(){
+  const origin=playerPosition.clone().add(new THREE.Vector3(0,1.25,0));
+  for(let i=0;i<4;i++){
+    const p=playerBlood.find(x=>x.life<=0);if(!p)break;
+    p.life=.22+Math.random()*.16;p.mesh.visible=true;
+    p.mesh.position.copy(origin);
+    p.mesh.scale.setScalar(.035+Math.random()*.035);
+    p.velocity.set((Math.random()-.5)*2,.5+Math.random()*1.2,(Math.random()-.5)*2);
+  }
+}
+function updatePlayerBlood(dt){
+  for(const p of playerBlood){
+    if(p.life<=0)continue;
+    p.life-=dt;p.velocity.y-=5*dt;p.mesh.position.addScaledVector(p.velocity,dt);
+    p.mesh.scale.multiplyScalar(Math.max(.85,1-dt*2.5));
+    if(p.life<=0)p.mesh.visible=false;
+  }
+}
 
 const keys = Object.create(null);
 const move = {x:0,y:0};
@@ -2197,9 +2138,9 @@ const joystick = document.getElementById('joystick');
 const stick = document.getElementById('stick');
 let joyPointer = null;
 
-addEventListener('keydown', e => { keys[e.code] = true; if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); if(!e.repeat){if(e.code==='Digit1')startMeleeAttack('slash');if(e.code==='Digit2')startMeleeAttack('heavy');if(e.code==='Digit3')startMeleeAttack('thrust');} });
-addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+addEventListener('keydown', e => { keys[e.code] = true; if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault(); if(!e.repeat&&e.code==='KeyF')startMeleeAttack(); if(e.code==='ShiftRight'&&!playerDead){defending=true;playerOperator.move='block';} });
+addEventListener('keyup', e => { keys[e.code] = false; if(e.code==='ShiftRight')releaseDefend(); });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; releaseDefend(); releaseAttack(); });
 
 renderer.domElement.addEventListener('click', () => {
   if (matchMedia('(hover:hover) and (pointer:fine)').matches && document.pointerLockElement !== renderer.domElement) {
@@ -2333,22 +2274,23 @@ function animate(now) {
   const velocityZ=(playerPosition.z-oldPlayerZ)/Math.max(dt,.0001);
   const moving=Math.hypot(velocityX,velocityZ)>.08;
   const sprinting=sprintHeld&&moving;
-  if(!mountedHorse)animateStarterOperator(playerOperator,dt,velocityX,velocityZ,moving,sprinting);
+  if(!mountedHorse)animateStarterOperator(playerOperator,dt,playerDead?0:velocityX,playerDead?0:velocityZ,playerDead?false:moving,sprinting);
   updateWildHorses(dt,now*.001);
   updateHorseInteraction();
   updateDoorInteract();
   spiderEnemy.update(dt);
   if(playerOperator.attack){
     const attack=playerOperator.attack,progress=attack.elapsed/attack.duration;
-    if(progress>.24&&progress<.78&&!attack.spiderHit){
+    if(progress>.25&&progress<.76&&!attack.spiderHit){
       const dx=spiderEnemy.root.position.x-playerPosition.x,dz=spiderEnemy.root.position.z-playerPosition.z;
       const dist=Math.hypot(dx,dz),facing=(-Math.sin(yaw)*dx-Math.cos(yaw)*dz)/Math.max(.001,dist);
       if(!spiderEnemy.dead&&dist<3.35&&facing>.05){
         attack.spiderHit=true;
-        spiderEnemy.damage(attack.type==='heavy'?48:attack.type==='thrust'?34:24,spiderEnemy.root.position.clone().add(new THREE.Vector3(0,1.4,0)),playerPosition);
+        spiderEnemy.damage(28,spiderEnemy.root.position.clone().add(new THREE.Vector3(0,1.4,0)),playerPosition);
       }
     }
   }
+  updatePlayerBlood(dt);
   const followDistance=mountedHorse?6.8:4.25;
   const desiredX=playerPosition.x+Math.sin(cameraYaw)*followDistance;
   const desiredZ=playerPosition.z+Math.cos(cameraYaw)*followDistance;
@@ -2358,15 +2300,10 @@ function animate(now) {
   const lookHeight=mountedHorse?2.85:1.22;
   camera.position.y+=(playerPosition.y+cameraHeight-camera.position.y)*Math.min(1,dt*7);
   camera.lookAt(playerPosition.x,playerPosition.y+lookHeight+Math.tan(pitch)*2.8,playerPosition.z);
-  updateFallbackSlashes(dt);
-  if(effekseerContext)effekseerContext.update(dt*60);
+  
   updateGrassChunks();
   renderPoolScene();
-  if(effekseerContext){
-    effekseerContext.setCameraFromThree(camera);
-    effekseerContext.draw();
-    renderer.resetState();
-  }
+remove effekseer draw
 }
 requestAnimationFrame(animate);
 
