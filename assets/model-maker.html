@@ -47,6 +47,7 @@ function build(){
  const cyl=(p,a,b,h,m,x,y,z,n=8)=>add(p,new THREE.CylinderGeometry(a,b,h,n),m,x,y,z);
  const joint=(p,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g};
  const broad=S.body===2,lean=S.body===0,shoulder=broad?.42:lean?.29:.35,waist=lean?.22:.27;
+ // legs and pelvis
  const hips=joint(model,0,1.02,0);
  cyl(hips,.22,.25,.32,pants,0,-.12,0,8);
  for(const side of [-1,1]){
@@ -55,46 +56,129 @@ function build(){
    cyl(leg,.085,.065,.42,S.bottom===1?metal:pants,0,-.7,0,7);
    box(leg,.14,.12,.28,metal,0,-.94,.06);
    const arm=joint(model,side*shoulder,.0,0);
-   ball(arm,.14,S.top===2?metal:cloth,0,1.48,0,1,.9,.9);
+   ball(arm,.14, S.top===2?metal:cloth,0,1.48,0,1,.9,.9);
    cyl(arm,.105,.085,.43,S.top===2?metal:cloth,0,1.22,0,7);
    ball(arm,.085,skin,0,1.0,0);
    cyl(arm,.072,.065,.25,skin,0,.84,0,7);
    ball(arm,.075,skin,0,.68,.015,.9,.8,.55);
+   // gauntlet / bracer
    if(S.top===2)cyl(arm,.11,.08,.36,metal,0,1.2,0,7);
  }
+ // torso silhouette and layered clothing
  const torso=joint(model,0,1.08,0);
  cyl(torso,waist,shoulder,.62,cloth,0,.42,0,8);
- if(S.top===2){cyl(torso,shoulder+.025,waist+.02,.62,metal,0,.42,0,8);box(torso,.075,.48,.035,mat(S.metal,.6),0,.43,.22);for(let y=.24;y<.72;y+=.13)ball(torso,.025,mat('#d8c18a',.55),0,y,.23)}
- else if(S.top===1){ball(torso,.2,metal,0,.62,.04,1.7,.62,.55);box(torso,.12,.46,.035,mat(S.metal,.5),0,.43,.22)}
- else if(S.top===3){cyl(torso,shoulder+.025,waist+.02,.72,cloth,0,.39,0,8);cyl(torso,.09,.11,.16,cloth,0,.82,0,8)}
- else cyl(torso,shoulder+.035,waist+.02,.72,cloth,0,.39,0,8);
- cyl(torso,waist+.025,waist+.025,.075,mat('#342c25'),0,.18,0,8);box(torso,.09,.09,.025,metal,0,.18,.24);
- for(const s of [-1,1])ball(torso,.13,metal,s*(shoulder-.04),.72,0,1.2,.65,1);
+ if(S.top===2){
+   cyl(torso,shoulder+.025,waist+.02,.62,metal,0,.42,0,8);
+   box(torso,.075,.48,.035,mat(S.metal,.6),0,.43,.22);
+   for(let y=.24;y<.72;y+=.13)ball(torso,.025,mat('#d8c18a',.55),0,y,.23);
+ }else if(S.top===1){
+   ball(torso,.2,metal,0,.62,.04,1.7,.62,.55);
+   box(torso,.12,.46,.035,mat(S.metal,.5),0,.43,.22);
+ }else if(S.top===3){
+   cyl(torso,shoulder+.025,waist+.02,.72,cloth,0,.39,0,8);
+   cyl(torso,.09,.11,.16,cloth,0,.82,0,8);
+ }else{
+   cyl(torso,shoulder+.035,waist+.02,.72,cloth,0,.39,0,8);
+ }
+ // belt, buckle and shoulder plates
+ cyl(torso,waist+.025,waist+.025,.075,mat('#342c25'),0,.18,0,8);
+ box(torso,.09,.09,.025,metal,0,.18,.24);
+ for(const s of [-1,1]){const p=ball(torso,.13,metal,s*(shoulder-.04),.72,0,1.2,.65,1)}
+ // neck and head: faceted ring-built Poly Knight style head
  cyl(model,.085,.09,.15,skin,0,1.94,0,7);
  const head=joint(model,0,2.18,0);
- const rings=[[.00,.105,.04,.105,.065,.06,.05,-.01,-.025],[.07,.135,.06,.125,.105,.05,.075,-.06,-.075],[.15,.14,.08,.135,.13,.05,.11,-.095,-.12],[.22,.13,.085,.125,.135,.04,.125,-.105,-.15],[.28,.15,.09,.14,.14,.04,.13,-.11,-.16],[.35,.12,.07,.105,.11,.02,.1,-.09,-.13],[.39,.045,.035,.035,.05,0,.045,-.05,-.07]].map(([y,f,a,b,c,d,e,g,h])=>[[0,y,f],[a,y,b],[c,y,d],[e,y,g],[0,y,h],[-e,y,g],[-c,y,d],[-a,y,b]]);
- const pos=[];for(let r=0;r<6;r++)for(let i=0;i<8;i++){const j=(i+1)%8,l=rings[r],u=rings[r+1];pos.push(...l[i],...l[j],...u[i],...l[j],...u[j],...u[i])}
+ const rings=[
+ [.00,.105,.04,.105,.065,.06,.05,-.01,-.025],
+ [.07,.135,.06,.125,.105,.05,.075,-.06,-.075],
+ [.15,.14,.08,.135,.13,.05,.11,-.095,-.12],
+ [.22,.13,.085,.125,.135,.04,.125,-.105,-.15],
+ [.28,.15,.09,.14,.14,.04,.13,-.11,-.16],
+ [.35,.12,.07,.105,.11,.02,.1,-.09,-.13],
+ [.39,.045,.035,.035,.05,0,.045,-.05,-.07]
+ ].map(([y,f,a,b,c,d,e,g,h])=>[[0,y,f],[a,y,b],[c,y,d],[e,y,g],[0,y,h],[-e,y,g],[-c,y,d],[-a,y,b]]);
+ const pos=[],idx=[];for(let r=0;r<6;r++)for(let i=0;i<8;i++){const j=(i+1)%8,l=rings[r],u=rings[r+1],base=pos.length/3;pos.push(...l[i],...l[j],...u[i],...l[j],...u[j],...u[i]);}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.computeVertexNormals();add(head,geo,skin);
+ // angular nose, brows, inset eyes, ears, mouth
  ball(head,.033,skin,0,.155,.14,.72,1.35,.7);
- for(const s of [-1,1]){ball(head,.052,skin,s*.145,.18,-.005,.55,1,.75);box(head,.075,.018,.025,dark,s*.058,.25,.139).rotation.z=-s*.08;ball(head,.031,dark,s*.058,.205,.137,.95,.75,.45);ball(head,.021,white,s*.058,.205,.151,.9,1,.5);ball(head,.012,eye,s*.058,.205,.16,.9,1,.5);ball(head,.006,dark,s*.058,.205,.166);ball(head,.004,white,s*.063,.211,.17)}
- box(head,.062,.014,.016,mat('#75483e'),0,.095,.145);ball(head,.075,skin,0,.045,.065,1,.7,.75);
- if(S.hair>0){ball(head,.17,hair,0,.32,-.01,1,.65,.92);if(S.hair===2){for(let i=-2;i<=2;i++){const spike=cyl(head,.018,.055,.17,hair,i*.055,.45,.04,4);spike.rotation.z=i*.16}}if(S.hair===3){const sweep=box(head,.22,.055,.09,hair,.035,.34,.095);sweep.rotation.z=-.2}if(S.hair===4){ball(head,.075,hair,0,.48,-.04);cyl(head,.025,.025,.07,metal,0,.43,-.04,6)}if(S.hair===5)cyl(head,.075,.035,.34,hair,0,.13,-.16,7).rotation.x=.12}
- if(S.helmet===1){cyl(head,.19,.18,.2,metal,0,.22,0,8);cyl(head,.19,.19,.045,mat(S.metal,.7),0,.12,.02,8);box(head,.23,.035,.035,dark,0,.2,.17);box(head,.035,.18,.035,metal,0,.19,.19)}else if(S.helmet===2){cyl(head,.19,.19,.3,metal,0,.18,0,8);ball(head,.19,metal,0,.29,-.01,1,.72,1);box(head,.24,.07,.045,dark,0,.17,.17);box(head,.035,.12,.025,mat('#343a42'),0,.17,.2)}
- if(S.cape){const cg=new THREE.PlaneGeometry(.58,S.cape===1?.62:1.15,3,5);cg.translate(0,-(S.cape===1?.31:.575),0);const cape=add(model,cg,capeMat,0,1.68,-.2);cape.rotation.x=-.08;cape.material.side=THREE.DoubleSide;box(model,.36,.06,.06,metal,0,1.72,-.18)}
- if(S.weapon){const prop=joint(model,.48,.9,.08);if(S.weapon===1){cyl(prop,.025,.025,.22,dark,0,0,0,6).rotation.z=PI/2;box(prop,.045,.04,.72,metal,0,.38,0);cyl(prop,.012,.085,.82,metal,0,1.13,0,5);box(prop,.2,.035,.05,mat(S.metal,.7),0,.52,0)}else if(S.weapon===2){cyl(prop,.028,.028,1.5,mat('#795637'),0,.68,0,7);ball(prop,.12,metal,0,1.48,0,1,.8,1);ball(prop,.07,mat('#7b9da0',.2),0,1.48,.09);ball(prop,.09,metal,0,-.08,0)}else{cyl(prop,.03,.03,.95,mat('#795637'),0,.35,0,7);box(prop,.38,.12,.13,metal,0,.86,0);ball(prop,.09,metal,.18,.86,0)}}
+ for(const s of [-1,1]){
+   ball(head,.052,skin,s*.145,.18,-.005,.55,1,.75);
+   box(head,.075,.018,.025,dark,s*.058,.25,.139).rotation.z=-s*.08;
+   const socket=ball(head,.031,dark,s*.058,.205,.137,.95,.75,.45);
+   ball(head,.021,white,s*.058,.205,.151,.9,1,.5);
+   ball(head,.012,eye,s*.058,.205,.16,.9,1,.5);
+   ball(head,.006,dark,s*.058,.205,.166);
+   ball(head,.004,white,s*.063,.211,.17);
+ }
+ box(head,.062,.014,.016,mat('#75483e'),0,.095,.145);
+ // jaw/chin facet
+ ball(head,.075,skin,0,.045,.065,1,.7,.75);
+ // hair geometry / hairline
+ if(S.hair>0){
+   ball(head,.17,hair,0,.32,-.01,1,.65,.92);
+   if(S.hair===2){for(let i=-2;i<=2;i++){const spike=cyl(head,.018,.055,.17,hair,i*.055,.45,.04,4);spike.rotation.z=i*.16;}}
+   if(S.hair===3){const sweep=box(head,.22,.055,.09,hair,.035,.34,.095);sweep.rotation.z=-.2;}
+   if(S.hair===4){ball(head,.075,hair,0,.48,-.04);cyl(head,.025,.025,.07,metal,0,.43,-.04,6);}
+   if(S.hair===5){cyl(head,.075,.035,.34,hair,0,.13,-.16,7).rotation.x=.12;}
+ }
+ // helmet/headgear
+ if(S.helmet===1){
+   cyl(head,.19,.18,.2,metal,0,.22,0,8);
+   const rim=cyl(head,.19,.19,.045,mat(S.metal,.7),0,.12,.02,8);
+   box(head,.23,.035,.035,dark,0,.2,.17);
+   box(head,.035,.18,.035,metal,0,.19,.19);
+ }else if(S.helmet===2){
+   cyl(head,.19,.19,.3,metal,0,.18,0,8);
+   ball(head,.19,metal,0,.29,-.01,1,.72,1);
+   box(head,.24,.07,.045,dark,0,.17,.17);
+   box(head,.035,.12,.025,mat('#343a42'),0,.17,.2);
+ }
+ // cape
+ if(S.cape){
+   const cg=new THREE.PlaneGeometry(.58,S.cape===1?.62:1.15,3,5);cg.translate(0,-(S.cape===1?.31:.575),0);
+   const cape=add(model,cg,capeMat,0,1.68,-.2);cape.rotation.x=-.08;cape.material.side=THREE.DoubleSide;
+   box(model,.36,.06,.06,metal,0,1.72,-.18);
+ }
+ // weapon hand prop, held with visible grip
+ if(S.weapon){
+   const hand=model.children.find(o=>o.position.x>0.2&&o.position.y===0);
+   const prop=joint(model,.48,.9,.08);
+   if(S.weapon===1){
+     cyl(prop,.025,.025,.22,dark,0,0,0,6).rotation.z=PI/2;
+     box(prop,.045,.04,.72,metal,0,.38,0);
+     const blade=cyl(prop,.012,.085,.82,metal,0,1.13,0,5);blade.rotation.z=0;
+     box(prop,.2,.035,.05,mat(S.metal,.7),0,.52,0);
+   }else if(S.weapon===2){
+     cyl(prop,.028,.028,1.5,mat('#795637'),0,.68,0,7);
+     ball(prop,.12,metal,0,1.48,0,1,.8,1);
+     ball(prop,.07,mat('#7b9da0',.2),0,1.48,.09);
+     ball(prop,.09,metal,0,-.08,0);
+   }else{
+     cyl(prop,.03,.03,.95,mat('#795637'),0,.35,0,7);
+     box(prop,.38,.12,.13,metal,0,.86,0);
+     ball(prop,.09,metal,.18,.86,0);
+   }
+ }
+ // ground shadow marker
  model.position.y=0;
 }
-let az=.48,el=.12,dist=5.2,targetY=1.23,down=null;
+let az=.48,el=.12,dist=5.2,targetY=1.23,down=null,pinch=0;
 function camera(){cam.position.set(Math.sin(az)*Math.cos(el)*dist,targetY+Math.sin(el)*dist,Math.cos(az)*Math.cos(el)*dist);cam.lookAt(0,targetY,0)}
 function resize(){const w=$('stage').clientWidth,h=$('stage').clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
 renderer.domElement.addEventListener('pointerdown',e=>{renderer.domElement.setPointerCapture(e.pointerId);down={x:e.clientX,y:e.clientY,id:e.pointerId}});
 renderer.domElement.addEventListener('pointermove',e=>{if(!down||down.id!==e.pointerId)return;az-=(e.clientX-down.x)*.009;el=Math.max(-.18,Math.min(.8,el+(e.clientY-down.y)*.006));down={x:e.clientX,y:e.clientY,id:e.pointerId}});
 renderer.domElement.addEventListener('pointerup',()=>down=null);renderer.domElement.addEventListener('pointercancel',()=>down=null);
-function drawUI(){const tabs=$('tabs'),opts=$('options');tabs.innerHTML='';choices.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[0];b.className=i===tab?'active':'';b.onclick=()=>{tab=i;drawUI()};tabs.appendChild(b)});opts.innerHTML='';choices[tab][1].forEach(([key,label,list])=>{const wrap=document.createElement('div');wrap.className='section';const l=document.createElement('label');l.textContent=label;wrap.appendChild(l);const row=document.createElement('div');row.className='chips';if(list){list.forEach((v,i)=>{const b=document.createElement('button');b.textContent=v;b.className=S[key]===i?'active':'';b.onclick=()=>{S[key]=i;rebuild();drawUI()};row.appendChild(b)})}else{(palettes[key]||[]).forEach(color=>{const b=document.createElement('button');b.className='swatch';b.style.background=color;b.title=color;b.onclick=()=>{S[key]=color;rebuild();drawUI()};row.appendChild(b)});const input=document.createElement('input');input.type='color';input.value=S[key];input.oninput=()=>{S[key]=input.value;rebuild()};row.appendChild(input)}wrap.appendChild(row);opts.appendChild(wrap)})}
+function drawUI(){
+ const tabs=$('tabs'),opts=$('options');tabs.innerHTML='';choices.forEach((c,i)=>{const b=document.createElement('button');b.textContent=c[0];b.className=i===tab?'active':'';b.onclick=()=>{tab=i;drawUI()};tabs.appendChild(b)});
+ opts.innerHTML='';choices[tab][1].forEach(([key,label,list])=>{const wrap=document.createElement('div');wrap.className='section';const l=document.createElement('label');l.textContent=label;wrap.appendChild(l);const row=document.createElement('div');row.className='chips';
+ if(list){list.forEach((v,i)=>{const b=document.createElement('button');b.textContent=v;b.className=S[key]===i?'active':'';b.onclick=()=>{S[key]=i;rebuild();drawUI()};row.appendChild(b)})}
+ else{(palettes[key]||[]).forEach(color=>{const b=document.createElement('button');b.className='swatch';b.style.background=color;b.title=color;b.onclick=()=>{S[key]=color;rebuild();drawUI()};row.appendChild(b)});const input=document.createElement('input');input.type='color';input.value=S[key];input.oninput=()=>{S[key]=input.value;rebuild()};row.appendChild(input)}
+ wrap.appendChild(row);opts.appendChild(wrap)});
+}
 let tab=0;function rebuild(){build();try{localStorage.setItem('pvp-character',JSON.stringify(S))}catch(e){}}
 $('random').onclick=()=>{for(const [key,label,list] of choices.flatMap(c=>c[1])){if(list)S[key]=Math.floor(Math.random()*list.length);else{const p=palettes[key]||[];if(p.length)S[key]=p[Math.floor(Math.random()*p.length)]}}rebuild();drawUI()};
 $('reset').onclick=()=>{S={...defaults};rebuild();drawUI()};
 $('export').onclick=()=>{const data={format:'pvp-character-preset',version:1,character:S};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pvp-character.json';a.click();URL.revokeObjectURL(a.href)};
-build();drawUI();(function loop(){requestAnimationFrame(loop);camera();renderer.render(scene,cam)})();
+build();drawUI();
+(function loop(){requestAnimationFrame(loop);camera();renderer.render(scene,cam)})();
 })();
 </script></body></html>
