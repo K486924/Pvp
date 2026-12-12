@@ -1764,7 +1764,7 @@ function animate(now) {
       playerFallVelocity-=18*dt;
       playerPosition.y+=playerFallVelocity*dt;
       if(playerPosition.y<=0){playerPosition.y=0;playerFallVelocity=0;playerIsFalling=false;}
-
+    }else updateGroundElevation();
     playerOperator.root.position.copy(playerPosition);
   }
   const velocityX=(playerPosition.x-oldPlayerX)/Math.max(dt,.0001);
