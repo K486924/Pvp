@@ -80,7 +80,7 @@ export function createAnimeCharacter({female=false, hairColor=0x563d28, cls="sta
     swept(arm,"upper sleeve",[[0,0,0],[s*.055,-.11,.005],[s*.085,-.24,.02]],[.095,.085,.066],M.coat,20);
     swept(arm,"forearm",[[s*.085,-.24,.02],[s*.10,-.35,.04],[s*.11,-.47,.07]],[.063,.056,.043],M.ivory,18);
     swept(arm,"glove hand",[[s*.11,-.46,.07],[s*.115,-.53,.08]],[.045,.038],M.skin,14);
-    swept(rig,"leg",[[s*.12,.68,0],[s*.13,.49,.01],[s*.13,.27,.02]],[female?.09:.11,female?.075:.09,.062],female?M.skin:M.dark,20);
+    swept(rig,"leg",[[s*.12,.68,0],[s*.13,.49,.01],[s*.13,.27,.02]],[female ? .09 : .11,female ? .075 : .09,.062],female?M.skin:M.dark,20);
     swept(rig,"boot shaft",[[s*.13,.29,.02],[s*.13,.16,.035],[s*.13,.07,.08]],[.074,.078,.075],M.boot,18);
     loft(rig,"boot toe",[[.025,s*.13,.13,.055,.10],[.07,s*.13,.13,.07,.13],[.11,s*.13,.10,.045,.09]],M.boot,20);
     panel(rig,"boot gold cuff",[[s*.20,.25,.055],[s*.06,.25,.055],[s*.06,.21,.06],[s*.20,.21,.06]],M.gold);
