@@ -30,33 +30,24 @@ select:focus,button:focus{border-color:var(--gold)}
 </head>
 <body>
 <div id="stage"></div>
-<header><div id="brand">THE FIRST REACH / CHARACTER LAB</div><div id="subtitle">Anime character studio · original stylised 3D rig</div></header>
+<header><div id="brand">THE FIRST REACH / CHARACTER LAB</div><div id="subtitle">Original anime-inspired base model · detailed mesh preview</div></header>
 <aside id="panel">
  <h2>CHARACTER SETUP</h2>
- <div class="group row">
-  <div><label for="gender">BODY</label><select id="gender"><option value="male">Male</option><option value="female">Female</option></select></div>
-  <div><label for="class">CLASS</label><select id="class"><option value="starter">Adventurer</option><option value="knight">Knight</option><option value="archer">Archer</option><option value="mage">Mage</option></select></div>
- </div>
  <div class="group">
-  <label for="hair">HAIRSTYLE</label><select id="hair"></select>
+  <label for="gender">BASE BODY</label><select id="gender"><option value="male">Male</option><option value="female">Female</option></select>
  </div>
  <div class="group">
   <label>HAIR COLOUR</label><div class="colors" id="colors"></div>
  </div>
  <div class="group">
-  <label>ANIMATION PREVIEW</label><div class="actions">
-   <button data-move="idle">Idle</button><button data-move="walk_f">Walk</button><button data-move="sprint_f">Run</button>
-  </div>
-  <div class="actions" style="margin-top:7px">
-   <button data-skill="slash">Slash</button><button data-skill="fire">Cast</button><button data-skill="shoot">Shoot</button>
-  </div>
+  <label>MODEL STATUS</label><div id="modelnote" style="font-size:11px;line-height:1.5;color:#c3cabb">Detailed static mesh base. Skeleton weighting, facial blendshapes and animation rig are the next modelling stage.</div>
  </div>
  <div class="group">
   <button id="export">EXPORT CHARACTER GLB</button>
-  <div id="status">Anime character rig ready. Drag to rotate; pinch to zoom.</div>
+  <div id="status">Detailed mesh model ready. Drag to rotate; pinch to zoom. Skeleton and animation rig are not yet added.</div>
  </div>
 </aside>
-<div id="hint">Drag to orbit · Pinch to zoom · Original anime-inspired character preview</div>
+<div id="hint">Drag to orbit · Pinch to zoom · Detailed mesh base model</div>
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -89,23 +80,21 @@ let character=null,clock=new THREE.Clock(),hairColor=0x563d28;
 const hairColors=[0x563d28,0x17191f,0x9a6335,0xb9a06b,0x8f3435,0x536d86,0xeee0c5,0x6e7c4a];
 const colorBox=$("colors");
 hairColors.forEach((hex,i)=>{const b=document.createElement("button");b.className="swatch"+(i===0?" active":"");b.style.background="#"+hex.toString(16).padStart(6,"0");b.title="#"+hex.toString(16).padStart(6,"0");b.addEventListener("click",()=>{hairColor=hex;colorBox.querySelectorAll("button").forEach(x=>x.classList.remove("active"));b.classList.add("active");rebuild()});colorBox.appendChild(b)});
-for(let i=0;i<10;i++){const o=document.createElement("option");o.value=String(i);o.textContent=["Classic","Side-swept","Long layers","Twin locks","Short crop","Wild fringe","Elegant","Windswept","Layered bob","Front braid"][i];$("hair").appendChild(o)}
+
 function rebuild(){
  if(character){scene.remove(character.group);character=null}
  const female=$("gender").value==="female";
- character=createAnimeCharacter({female,cls:$("class").value,hairColor});
- character.hair(Number($("hair").value));
+ character=createAnimeCharacter({female,hairColor});
+ 
  character.setHitboxesVisible(false);
  scene.add(character.group);
  character.group.position.set(0,0,0);
  character.move="idle";
- $("status").textContent=(female?"Female":"Male")+" adventurer · "+$("class").selectedOptions[0].text+" · Style "+(Number($("hair").value)+1);
+ $("status").textContent=(female?"Female":"Male")+" base mesh loaded. Static model; no skeletal animation yet.";
 }
 $("gender").addEventListener("change",rebuild);
-$("class").addEventListener("change",rebuild);
-$("hair").addEventListener("change",rebuild);
-document.querySelectorAll("[data-move]").forEach(b=>b.addEventListener("click",()=>{if(character){character.revive(b.dataset.move);character.move=b.dataset.move;$("status").textContent="Playing "+b.textContent.toLowerCase()+" animation."}}));
-document.querySelectorAll("[data-skill]").forEach(b=>b.addEventListener("click",()=>{if(character){character.revive("idle");const ok=character.triggerSkill(b.dataset.skill);$("status").textContent=ok?"Playing "+b.textContent.toLowerCase()+" action.":"That action is not available for this character rig."}}));
+
+
 $("export").addEventListener("click",()=>{
  if(!character)return;
  const button=$("export");button.disabled=true;button.textContent="EXPORTING…";
@@ -116,7 +105,7 @@ $("export").addEventListener("click",()=>{
   a.href=url;a.download="first-reach-"+$("gender").value+"-"+$("class").value+".glb";a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1500);
   button.disabled=false;button.textContent="EXPORT CHARACTER GLB";
-  $("status").textContent="GLB exported. The file contains the current anime character geometry and materials. Procedural preview animation is not baked into the GLB.";
+  $("status").textContent="GLB exported. The file contains the detailed static mesh geometry and materials. It does not yet contain a weighted skeleton or baked animation.";
  },error=>{
   console.error(error);button.disabled=false;button.textContent="EXPORT CHARACTER GLB";
   $("status").textContent="Export failed: "+(error?.message||error);
