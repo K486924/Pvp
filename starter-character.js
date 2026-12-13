@@ -789,7 +789,7 @@ export function createPeasant(opt = {}) {
       opacity: 0.55
     });
 
-    const colliders = colliderSpecs.map(spec => {
+    const colliders = colliderSpecs.filter(spec => spec.joint && spec.joint.matrixWorld).map(spec => {
       const debugMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(spec.radius, 1), hbMat);
       hitboxGroup.add(debugMesh);
       return {
@@ -1060,6 +1060,7 @@ export function createPeasant(opt = {}) {
       const D0 = 0.86 * fxAnchors.bowR + 0.24;
       const hd = D0 + f * (1.10 - D0);
       A.L.hd.getWorldPosition(_ikHand);
+      if (!fxAnchors.bowRoot || !fxAnchors.bowRoot.matrixWorld) return 0;
       _ikDir.set(0, 0, 1).transformDirection(fxAnchors.bowRoot.matrixWorld);   // arrow direction
       _ikT.copy(_ikHand).addScaledVector(_ikDir, -hd);                          // string hand target (world)
       torso.worldToLocal(_ikT);                                                  // -> torso space
