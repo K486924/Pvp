@@ -38,10 +38,13 @@ canvas{display:block;width:100%;height:100%}
  <div id="mapframe" class="panel"><canvas id="map" width="220" height="220"></canvas></div>
  <div id="hint" class="panel">Drag to look around · Pinch / scroll to zoom · Map is 600 metres across</div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js";
 (() => {
 'use strict';
+const gltfLoader=new GLTFLoader();
+const grassShaders=[];
 const SIZE=600, HALF=300, SEED=7319;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0xa9c0a0);
@@ -111,16 +114,10 @@ flatPath([[-300,80],[-180,65],[-100,40],[-45,15],[-25,-10],[30,-45],[120,-70],[3
 flatPath([[-45,15],[-70,75],[-105,130],[-165,180]],3.3);
 flatPath([[-25,-10],[5,-80],[35,-145],[90,-220]],3.0);
 flatPath([[-45,15],[-5,55],[45,95],[90,135]],2.8);
-const treeGeo=new THREE.ConeGeometry(1,1,6,1);
-const trunkGeo=new THREE.CylinderGeometry(.16,.23,1,5);
-const trunkMat=new THREE.MeshStandardMaterial({color:0x60452e,roughness:1});
-const leafMats=[0x31583c,0x3e6843,0x486f47,0x567b4a,0x2e5139].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1,flatShading:true}));
 const treeData=[];
 let rng=SEED;function rand(){rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296}
 function inVillage(x,z){return Math.hypot(x+35,z-25)<76}
 function nearRiver(x,z){const p=riverCurve.getPoint(Math.max(0,Math.min(1,(z+310)/620)));return Math.hypot(x-p.x,z-p.z)<13}
-const trunkMatrices=[],crownMatrices=leafMats.map(()=>[]);
-const dummy=new THREE.Object3D();
 for(let i=0;i<2350;i++){
  const x=rand()*580-290,z=rand()*580-290;
  if(inVillage(x,z)||nearRiver(x,z))continue;
@@ -129,27 +126,175 @@ for(let i=0;i<2350;i++){
  const forestSouth=z< -180&&x<110;
  const density=(forestWest||forestNorth||forestSouth)?1:(noise(x/85,z/85)>.61?.35:0);
  if(rand()>density)continue;
- const scale=.78+rand()*1.25,y=heightAt(x,z),idx=Math.floor(rand()*leafMats.length);
- treeData.push({x,z,y,scale});
- dummy.position.set(x,y+scale*.34,z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(scale);dummy.updateMatrix();trunkMatrices.push(dummy.matrix.clone());
- dummy.position.set(x,y+scale*1.05,z);dummy.rotation.set(0,rand()*Math.PI,0);dummy.scale.set(scale*.83,scale*2.0,scale*.83);dummy.updateMatrix();crownMatrices[idx].push(dummy.matrix.clone());
+ treeData.push({x,z,y:heightAt(x,z),scale:.72+rand()*.7,type:rand()<.5?1:2,rotation:rand()*Math.PI*2});
 }
-const trunkInstances=new THREE.InstancedMesh(trunkGeo,trunkMat,trunkMatrices.length);
-trunkMatrices.forEach((m,i)=>trunkInstances.setMatrixAt(i,m));
-trunkInstances.instanceMatrix.needsUpdate=true;trunkInstances.castShadow=false;trunkInstances.receiveShadow=false;scene.add(trunkInstances);
-crownMatrices.forEach((matrices,i)=>{if(!matrices.length)return;const mesh=new THREE.InstancedMesh(treeGeo,leafMats[i],matrices.length);matrices.forEach((m,j)=>mesh.setMatrixAt(j,m));mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=false;scene.add(mesh)});
-const rockGeo=new THREE.DodecahedronGeometry(1,0),rockMat=new THREE.MeshStandardMaterial({color:0x77766b,roughness:1,flatShading:true});
+function addInstancedModel(root,entries,targetHeight,scaleFactor=1){
+ root.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(root);
+ const size=bounds.getSize(new THREE.Vector3());
+ const centre=bounds.getCenter(new THREE.Vector3());
+ const normalScale=targetHeight/Math.max(.001,size.y);
+ const normalise=new THREE.Matrix4().makeTranslation(-centre.x*normalScale,-bounds.min.y*normalScale,-centre.z*normalScale)
+  .multiply(new THREE.Matrix4().makeScale(normalScale,normalScale,normalScale));
+ const sources=[];
+ root.traverse(obj=>{if(obj.isMesh&&obj.geometry&&obj.material)sources.push(obj)});
+ for(const source of sources){
+  const geometry=source.geometry.clone();
+  const mesh=new THREE.InstancedMesh(geometry,source.material,entries.length);
+  mesh.name='GLB_INSTANCED_'+(root.name||'asset');
+  const sourceMatrix=normalise.clone().multiply(source.matrixWorld);
+  const base=new THREE.Matrix4(),rotation=new THREE.Matrix4(),scaling=new THREE.Matrix4(),world=new THREE.Matrix4();
+  const dummy=new THREE.Object3D();
+  for(let i=0;i<entries.length;i++){
+   const e=entries[i];
+   dummy.position.set(e.x,e.y,e.z);dummy.rotation.set(0,e.rotation||0,0);
+   const sc=(e.scale||1)*scaleFactor;
+   dummy.scale.setScalar(sc);dummy.updateMatrix();
+   world.multiplyMatrices(dummy.matrix,sourceMatrix);
+   mesh.setMatrixAt(i,world);
+  }
+  mesh.instanceMatrix.needsUpdate=true;mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+  mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true;
+  scene.add(mesh);
+ }
+}
+function loadTreeSet(path,entries,targetHeight){
+ if(!entries.length)return;
+ gltfLoader.load(path,gltf=>addInstancedModel(gltf.scene,entries,targetHeight),undefined,error=>console.warn('Tree asset failed:',path,error));
+}
+loadTreeSet('./assets/tree/t1.glb',treeData.filter(t=>t.type===1),6.5);
+loadTreeSet('./assets/tree/t2.glb',treeData.filter(t=>t.type===2),8.0);
+
+// Dense, edge-to-edge blade placement. Village grass is restricted to irregular yard patches.
+const GRASS_STEP=.48;
+const villagePatches=[
+ [-101,-17,10,7],[-25,-57,11,8],[-2,18,9,7],[-103,51,9,7],
+ [-38,73,10,7],[-66,88,8,6],[-4,-3,7,6],[-84,-43,8,6],
+ [-17,55,7,5],[-112,22,7,6],[-50,-5,6,5]
+];
+const villageHouses=[[-75,-5,4.0,3.4],[-42,-28,5.0,4.6],[-8,-10,5.0,4.0],[-55,34,4.0,3.4],[-12,38,7.0,3.6],[-85,65,4.0,3.4]];
+const villageRoads=[[[-45,15],[-25,-10]], [[-25,-10],[30,-45]], [[-45,15],[-70,75]], [[-45,15],[-5,55]]];
+function pointSegmentDistance(px,pz,a,b){
+ const dx=b[0]-a[0],dz=b[1]-a[1],den=dx*dx+dz*dz;
+ const t=den?Math.max(0,Math.min(1,((px-a[0])*dx+(pz-a[1])*dz)/den)):0;
+ return Math.hypot(px-(a[0]+dx*t),pz-(a[1]+dz*t));
+}
+function villageGrassAllowed(x,z){
+ if(!inVillage(x,z))return true;
+ for(const h of villageHouses)if(Math.abs(x-h[0])<h[2]*.5+1.7&&Math.abs(z-h[1])<h[3]*.5+1.7)return false;
+ if(Math.hypot(x+35,z-25)<5.2)return false;
+ for(const road of villageRoads)if(pointSegmentDistance(x,z,road[0],road[1])<2.8)return false;
+ for(const p of villagePatches){
+  const dx=(x-p[0])/p[2],dz=(z-p[1])/p[3];
+  const edgeNoise=(hash(Math.floor(x*1.7),Math.floor(z*1.7))-.5)*.20;
+  if(dx*dx+dz*dz<1+edgeNoise)return true;
+ }
+ return false;
+}
+function grassCell(ix,iz){
+ const jx=(hash(ix+SEED,iz)-.5)*.52,jz=(hash(ix,iz-SEED)-.5)*.52;
+ const x=-HALF+(ix+.5)*GRASS_STEP+jx,z=-HALF+(iz+.5)*GRASS_STEP+jz;
+ return {x,z,y:heightAt(x,z),rotation:hash(ix+17,iz-31)*Math.PI*2,scale:.72+hash(ix-43,iz+79)*.62};
+}
+function loadGrass(){
+ gltfLoader.load('./assets/environment/ground/blade.glb',gltf=>{
+  const root=gltf.scene;root.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),centre=bounds.getCenter(new THREE.Vector3());
+  const targetHeight=.78,ns=targetHeight/Math.max(.001,size.y);
+  const normalise=new THREE.Matrix4().makeTranslation(-centre.x*ns,-bounds.min.y*ns,-centre.z*ns).multiply(new THREE.Matrix4().makeScale(ns,ns,ns));
+  const sources=[];root.traverse(o=>{if(o.isMesh&&o.geometry&&o.material)sources.push(o)});
+  const cells=Math.ceil(SIZE/GRASS_STEP);let count=0;
+  for(let iz=0;iz<cells;iz++)for(let ix=0;ix<cells;ix++){const p=grassCell(ix,iz);if(villageGrassAllowed(p.x,p.z))count++}
+  const meshes=[];
+  for(const source of sources){
+   const mat=Array.isArray(source.material)?source.material.map(m=>m.clone()):source.material.clone();
+   const materials=Array.isArray(mat)?mat:[mat];
+   for(const material of materials){
+    material.roughness=.92;
+    material.onBeforeCompile=shader=>{
+     shader.uniforms.uGrassTime={value:0};
+     shader.vertexShader='uniform float uGrassTime;\n'+shader.vertexShader;
+     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\ntransformed.x += sin((instanceMatrix[3].x + instanceMatrix[3].z) * 0.075 + uGrassTime * 1.35) * transformed.y * 0.13;\n#endif');
+     grassShaders.push(shader);
+    };
+   }
+   const mesh=new THREE.InstancedMesh(source.geometry,mat,count);
+   mesh.name='FULL_FIELD_GRASS';mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true;
+   const sourceMatrix=normalise.clone().multiply(source.matrixWorld),dummy=new THREE.Object3D(),world=new THREE.Matrix4();
+   let n=0;
+   for(let iz=0;iz<cells;iz++)for(let ix=0;ix<cells;ix++){
+    const p=grassCell(ix,iz);if(!villageGrassAllowed(p.x,p.z))continue;
+    dummy.position.set(p.x,p.y+.015,p.z);dummy.rotation.set(0,p.rotation,0);dummy.scale.set(p.scale,p.scale,p.scale);dummy.updateMatrix();
+    world.multiplyMatrices(dummy.matrix,sourceMatrix);mesh.setMatrixAt(n++,world);
+   }
+   mesh.count=n;mesh.instanceMatrix.needsUpdate=true;mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+   scene.add(mesh);meshes.push(mesh);
+  }
+  console.info('Grass field loaded:',count,'dense blade placements across the terrain; village patches only.');
+ },undefined,error=>console.error('Grass blade model failed to load:',error));
+}
+loadGrass();const rockGeo=new THREE.DodecahedronGeometry(1,0),rockMat=new THREE.MeshStandardMaterial({color:0x77766b,roughness:1,flatShading:true});
 for(let i=0;i<230;i++){let x=rand()*580-290,z=rand()*580-290;if(inVillage(x,z)||nearRiver(x,z))continue;let s=.35+rand()*1.3;const m=new THREE.Mesh(rockGeo,rockMat);m.position.set(x,heightAt(x,z)+s*.35,z);m.scale.set(s,s*.7,s*.8);m.rotation.set(rand(),rand()*3,rand());m.castShadow=true;scene.add(m)}
-// Small village footprint around the central spawn.
+// Six village plots. Temporary boxes remain only until the modular GLB kit finishes loading.
 const buildingMats=[0x9c7954,0xb08c62,0x8e7458].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
 const roofMat=new THREE.MeshStandardMaterial({color:0x665044,roughness:1});
-function house(x,z,w,d,h,rot=0){
+const fallbackHouses=[];
+function fallbackHouse(x,z,w,d,h,rot=0){
  const y=heightAt(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;
  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),buildingMats[Math.floor(rand()*buildingMats.length)]);body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
  const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.76,h*.8,4),roofMat);roof.position.y=h+h*.28;roof.rotation.y=Math.PI/4;roof.castShadow=true;g.add(roof);
- const door=new THREE.Mesh(new THREE.BoxGeometry(w*.18,h*.55,.08),new THREE.MeshStandardMaterial({color:0x392c22}));door.position.set(0,h*.275,d/2+.045);g.add(door);scene.add(g);
+ const door=new THREE.Mesh(new THREE.BoxGeometry(w*.18,h*.55,.08),new THREE.MeshStandardMaterial({color:0x392c22}));door.position.set(0,h*.275,d/2+.045);g.add(door);
+ scene.add(g);fallbackHouses.push(g);
 }
-house(-75,-5,12,10,7,.2);house(-42,-28,10,9,6,-.4);house(-8,-10,13,10,7,.5);house(-55,34,9,8,5,.1);house(-12,38,11,9,6,-.2);house(-85,65,10,8,5,.4);
+fallbackHouse(-75,-5,12,10,7,.2);fallbackHouse(-42,-28,10,9,6,-.4);fallbackHouse(-8,-10,13,10,7,.5);
+fallbackHouse(-55,34,9,8,5,.1);fallbackHouse(-12,38,11,9,6,-.2);fallbackHouse(-85,65,10,8,5,.4);
+
+function loadVillageKit(){
+ gltfLoader.load('./assets/environment/ground/village_house_kit.glb',gltf=>{
+  const parts=new Map();
+  const normalName=n=>(n||'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+  gltf.scene.traverse(node=>{
+   const key=normalName(node.name);
+   if(key&&/^(body_|upper_|roof_|door_|window_|chimney_|porch_|steps_|barrel$|crate_stack$|woodpile$|well$|fence_section$|hanging_sign$|lantern_post$|haystack$|window_box$)/.test(key)){
+    const clone=node.clone(true);
+    clone.position.set(0,0,0);clone.rotation.set(0,0,0);clone.scale.set(1,1,1);clone.updateMatrix();
+    parts.set(key,clone);
+   }
+  });
+  function addPart(group,name,x=0,y=0,z=0,rotation=0){
+   const part=parts.get(name);
+   if(!part){console.warn('House kit part missing:',name);return}
+   const clone=part.clone(true);clone.position.set(x,y,z);clone.rotation.y=rotation;clone.scale.set(1,1,1);clone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});group.add(clone);
+  }
+  function assembleHouse(x,z,rotation,recipe){
+   const group=new THREE.Group();group.position.set(x,heightAt(x,z),z);group.rotation.y=rotation;
+   if(recipe==='cottage'){
+    addPart(group,'body_small_plaster');addPart(group,'roof_gable_thatch_small',0,2.6,0);
+    addPart(group,'door_plank',0,0,1.68);addPart(group,'window_shutter',-1.05,1.4,1.68);addPart(group,'window_shutter',1.05,1.4,1.68);
+    addPart(group,'chimney_stone',1.15,4.02,-.45);
+   }else if(recipe==='manor'){
+    addPart(group,'body_medium_stone');addPart(group,'roof_hip_tile_medium',0,2.6,0);
+    addPart(group,'door_arched',0,0,1.98);addPart(group,'window_round',-1.25,1.4,1.98);addPart(group,'window_round',1.25,1.4,1.98);
+    addPart(group,'porch_awning',0,0,2.0);
+   }else if(recipe==='farm'){
+    addPart(group,'body_long_timber');addPart(group,'roof_gable_thatch_long',0,2.6,0);
+    addPart(group,'door_double',0,0,1.78);addPart(group,'door_plank',2.25,0,1.78);
+    addPart(group,'window_small',-2.2,1.4,1.78);addPart(group,'window_small',0,1.4,1.78);addPart(group,'window_small',2.2,1.4,1.78);
+    addPart(group,'chimney_brick',2.0,4.02,-.45);
+   }else{
+    addPart(group,'body_medium_plank');addPart(group,'upper_medium_jetty',0,2.6,0);
+    addPart(group,'roof_gable_tile_jetty',0,5.0,0);addPart(group,'door_arched',0,0,1.98);
+    addPart(group,'hanging_sign',1.45,2.2,2.0);
+   }
+   scene.add(group);
+  }
+  fallbackHouses.forEach(g=>scene.remove(g));
+  assembleHouse(-75,-5,.2,'cottage');assembleHouse(-42,-28,-.4,'tavern');assembleHouse(-8,-10,.5,'manor');
+  assembleHouse(-55,34,.1,'cottage');assembleHouse(-12,38,-.2,'farm');assembleHouse(-85,65,.4,'cottage');
+  console.info('Village house kit loaded:',parts.size,'named modules; 6 modular houses assembled.');
+ },undefined,error=>console.error('Village house kit failed to load; keeping blockout houses:',error));
+}
+loadVillageKit();
 const spawn=new THREE.Group();spawn.position.set(-35,heightAt(-35,25)+.25,25);scene.add(spawn);
 const ring=new THREE.Mesh(new THREE.RingGeometry(2.1,2.55,48),new THREE.MeshBasicMaterial({color:0xe5bd65,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;spawn.add(ring);
 const pin=new THREE.Mesh(new THREE.ConeGeometry(.8,2.5,6),new THREE.MeshBasicMaterial({color:0xe5bd65}));pin.position.y=4;spawn.add(pin);
@@ -175,7 +320,7 @@ function drawMap(){
 }
 drawMap();
 const coords=document.getElementById('coords');
-function animate(){requestAnimationFrame(animate);ring.rotation.z+=.008;renderer.render(scene,camera);const p=camera.position;coords.textContent='CAM '+Math.round(target.x)+' / '+Math.round(target.z)+' m · 600 m WORLD'}
+function animate(now=0){requestAnimationFrame(animate);ring.rotation.z+=.008;for(const shader of grassShaders)shader.uniforms.uGrassTime.value=now*.001;renderer.render(scene,camera);const p=camera.position;coords.textContent='CAM '+Math.round(target.x)+' / '+Math.round(target.z)+' m · 600 m WORLD'}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6))});
 })();
