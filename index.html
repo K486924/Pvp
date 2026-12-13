@@ -249,8 +249,8 @@ function buildGrassChunk(group,cx,cz){
    material.roughness=.92;material.userData.chunkOwned=true;
    material.onBeforeCompile=shader=>{
     shader.uniforms.uGrassTime={value:0};
-    shader.vertexShader='uniform float uGrassTime;\\n'+shader.vertexShader;
-    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\n#ifdef USE_INSTANCING\\ntransformed.x += sin((instanceMatrix[3].x + instanceMatrix[3].z) * 0.075 + uGrassTime * 1.35) * transformed.y * 0.13;\\n#endif');
+    shader.vertexShader='uniform float uGrassTime;\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\ntransformed.x += sin((instanceMatrix[3].x + instanceMatrix[3].z) * 0.075 + uGrassTime * 1.35) * transformed.y * 0.13;\n#endif');
     grassShaders.push(shader);chunkShaders.push(shader);
    };
   }
