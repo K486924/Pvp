@@ -185,7 +185,13 @@ function addInstancedModel(root,entries,targetHeight,scaleFactor=1,parent=scene)
 }
 const treeTemplates={};
 function loadTreeSet(path,type,targetHeight){
- gltfLoader.load(path,gltf=>{treeTemplates[type]={root:gltf.scene,height:targetHeight};},undefined,error=>console.warn('Tree asset failed:',path,error));
+ gltfLoader.load(path,gltf=>{
+  treeTemplates[type]={root:gltf.scene,height:targetHeight};
+  for(const ch of worldChunks.values()){
+   const entries=treeData.filter(t=>t.type===type&&Math.floor((t.x+HALF)/CHUNK_SIZE)===ch.cx&&Math.floor((t.z+HALF)/CHUNK_SIZE)===ch.cz);
+   if(entries.length)addInstancedModel(gltf.scene,entries,targetHeight,1,ch.group);
+  }
+ },undefined,error=>console.warn('Tree asset failed:',path,error));
 }
 loadTreeSet('./assets/tree/t1.glb',1,6.5);
 loadTreeSet('./assets/tree/t2.glb',2,8.0);
@@ -276,12 +282,13 @@ function updateWorldChunks(px,pz,now){
   const cx=pcx+dx,cz=pcz+dz;if(cx>=0&&cz>=0&&cx<CHUNK_COUNT&&cz<CHUNK_COUNT)queueWorldChunk(cx,cz);
  }
  for(const [key,ch] of worldChunks){
-  if(Math.abs(ch.cx-pcx)>2||Math.abs(ch.cz-pcz)>2){scene.remove(ch.group);ch.group.traverse(o=>{if(o.isMesh&&o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m!==grassMaterialTemplate)m.dispose()})}});worldChunks.delete(key)}
+  if(Math.abs(ch.cx-pcx)>2||Math.abs(ch.cz-pcz)>2){scene.remove(ch.group);ch.group.clear();worldChunks.delete(key)}
  }
 }
 function loadGrass(){
  gltfLoader.load('./assets/environment/ground/blade.glb',gltf=>{
   grassTemplate=gltf.scene;
+  for(const ch of worldChunks.values())buildGrassChunk(ch.group,ch.cx,ch.cz);
   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)queueWorldChunk(Math.floor((player.group.position.x+HALF)/CHUNK_SIZE)+dx,Math.floor((player.group.position.z+HALF)/CHUNK_SIZE)+dz);
  },undefined,error=>console.error('Grass blade model failed to load:',error));
 }
@@ -556,8 +563,9 @@ async function downloadGameAssets(){
   for(const path of GAME_FILES){
    const url=new URL(path,location.href).href;
    downloadStatus.textContent='Downloading '+(done+1)+' / '+total+' · '+path.split('/').pop();
-   let response=await cache.match(url);
-   if(!response){response=await fetch(url,{cache:'no-cache'});if(!response.ok)throw new Error('Download failed: '+path+' ('+response.status+')');await cache.put(url,response.clone())}
+   let response=await fetch(url,{cache:'no-cache'});
+   if(!response.ok)throw new Error('Download failed: '+path+' ('+response.status+')');
+   await cache.put(url,response.clone())
    done++;downloadProgress.style.width=(done/total*100)+'%';
   }
   gameAssetsReady=true;downloadStatus.textContent='All game files cached. '+done+' files ready.';
