@@ -55,6 +55,7 @@ window.addEventListener('unhandledrejection',e=>{
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createPeasant } from "./starter-character.js";
+import { createNPCCharacter, NPC_DEFAULT_LOOK, NPC_PRESETS } from "./npc-character.js";
 (() => {
 'use strict';
 const gltfLoader=new GLTFLoader();
@@ -121,7 +122,7 @@ function makeTerrainChunk(cx,cz){
 for(let z=0;z<CHUNK_COUNT;z++)for(let x=0;x<CHUNK_COUNT;x++)makeTerrainChunk(x,z);
 const treeData=[];
 let rng=SEED;function rand(){rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296}
-function inVillage(x,z){return Math.hypot(x+35,z-25)<76}
+function inVillage(x,z){return Math.hypot(x+35,z-25)<100}
 
 for(let i=0;i<2350;i++){
  const x=rand()*580-290,z=rand()*580-290;
@@ -183,8 +184,10 @@ const villagePatches=[
  [-38,73,10,7],[-66,88,8,6],[-4,-3,7,6],[-84,-43,8,6],
  [-17,55,7,5],[-112,22,7,6],[-50,-5,6,5]
 ];
-const HOUSE_SCALE=1.5;
-const villageHouses=[[-75,-5,4.0,3.4],[-42,-28,5.0,4.6],[-8,-10,5.0,4.0],[-55,34,4.0,3.4],[-12,38,7.0,3.6],[-85,65,4.0,3.4]].map(([x,z,w,d])=>[x,z,w*HOUSE_SCALE,d*HOUSE_SCALE]);
+const PLAYER_HEIGHT_ESTIMATE=2.12;
+const HOUSE_TARGET_HEIGHT=PLAYER_HEIGHT_ESTIMATE*4;
+const HOUSE_SCALE=1.65;
+const villageHouses=[[-75,-5,4.0,3.4],[-42,-28,5.0,4.6],[-8,-10,5.0,4.0],[-55,34,4.0,3.4],[-12,38,7.0,3.6],[-85,65,4.0,3.4],[-108,-28,7.5,7.5],[-108,36,7.5,7.5]].map(([x,z,w,d])=>[x,z,w*HOUSE_SCALE,d*HOUSE_SCALE]);
 function villageGrassAllowed(x,z){
  if(!inVillage(x,z))return true;
  for(const h of villageHouses)if(Math.abs(x-h[0])<h[2]*.5+1.7&&Math.abs(z-h[1])<h[3]*.5+1.7)return false;
@@ -282,7 +285,7 @@ const buildingMats=[0x9c7954,0xb08c62,0x8e7458].map(c=>new THREE.MeshStandardMat
 const roofMat=new THREE.MeshStandardMaterial({color:0x665044,roughness:1});
 const fallbackHouses=[];
 function fallbackHouse(x,z,w,d,h,rot=0){
- w*=HOUSE_SCALE;d*=HOUSE_SCALE;h*=HOUSE_SCALE;
+ const fit=HOUSE_TARGET_HEIGHT/(h*1.68);w*=fit;d*=fit;h*=fit;
  const y=heightAt(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;
  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),buildingMats[Math.floor(rand()*buildingMats.length)]);body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
  const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.76,h*.8,4),roofMat);roof.position.y=h+h*.28;roof.rotation.y=Math.PI/4;roof.castShadow=true;g.add(roof);
@@ -291,6 +294,7 @@ function fallbackHouse(x,z,w,d,h,rot=0){
 }
 fallbackHouse(-75,-5,12,10,7,.2);fallbackHouse(-42,-28,10,9,6,-.4);fallbackHouse(-8,-10,13,10,7,.5);
 fallbackHouse(-55,34,9,8,5,.1);fallbackHouse(-12,38,11,9,6,-.2);fallbackHouse(-85,65,10,8,5,.4);
+fallbackHouse(-108,-28,12,11,6,0);fallbackHouse(-108,36,11,10,7,0);
 
 function loadVillageKit(){
  gltfLoader.load('./assets/environment/ground/village_house_kit.glb',gltf=>{
@@ -309,6 +313,11 @@ function loadVillageKit(){
    if(!part){console.warn('House kit part missing:',name);return}
    const clone=part.clone(true);clone.position.set(x,y,z);clone.rotation.y=rotation;clone.scale.set(1,1,1);clone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});group.add(clone);
   }
+  function fitHouseHeight(group){
+   group.updateMatrixWorld(true);
+   const height=new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3()).y;
+   if(height>0.001)group.scale.multiplyScalar(HOUSE_TARGET_HEIGHT/height);
+  }
   function assembleHouse(x,z,rotation,recipe){
    const group=new THREE.Group();group.position.set(x,heightAt(x,z),z);group.rotation.y=rotation;group.scale.setScalar(HOUSE_SCALE);
    if(recipe==='cottage'){
@@ -324,17 +333,29 @@ function loadVillageKit(){
     addPart(group,'door_double',0,0,1.78);addPart(group,'door_plank',2.25,0,1.78);
     addPart(group,'window_small',-2.2,1.4,1.78);addPart(group,'window_small',0,1.4,1.78);addPart(group,'window_small',2.2,1.4,1.78);
     addPart(group,'chimney_brick',2.0,4.02,-.45);
+   }else if(recipe==='smithy'){
+    addPart(group,'body_long_timber');addPart(group,'roof_gable_thatch_long',0,2.6,0);
+    addPart(group,'door_double',0,0,1.78);addPart(group,'window_small',-2.2,1.4,1.78);
+    addPart(group,'chimney_brick',2.0,4.02,-.45);addPart(group,'hanging_sign',1.55,2.0,2.0);
+   }else if(recipe==='npc_manor'){
+    addPart(group,'body_medium_stone');addPart(group,'upper_medium_jetty',0,2.6,0);
+    addPart(group,'roof_gable_tile_jetty',0,5.0,0);addPart(group,'door_arched',0,0,1.98);
+    addPart(group,'window_round',-1.25,1.4,1.98);addPart(group,'window_round',1.25,1.4,1.98);
+    addPart(group,'window_round',-1.25,4.0,1.98);addPart(group,'window_round',1.25,4.0,1.98);
+    addPart(group,'porch_awning',0,0,2.0);
    }else{
     addPart(group,'body_medium_plank');addPart(group,'upper_medium_jetty',0,2.6,0);
     addPart(group,'roof_gable_tile_jetty',0,5.0,0);addPart(group,'door_arched',0,0,1.98);
     addPart(group,'hanging_sign',1.45,2.2,2.0);
    }
+   fitHouseHeight(group);
    scene.add(group);
   }
   fallbackHouses.forEach(g=>scene.remove(g));
   assembleHouse(-75,-5,.2,'cottage');assembleHouse(-42,-28,-.4,'tavern');assembleHouse(-8,-10,.5,'manor');
   assembleHouse(-55,34,.1,'cottage');assembleHouse(-12,38,-.2,'farm');assembleHouse(-85,65,.4,'cottage');
-  console.info('Village house kit loaded:',parts.size,'named modules; 6 modular houses assembled.');
+  assembleHouse(-108,-28,0,'smithy');assembleHouse(-108,36,0,'npc_manor');
+  console.info('Village house kit loaded:',parts.size,'named modules; 8 modular houses assembled.');
  },undefined,error=>console.error('Village house kit failed to load; keeping blockout houses:',error));
 }
 loadVillageKit();
@@ -462,6 +483,94 @@ player.group.position.set(-35,heightAt(-35,25),25);
 player.group.rotation.y=0;
 player.group.name='PLAYER_STARTER_VILLAGER';
 scene.add(player.group);
+
+// Village NPCs use the separate NPC builder so the player's character module stays untouched.
+const villageNPCs=[];
+function addVillageNPC(name,homeX,homeZ,roamRadius,options={}){
+ const preset=NPC_PRESETS[name]||{};
+ const look={...NPC_DEFAULT_LOOK,...preset,acc:[...(preset.acc||[])]};
+ const actor=createNPCCharacter({female:!!look.female,cls:'starter',tier:0,hairColor:look.hairColor,look});
+ actor.hair(look.hairStyle);
+ actor.group.position.set(homeX,heightAt(homeX,homeZ),homeZ);
+ actor.group.name='VILLAGE_NPC_'+name.toUpperCase().replace(/[^A-Z0-9]+/g,'_');
+ scene.add(actor.group);
+ const brain={
+  actor,homeX,homeZ,roamRadius,role:options.role||'villager',
+  workX:options.workX??homeX,workZ:options.workZ??homeZ,
+  heading:options.heading??0,
+  mode:options.startWorking?'work':'idle',
+  timer:options.startWorking?8+Math.random()*5:1+Math.random()*3,
+  targetX:homeX,targetZ:homeZ,resumeWork:false
+ };
+ villageNPCs.push(brain);
+ return brain;
+}
+function chooseNPCWalk(brain,returnToWork=false){
+ if(returnToWork){
+  brain.targetX=brain.workX;brain.targetZ=brain.workZ;brain.resumeWork=true;
+ }else{
+  const angle=Math.random()*Math.PI*2,radius=Math.sqrt(Math.random())*brain.roamRadius;
+  brain.targetX=brain.homeX+Math.cos(angle)*radius;
+  brain.targetZ=brain.homeZ+Math.sin(angle)*radius;
+  brain.resumeWork=false;
+ }
+ brain.mode='walk';
+}
+function updateVillageNPCs(dt){
+ for(const brain of villageNPCs){
+  const actor=brain.actor,pos=actor.group.position;
+  brain.timer-=dt;
+  if(brain.mode==='work'){
+   actor.move='work';
+   if(brain.timer<=0)chooseNPCWalk(brain,false);
+  }else if(brain.mode==='walk'){
+   const dx=brain.targetX-pos.x,dz=brain.targetZ-pos.z,dist=Math.hypot(dx,dz);
+   if(dist<.22){
+    if(brain.resumeWork){brain.mode='work';brain.timer=6+Math.random()*8;brain.resumeWork=false;}
+    else{brain.mode='idle';brain.timer=2+Math.random()*4;}
+   }else{
+    const step=Math.min(dist,1.05*dt);
+    actor.move='walk_f';brain.heading=Math.atan2(dx,dz);
+    pos.x+=dx/dist*step;pos.z+=dz/dist*step;
+   }
+  }else{
+   actor.move='idle';
+   if(brain.timer<=0){
+    if(brain.role==='smith'&&Math.random()<.62)chooseNPCWalk(brain,true);
+    else chooseNPCWalk(brain,false);
+   }
+  }
+  actor.update(dt);
+  actor.group.rotation.y=brain.heading;
+  actor.group.position.y+=heightAt(pos.x,pos.z);
+ }
+}
+function createSmithyWorkstation(x,z){
+ const group=new THREE.Group();group.position.set(x,heightAt(x,z),z);
+ const wood=new THREE.MeshStandardMaterial({color:0x68452b,roughness:.92});
+ const darkWood=new THREE.MeshStandardMaterial({color:0x3c2b20,roughness:.95});
+ const iron=new THREE.MeshStandardMaterial({color:0x454b53,metalness:.72,roughness:.42});
+ const ember=new THREE.MeshStandardMaterial({color:0xe56b25,emissive:0x8a2608,roughness:.55});
+ const part=(geo,material,px,py,pz)=>{const m=new THREE.Mesh(geo,material);m.position.set(px,py,pz);m.castShadow=true;m.receiveShadow=true;group.add(m);return m;};
+ part(new THREE.BoxGeometry(3.0,.16,.78),wood,0,.88,0);
+ for(const x0 of [-1.25,1.25])for(const z0 of [-.27,.27])part(new THREE.BoxGeometry(.14,.82,.14),darkWood,x0,.42,z0);
+ for(const x0 of [-.72,.72]){
+  part(new THREE.BoxGeometry(.42,.20,.34),iron,x0,1.06,0);
+  part(new THREE.BoxGeometry(.58,.12,.42),iron,x0,1.22,0);
+  part(new THREE.SphereGeometry(.11,7,5),iron,x0+.27,1.22,0);
+ }
+ part(new THREE.BoxGeometry(.42,.48,.48),darkWood,-1.85,.24,-.05);
+ part(new THREE.BoxGeometry(.30,.10,.32),ember,-1.85,.53,-.05);
+ const glow=new THREE.PointLight(0xff8a35,.7,5);glow.position.set(-1.85,.8,-.05);group.add(glow);
+ scene.add(group);
+}
+createSmithyWorkstation(-108,-19.7);
+addVillageNPC('Smith woman',-108.72,-21.5,3.4,{role:'smith',workX:-108.72,workZ:-21.5,heading:0,startWorking:true});
+addVillageNPC('Smith man',-107.28,-21.5,3.4,{role:'smith',workX:-107.28,workZ:-21.5,heading:0,startWorking:true});
+addVillageNPC('Lady',-111,43,7);
+addVillageNPC('Lord',-105,43,7);
+addVillageNPC('Girl',-87,69,7);
+addVillageNPC('Boy',-82,69,7);
 const playerInput={forward:false,back:false,left:false,right:false,sprint:false};
 let playerCamYaw=0,playerCamPitch=.20,playerCamRadius=7.2;
 let playerHeading=0;
@@ -575,6 +684,7 @@ function animate(now=0){
  player.group.rotation.y=playerHeading;
  // The character rig resolves its local foot clearance during update(); add the terrain elevation afterward.
  player.group.position.y+=heightAt(player.group.position.x,player.group.position.z);
+ updateVillageNPCs(dt);
  const time=now*.001;ring.rotation.z+=.008;hub.rotation.z+=.55/60;
  if(playMode){
   const ix=(playerInput.left?1:0)-(playerInput.right?1:0),iz=(playerInput.forward?1:0)-(playerInput.back?1:0);
