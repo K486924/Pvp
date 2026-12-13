@@ -1,0 +1,56 @@
+{
+ "morph_targets": [
+  "muscle",
+  "heavy",
+  "female",
+  "old",
+  "young",
+  "thick"
+ ],
+ "slots": {
+  "body": [
+   "Body"
+  ],
+  "hair": [
+   "hair_m_crop",
+   "hair_m_sidepart",
+   "hair_m_longtied",
+   "hair_m_shaggy",
+   "hair_m_topknot",
+   "hair_m_bald",
+   "hair_f_long",
+   "hair_f_braid",
+   "hair_f_ponytail",
+   "hair_f_bob",
+   "hair_f_bun",
+   "hair_f_sidebraid"
+  ],
+  "top": [
+   "top_tunic",
+   "top_shirt",
+   "top_jerkin"
+  ],
+  "bottom": [
+   "bottom_trousers",
+   "bottom_breeches",
+   "bottom_skirt_long",
+   "bottom_skirt_short"
+  ],
+  "shoes": [
+   "shoes_boots_tall",
+   "shoes_boots_work",
+   "shoes_shoes_low"
+  ],
+  "gear": [
+   "gear_apron",
+   "gear_bandana",
+   "gear_straw_hat",
+   "gear_hood",
+   "gear_belt_pouches"
+  ],
+  "callus": [
+   "callus_light",
+   "callus_heavy"
+  ]
+ }
+}
