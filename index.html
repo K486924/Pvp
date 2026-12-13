@@ -115,12 +115,12 @@ const treeGeo=new THREE.ConeGeometry(1,1,6,1);
 const trunkGeo=new THREE.CylinderGeometry(.16,.23,1,5);
 const trunkMat=new THREE.MeshStandardMaterial({color:0x60452e,roughness:1});
 const leafMats=[0x31583c,0x3e6843,0x486f47,0x567b4a,0x2e5139].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1,flatShading:true}));
-const treeGroup=new THREE.Group();scene.add(treeGroup);
 const treeData=[];
 let rng=SEED;function rand(){rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296}
 function inVillage(x,z){return Math.hypot(x+35,z-25)<76}
 function nearRiver(x,z){const p=riverCurve.getPoint(Math.max(0,Math.min(1,(z+310)/620)));return Math.hypot(x-p.x,z-p.z)<13}
-const counts=leafMats.map(()=>[]);
+const trunkMatrices=[],crownMatrices=leafMats.map(()=>[]);
+const dummy=new THREE.Object3D();
 for(let i=0;i<2350;i++){
  const x=rand()*580-290,z=rand()*580-290;
  if(inVillage(x,z)||nearRiver(x,z))continue;
@@ -129,13 +129,15 @@ for(let i=0;i<2350;i++){
  const forestSouth=z< -180&&x<110;
  const density=(forestWest||forestNorth||forestSouth)?1:(noise(x/85,z/85)>.61?.35:0);
  if(rand()>density)continue;
- const scale=.78+rand()*1.25, y=heightAt(x,z);
+ const scale=.78+rand()*1.25,y=heightAt(x,z),idx=Math.floor(rand()*leafMats.length);
  treeData.push({x,z,y,scale});
- const trunk=new THREE.Mesh(trunkGeo,trunkMat);trunk.position.set(x,y+scale*.34,z);trunk.scale.setScalar(scale);trunk.castShadow=true;treeGroup.add(trunk);
- const idx=Math.floor(rand()*leafMats.length);
- const crown=new THREE.Mesh(treeGeo,leafMats[idx]);crown.position.set(x,y+scale*1.05,z);crown.scale.set(scale*.83,scale*2.0,scale*.83);crown.rotation.y=rand()*Math.PI; crown.castShadow=true;treeGroup.add(crown);
- if(treeData.length>900){trunk.castShadow=false;crown.castShadow=false}
+ dummy.position.set(x,y+scale*.34,z);dummy.rotation.set(0,0,0);dummy.scale.setScalar(scale);dummy.updateMatrix();trunkMatrices.push(dummy.matrix.clone());
+ dummy.position.set(x,y+scale*1.05,z);dummy.rotation.set(0,rand()*Math.PI,0);dummy.scale.set(scale*.83,scale*2.0,scale*.83);dummy.updateMatrix();crownMatrices[idx].push(dummy.matrix.clone());
 }
+const trunkInstances=new THREE.InstancedMesh(trunkGeo,trunkMat,trunkMatrices.length);
+trunkMatrices.forEach((m,i)=>trunkInstances.setMatrixAt(i,m));
+trunkInstances.instanceMatrix.needsUpdate=true;trunkInstances.castShadow=false;trunkInstances.receiveShadow=false;scene.add(trunkInstances);
+crownMatrices.forEach((matrices,i)=>{if(!matrices.length)return;const mesh=new THREE.InstancedMesh(treeGeo,leafMats[i],matrices.length);matrices.forEach((m,j)=>mesh.setMatrixAt(j,m));mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=false;mesh.receiveShadow=false;scene.add(mesh)});
 const rockGeo=new THREE.DodecahedronGeometry(1,0),rockMat=new THREE.MeshStandardMaterial({color:0x77766b,roughness:1,flatShading:true});
 for(let i=0;i<230;i++){let x=rand()*580-290,z=rand()*580-290;if(inVillage(x,z)||nearRiver(x,z))continue;let s=.35+rand()*1.3;const m=new THREE.Mesh(rockGeo,rockMat);m.position.set(x,heightAt(x,z)+s*.35,z);m.scale.set(s,s*.7,s*.8);m.rotation.set(rand(),rand()*3,rand());m.castShadow=true;scene.add(m)}
 // Small village footprint around the central spawn.
