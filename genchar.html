@@ -30,7 +30,7 @@ select:focus,button:focus{border-color:var(--gold)}
 </head>
 <body>
 <div id="stage"></div>
-<header><div id="brand">THE FIRST REACH / CHARACTER LAB</div><div id="subtitle">Player rig preview · appearance and animation test</div></header>
+<header><div id="brand">THE FIRST REACH / CHARACTER LAB</div><div id="subtitle">Anime character studio · original stylised 3D rig</div></header>
 <aside id="panel">
  <h2>CHARACTER SETUP</h2>
  <div class="group row">
@@ -53,15 +53,15 @@ select:focus,button:focus{border-color:var(--gold)}
  </div>
  <div class="group">
   <button id="export">EXPORT CHARACTER GLB</button>
-  <div id="status">Ready. Drag to rotate; pinch to zoom.</div>
+  <div id="status">Anime character rig ready. Drag to rotate; pinch to zoom.</div>
  </div>
 </aside>
-<div id="hint">Drag to orbit · Pinch to zoom · Character preview uses the game's existing animation rig</div>
+<div id="hint">Drag to orbit · Pinch to zoom · Original anime-inspired character preview</div>
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
-import { createPeasant } from "./starter-character.js";
+import { createAnimeCharacter } from "./anime-character.js";
 
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();
@@ -89,11 +89,11 @@ let character=null,clock=new THREE.Clock(),hairColor=0x563d28;
 const hairColors=[0x563d28,0x17191f,0x9a6335,0xb9a06b,0x8f3435,0x536d86,0xeee0c5,0x6e7c4a];
 const colorBox=$("colors");
 hairColors.forEach((hex,i)=>{const b=document.createElement("button");b.className="swatch"+(i===0?" active":"");b.style.background="#"+hex.toString(16).padStart(6,"0");b.title="#"+hex.toString(16).padStart(6,"0");b.addEventListener("click",()=>{hairColor=hex;colorBox.querySelectorAll("button").forEach(x=>x.classList.remove("active"));b.classList.add("active");rebuild()});colorBox.appendChild(b)});
-for(let i=0;i<10;i++){const o=document.createElement("option");o.value=String(i);o.textContent="Style "+String(i+1).padStart(2,"0");$("hair").appendChild(o)}
+for(let i=0;i<10;i++){const o=document.createElement("option");o.value=String(i);o.textContent=["Classic","Side-swept","Long layers","Twin locks","Short crop","Wild fringe","Elegant","Windswept","Layered bob","Front braid"][i];$("hair").appendChild(o)}
 function rebuild(){
  if(character){scene.remove(character.group);character=null}
  const female=$("gender").value==="female";
- character=createPeasant({female,cls:$("class").value,tier:2,hairColor});
+ character=createAnimeCharacter({female,cls:$("class").value,hairColor});
  character.hair(Number($("hair").value));
  character.setHitboxesVisible(false);
  scene.add(character.group);
@@ -116,7 +116,7 @@ $("export").addEventListener("click",()=>{
   a.href=url;a.download="first-reach-"+$("gender").value+"-"+$("class").value+".glb";a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1500);
   button.disabled=false;button.textContent="EXPORT CHARACTER GLB";
-  $("status").textContent="GLB exported. The file contains the current character geometry and materials. The game's procedural animation controller is not baked into the GLB.";
+  $("status").textContent="GLB exported. The file contains the current anime character geometry and materials. Procedural preview animation is not baked into the GLB.";
  },error=>{
   console.error(error);button.disabled=false;button.textContent="EXPORT CHARACTER GLB";
   $("status").textContent="Export failed: "+(error?.message||error);
