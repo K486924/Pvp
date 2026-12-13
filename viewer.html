@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>PVP — GLB Asset Viewer</title>
+<style>
+:root{color-scheme:dark;--bg:#101310;--panel:#191e19;--line:#343d32;--gold:#d8b66a;--muted:#a5ad9e}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:#eee;font:14px system-ui,-apple-system,Segoe UI,sans-serif}
+#stage{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+#top{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(#101310f2,#101310aa,transparent);pointer-events:none}
+#brand{font:700 14px Georgia,serif;letter-spacing:.14em;color:var(--gold);white-space:nowrap}#current{color:#eee;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#panel{position:fixed;z-index:6;left:12px;top:64px;bottom:12px;width:min(340px,calc(100vw - 24px));display:flex;flex-direction:column;background:#151a15ed;border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(12px);overflow:hidden;box-shadow:0 12px 40px #0008}
+#panelHead{padding:12px;border-bottom:1px solid var(--line)}#search{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:7px;background:#0c100d;color:#fff;font:inherit;outline:none}
+#count{margin-top:8px;color:var(--muted);font-size:11px;letter-spacing:.08em}
+#assets{overflow:auto;overscroll-behavior:contain;padding:6px;flex:1}
+.asset{width:100%;display:block;text-align:left;padding:10px;border:1px solid transparent;border-radius:7px;background:transparent;color:#e8e9e2;margin:2px 0}
+.asset small{display:block;color:#8f9a8b;font-size:10px;margin-top:3px;overflow-wrap:anywhere}
+.asset.active{background:#302b1d;border-color:#8c7545}.asset:active{background:#393321}
+#details{border-top:1px solid var(--line);padding:11px 12px;max-height:36%;overflow:auto}
+#assetName{font-weight:700;color:var(--gold);overflow-wrap:anywhere;margin-bottom:5px}
+#stats{font:11px/1.6 ui-monospace,monospace;color:#b9c2b3;white-space:pre-wrap;overflow-wrap:anywhere}
+#controls{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+button,.toggle{border:1px solid #485044;background:#20271f;color:#eee;border-radius:7px;padding:8px 10px;font:12px system-ui}
+button:active{background:#55472b}.toggle{display:flex;align-items:center;gap:6px}
+#toolbar{position:fixed;z-index:4;right:12px;top:64px;display:flex;flex-direction:column;gap:7px}
+#toolbar button{background:#151a15dd;backdrop-filter:blur(8px);min-width:42px;font-size:16px}
+#hint{position:fixed;z-index:3;right:12px;bottom:12px;padding:8px 11px;background:#1118;border:1px solid #ffffff22;border-radius:7px;color:#c8cec3;font-size:10px;pointer-events:none}
+#status{position:fixed;z-index:10;left:50%;top:50%;transform:translate(-50%,-50%);max-width:80vw;padding:12px 16px;border-radius:8px;background:#111e;color:#eee;text-align:center;border:1px solid #ffffff22}
+#status.hidden{display:none}
+@media(max-width:600px){#panel{top:auto;bottom:10px;left:10px;width:min(270px,calc(100vw - 20px));height:43vh;max-height:360px}#top{padding:10px}#toolbar{top:58px;right:10px}#hint{display:none}#details{max-height:43%}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<header id="top"><div id="brand">PVP / ASSET LAB</div><div id="current">Select a model to inspect</div></header>
+<aside id="panel">
+ <div id="panelHead"><input id="search" type="search" placeholder="Search models…" autocomplete="off"><div id="count">18 ASSETS</div></div>
+ <div id="assets"></div>
+ <section id="details">
+  <div id="assetName">No model selected</div>
+  <div id="stats">Choose a GLB from the list.</div>
+  <div id="controls">
+   <button id="fit">FIT MODEL</button><button id="reset">RESET VIEW</button>
+   <label class="toggle"><input id="spin" type="checkbox" checked> Auto rotate</label>
+   <label class="toggle"><input id="wire" type="checkbox"> Wireframe</label>
+   <label class="toggle"><input id="grid" type="checkbox" checked> Grid</label>
+   <label class="toggle"><input id="axes" type="checkbox"> Axes</label>
+   <label class="toggle"><input id="anim" type="checkbox" checked> Animation</label>
+  </div>
+ </section>
+</aside>
+<div id="toolbar"><button id="prev" title="Previous model">‹</button><button id="next" title="Next model">›</button><button id="zoomIn" title="Zoom in">＋</button><button id="zoomOut" title="Zoom out">－</button></div>
+<div id="hint">Drag to orbit · Pinch / wheel to zoom · Two fingers to pan</div>
+<div id="status">Loading viewer…</div>
+<script type="module">
+import * as THREE from "three";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+
+const assets = [
+ {name:"Barrel",path:"./assets/environment/ground/barrel.glb",group:"Village props"},
+ {name:"Bench",path:"./assets/environment/ground/bench.glb",group:"Village props"},
+ {name:"Grass blade",path:"./assets/environment/ground/blade.glb",group:"Environment"},
+ {name:"Campfire",path:"./assets/environment/ground/campfire.glb",group:"Village props"},
+ {name:"Cart",path:"./assets/environment/ground/cart.glb",group:"Village props"},
+ {name:"Crate",path:"./assets/environment/ground/crate.glb",group:"Village props"},
+ {name:"Fence section",path:"./assets/environment/ground/fence_section.glb",group:"Village props"},
+ {name:"Hay bale",path:"./assets/environment/ground/hay_bale.glb",group:"Village props"},
+ {name:"Lamp post",path:"./assets/environment/ground/lamp_post.glb",group:"Village props"},
+ {name:"Market stall",path:"./assets/environment/ground/market_stall.glb",group:"Village props"},
+ {name:"Signpost",path:"./assets/environment/ground/signpost.glb",group:"Village props"},
+ {name:"Hanging street lantern",path:"./assets/environment/ground/street_lantern_hanging.glb",group:"Village props"},
+ {name:"Torch",path:"./assets/environment/ground/torch.glb",group:"Village props"},
+ {name:"Village house kit",path:"./assets/environment/ground/village_house_kit.glb",group:"Environment"},
+ {name:"Well",path:"./assets/environment/ground/well.glb",group:"Village props"},
+ {name:"Tree 1",path:"./assets/tree/t1.glb",group:"Trees"},
+ {name:"Tree 2",path:"./assets/tree/t2.glb",group:"Trees"},
+ {name:"NPC kit",path:"./npc_kit.glb",group:"Characters"}
+];
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x252b25);
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.01,10000);camera.position.set(5,4,7);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;$("stage").appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5eddf,0x58604e,2.0));
+const key=new THREE.DirectionalLight(0xffe3b5,3.0);key.position.set(5,9,6);scene.add(key);
+const fill=new THREE.DirectionalLight(0xb7d5ff,1.4);fill.position.set(-7,3,-5);scene.add(fill);
+const grid=new THREE.GridHelper(20,20,0x829078,0x465044);grid.material.transparent=true;grid.material.opacity=.45;scene.add(grid);
+const axes=new THREE.AxesHelper(2);axes.visible=false;scene.add(axes);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.07;controls.autoRotate=true;controls.autoRotateSpeed=1.4;controls.target.set(0,1,0);
+const loader=new GLTFLoader();let activeRoot=null,mixer=null,activeIndex=-1,frameId=0,originalMaterials=[];
+const status=(s)=>{$("status").textContent=s;$("status").classList.remove("hidden")};
+function hideStatus(){$("status").classList.add("hidden")}
+function disposeCurrent(){
+ if(mixer){mixer.stopAllAction();mixer=null}
+ if(activeRoot){scene.remove(activeRoot);activeRoot.traverse(o=>{if(o.isMesh){o.geometry?.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m&&!originalMaterials.includes(m))m.dispose()})}});activeRoot=null}
+ originalMaterials=[];controls.target.set(0,0,0);
+}
+function fitModel(){
+ if(!activeRoot)return;
+ activeRoot.updateMatrixWorld(true);
+ const box=new THREE.Box3().setFromObject(activeRoot);
+ if(box.isEmpty())return;
+ const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+ const maxDim=Math.max(size.x,size.y,size.z,.01),distance=maxDim/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)))*1.55;
+ controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(distance*.9,distance*.58,distance*1.15));
+ camera.near=Math.max(.001,maxDim/10000);camera.far=Math.max(100,maxDim*100);camera.updateProjectionMatrix();controls.minDistance=maxDim*.025;controls.maxDistance=maxDim*30;controls.update();
+}
+function statsFor(root,gltf){
+ let meshes=0,vertices=0,triangles=0,materials=new Set(),skinned=0,bones=0;
+ root.traverse(o=>{if(o.isMesh){meshes++;vertices+=o.geometry?.attributes?.position?.count||0;const idx=o.geometry?.index;const count=idx?idx.count:(o.geometry?.attributes?.position?.count||0);triangles+=Math.floor(count/3);(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m&&materials.add(m));if(o.isSkinnedMesh)skinned++}if(o.isBone)bones++});
+ const clips=gltf.animations||[];
+ return "Meshes: "+meshes+"\nVertices: "+vertices.toLocaleString()+"\nTriangles: "+triangles.toLocaleString()+"\nMaterials: "+materials.size+"\nSkinned meshes: "+skinned+"\nBones: "+bones+"\nAnimations: "+clips.length+(clips.length?" ("+clips.map(a=>a.name||"unnamed").join(", ")+")":"");
+}
+async function loadAsset(index){
+ if(index<0||index>=assets.length)return;
+ activeIndex=index;renderList();const item=assets[index];$("current").textContent=item.name; $("assetName").textContent=item.name;status("Loading "+item.name+"…");disposeCurrent();
+ try{
+  const gltf=await loader.loadAsync(item.path);
+  activeRoot=gltf.scene;scene.add(activeRoot);
+  originalMaterials=[];activeRoot.traverse(o=>{if(o.isMesh){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m)originalMaterials.push(m)});o.frustumCulled=false}});
+  if(gltf.animations.length){mixer=new THREE.AnimationMixer(activeRoot);gltf.animations.forEach(clip=>mixer.clipAction(clip).play());}
+  $("stats").textContent=statsFor(activeRoot,gltf);$("anim").disabled=!gltf.animations.length;$("anim").checked=!!gltf.animations.length;
+  applyWireframe();fitModel();hideStatus();
+ }catch(err){console.error(err);$("stats").textContent="Could not load this GLB.\n"+(err.message||err)+"\n\nCheck the file path and browser console.";status("Failed to load "+item.name)}
+}
+function renderList(){
+ const q=$("search").value.trim().toLowerCase();const list=$("assets");list.innerHTML="";
+ assets.forEach((a,i)=>{if(!(a.name+" "+a.path+" "+a.group).toLowerCase().includes(q))return;
+  const b=document.createElement("button");b.className="asset"+(i===activeIndex?" active":"");b.innerHTML="<span></span><small></small>";b.querySelector("span").textContent=a.name;b.querySelector("small").textContent=a.group+" · "+a.path;
+  b.addEventListener("click",()=>loadAsset(i));list.appendChild(b);
+ });
+ $("count").textContent=assets.length+" ASSETS · "+list.children.length+" SHOWN";
+}
+function applyWireframe(){if(!activeRoot)return;activeRoot.traverse(o=>{if(o.isMesh){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m)m.wireframe=$("wire").checked})}})}
+$("search").addEventListener("input",renderList);
+$("fit").onclick=fitModel;
+$("reset").onclick=()=>{controls.reset();fitModel()};
+$("spin").onchange=()=>controls.autoRotate=$("spin").checked;
+$("wire").onchange=applyWireframe;
+$("grid").onchange=()=>grid.visible=$("grid").checked;
+$("axes").onchange=()=>axes.visible=$("axes").checked;
+$("anim").onchange=()=>{if(!mixer||!activeRoot)return; mixer.timeScale=$("anim").checked?1:0};
+$("prev").onclick=()=>loadAsset((activeIndex-1+assets.length)%assets.length);
+$("next").onclick=()=>loadAsset((activeIndex+1)%assets.length);
+$("zoomIn").onclick=()=>{camera.position.sub(controls.target).multiplyScalar(.8).add(controls.target)};
+$("zoomOut").onclick=()=>{camera.position.sub(controls.target).multiplyScalar(1.25).add(controls.target)};
+window.addEventListener("keydown",e=>{if(e.key==="ArrowRight")loadAsset((activeIndex+1)%assets.length);if(e.key==="ArrowLeft")loadAsset((activeIndex-1+assets.length)%assets.length)});
+window.addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=clock.getDelta();if(mixer)mixer.update(dt);controls.update();renderer.render(scene,camera)}
+renderList();animate();loadAsset(0);
+</script>
+</body>
+</html>
