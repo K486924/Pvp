@@ -513,6 +513,7 @@ player.group.name='PLAYER_STARTER_VILLAGER';
 scene.add(player.group);
 const playerInput={forward:false,back:false,left:false,right:false,sprint:false};
 let playerCamYaw=0,playerCamPitch=.20,playerCamRadius=7.2;
+let playerHeading=0;
 let playMode=true,playerSpeed=3.2;
 function setPlayerKey(code,down){
  if(code==='KeyW'||code==='ArrowUp')playerInput.forward=down;
@@ -603,6 +604,8 @@ let playerFrameTime=performance.now();
 function animate(now=0){
  requestAnimationFrame(animate);const dt=Math.min(Math.max((now-playerFrameTime)/1000,0),.05);playerFrameTime=now||playerFrameTime;if(paused){renderer.render(scene,camera);return}
  player.update(dt);
+ // Keep world-facing yaw outside the animation pose, which resets the rig's root rotation each update.
+ player.group.rotation.y=playerHeading;
  // The character rig resolves its local foot clearance during update(); add the terrain elevation afterward.
  player.group.position.y+=heightAt(player.group.position.x,player.group.position.z);
  const time=now*.001;ring.rotation.z+=.008;hub.rotation.z+=.55/60;
@@ -612,14 +615,16 @@ function animate(now=0){
   if(mag>.001&&gameStarted){
    const sx=ix/mag,sz=iz/mag;
    const fx=-Math.sin(playerCamYaw),fz=Math.cos(playerCamYaw);
-   const rx=Math.cos(playerCamYaw),rz=Math.sin(playerCamYaw);
+   // Reverse the horizontal camera-relative axis to correct the observed left/right touch mapping.
+   const rx=-Math.cos(playerCamYaw),rz=-Math.sin(playerCamYaw);
    const dx=(rx*sx+fx*sz),dz=(rz*sx+fz*sz);
    const sprint=playerInput.sprint,speed=sprint?5.8:3.15;
    player.group.position.x+=dx*speed*dt;
    player.group.position.z+=dz*speed*dt;
    player.group.position.x=Math.max(-295,Math.min(295,player.group.position.x));
    player.group.position.z=Math.max(-295,Math.min(295,player.group.position.z));
-   player.group.rotation.y=Math.atan2(dx,dz);
+   playerHeading=Math.atan2(dx,dz);
+   player.group.rotation.y=playerHeading;
    player.move=sprint?'sprint_f':'walk_f';
   }else player.move='idle';
   const cp=Math.cos(playerCamPitch),dist=playerCamRadius;
