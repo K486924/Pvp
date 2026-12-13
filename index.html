@@ -493,6 +493,7 @@ function addVillageNPC(name,homeX,homeZ,roamRadius,options={}){
  const look={...NPC_DEFAULT_LOOK,...preset,acc:[...(preset.acc||[])]};
  const actor=createNPCCharacter({female:!!look.female,cls:'starter',tier:0,hairColor:look.hairColor,look});
  actor.hair(look.hairStyle);
+ actor.group.scale.setScalar(look.body==='child'?.64:look.body==='tall'?1.08:1);
  actor.group.position.set(homeX,heightAt(homeX,homeZ),homeZ);
  actor.group.name='VILLAGE_NPC_'+name.toUpperCase().replace(/[^A-Z0-9]+/g,'_');
  scene.add(actor.group);
