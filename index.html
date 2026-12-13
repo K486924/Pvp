@@ -54,6 +54,7 @@ window.addEventListener('unhandledrejection',e=>{
 <script type="module">
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone as cloneSkeleton } from "three/addons/utils/SkeletonUtils.js";
 import { createPeasant } from "./starter-character.js";
 (() => {
 'use strict';
@@ -461,13 +462,45 @@ scene.add(windmill);
 
 // Ambient village life: waypoint walkers, farm animals, birds, smoke and clouds.
 const walkers=[],animals=[],birds=[],smoke=[],clouds=[];
-function makePerson(color){
- const g=new THREE.Group(),cloth=new THREE.MeshStandardMaterial({color,flatShading:true}),skin=new THREE.MeshStandardMaterial({color:0xc58e69,flatShading:true});
- const body=new THREE.Mesh(new THREE.CylinderGeometry(.32,.42,1.25,6),cloth);body.position.y=1.05;g.add(body);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.29,7,6),skin);head.position.y=1.9;g.add(head);
- const legs=[];
- for(let i=-1;i<=1;i+=2){const leg=new THREE.Mesh(new THREE.BoxGeometry(.19,.72,.2),cloth);leg.position.set(i*.16,.36,0);g.add(leg);legs.push(leg)}
- scene.add(g);return {group:g,legs,phase:Math.random()*6};
+const npcKitPromise=gltfLoader.loadAsync('./npc_kit.glb').catch(error=>{console.error('Village NPC kit failed to load:',error);return null});
+const npcLooks=[
+ {hair:'hair_m_crop',top:'top_tunic',bottom:'bottom_trousers',shoes:'shoes_boots_work',gear:'gear_belt_pouches',female:0,old:0},
+ {hair:'hair_f_sidebraid',top:'top_shirt',bottom:'bottom_skirt_long',shoes:'shoes_shoes_low',gear:'gear_apron',female:1,old:0},
+ {hair:'hair_m_sidepart',top:'top_jerkin',bottom:'bottom_breeches',shoes:'shoes_boots_tall',gear:'gear_bandana',female:0,old:1},
+ {hair:'hair_f_bun',top:'top_tunic',bottom:'bottom_skirt_short',shoes:'shoes_boots_work',gear:'gear_straw_hat',female:1,old:0},
+ {hair:'hair_m_shaggy',top:'top_shirt',bottom:'bottom_trousers',shoes:'shoes_shoes_low',gear:'gear_hood',female:0,old:0},
+ {hair:'hair_f_braid',top:'top_jerkin',bottom:'bottom_trousers',shoes:'shoes_boots_tall',gear:'gear_belt_pouches',female:1,old:1},
+ {hair:'hair_m_topknot',top:'top_tunic',bottom:'bottom_breeches',shoes:'shoes_boots_work',gear:'gear_straw_hat',female:0,old:0},
+ {hair:'hair_f_ponytail',top:'top_shirt',bottom:'bottom_skirt_long',shoes:'shoes_shoes_low',gear:'gear_bandana',female:1,old:0}
+];
+async function dressVillager(person,index,color){
+ const kit=await npcKitPromise;if(!kit||person.model)return;
+ const rig=cloneSkeleton(kit.scene),look=npcLooks[index%npcLooks.length],keep=new Set(['Body',look.hair,look.top,look.bottom,look.shoes,look.gear,'callus_light']);
+ const clothColors=[color,0x9a7954,0x657b68,0x80616f,0x8a704d,0x6d777b,0x96704d,0x687c82];
+ rig.traverse(node=>{
+  if(!node.isSkinnedMesh)return;
+  node.visible=keep.has(node.name);
+  node.frustumCulled=false;
+  if(node.morphTargetDictionary&&node.morphTargetInfluences){
+   const weights={female:look.female,old:look.old,young:look.old?0:1,muscle:index%3===0?.22:0,heavy:index%4===1?.16:0,thick:index%3===2?.12:0};
+   for(const [name,value] of Object.entries(weights)){const slot=node.morphTargetDictionary[name];if(slot!==undefined)node.morphTargetInfluences[slot]=value}
+  }
+  if(node.name!=='Body'&&node.material){
+   node.material=node.material.clone();
+   node.material.color.setHex(clothColors[index%clothColors.length]);
+   node.material.flatShading=true;node.material.needsUpdate=true;
+  }
+ });
+ rig.scale.setScalar(1);
+ person.group.add(rig);person.model=rig;
+ person.bones={};
+ rig.traverse(node=>{if(node.isBone)person.bones[node.name]=node});
+}
+function makePerson(color,index){
+ const g=new THREE.Group();scene.add(g);
+ const p={group:g,phase:Math.random()*6,bones:null,model:null};
+ dressVillager(p,index,color);
+ return p;
 }
 const routes=[
  [[-35,25],[-50,10],[-70,-5],[-42,-28],[-20,-5],[-35,25]],
@@ -476,7 +509,7 @@ const routes=[
  [[-35,25],[-5,55],[35,95],[80,130],[35,95],[-35,25]]
 ];
 function spawnVillagers(){
- for(let i=0;i<8;i++){const p=makePerson([0x9c6848,0x526d82,0x8a7651,0x765b76][i%4]);const route=routes[i%routes.length];p.route=route;p.index=i%route.length;p.group.position.set(route[p.index][0],heightAt(...route[p.index])+0,route[p.index][1]);walkers.push(p)}
+ for(let i=0;i<8;i++){const p=makePerson([0x9c6848,0x526d82,0x8a7651,0x765b76][i%4],i);const route=routes[i%routes.length];p.route=route;p.index=i%route.length;p.group.position.set(route[p.index][0],heightAt(...route[p.index])+0,route[p.index][1]);walkers.push(p)}
 }
 spawnVillagers();
 function makeAnimal(x,z,color){
@@ -559,6 +592,7 @@ const GAME_FILES=[
  './assets/environment/ground/blade.glb','./assets/environment/ground/village_house_kit.glb',
  ...['barrel','bench','campfire','cart','crate','fence_section','hay_bale','lamp_post','market_stall','signpost','street_lantern_hanging','torch','well'].map(n=>'./assets/environment/ground/'+n+'.glb'),
  './npc_kit.glb','./npc_manifest.json',
+ 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js',
  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
  'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js',
  'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js'
@@ -656,7 +690,7 @@ function animate(now=0){
  for(const shader of grassShaders)shader.uniforms.uGrassTime.value=time;
  updateWorldChunks(player.group.position.x,player.group.position.z,now);
  if(chunkBuildQueue.length){const next=chunkBuildQueue.shift();if(next.cx>=0&&next.cz>=0&&next.cx<CHUNK_COUNT&&next.cz<CHUNK_COUNT)createWorldChunk(next.cx,next.cz);}
- walkers.forEach((p,i)=>{const a=p.route[p.index],b=p.route[(p.index+1)%p.route.length];const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;p.phase+=.025;p.group.position.x+=dx/len*.045;p.group.position.z+=dz/len*.045;p.group.position.y=heightAt(p.group.position.x,p.group.position.z);p.group.rotation.y=Math.atan2(dx,dz);p.legs.forEach((leg,j)=>leg.rotation.x=Math.sin(p.phase+j*Math.PI)*.55);if(Math.hypot(p.group.position.x-b[0],p.group.position.z-b[1])<.7){p.index=(p.index+1)%p.route.length}});
+ walkers.forEach((p,i)=>{const a=p.route[p.index],b=p.route[(p.index+1)%p.route.length];const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;p.phase+=.025;p.group.position.x+=dx/len*.045;p.group.position.z+=dz/len*.045;p.group.position.y=heightAt(p.group.position.x,p.group.position.z);p.group.rotation.y=Math.atan2(dx,dz);if(p.bones){const swing=Math.sin(p.phase)*.48;const leftLeg=p.bones.mixamorigLeftUpLeg,rightLeg=p.bones.mixamorigRightUpLeg,leftArm=p.bones.mixamorigLeftArm,rightArm=p.bones.mixamorigRightArm;if(leftLeg)leftLeg.rotation.x=swing;if(rightLeg)rightLeg.rotation.x=-swing;if(leftArm){leftArm.rotation.z=-1.05;leftArm.rotation.x=-swing*.55}if(rightArm){rightArm.rotation.z=1.05;rightArm.rotation.x=swing*.55}}if(Math.hypot(p.group.position.x-b[0],p.group.position.z-b[1])<.7){p.index=(p.index+1)%p.route.length}});
  animals.forEach((a,i)=>{a.phase+=.012;a.group.position.x=a.origin.x+Math.sin(a.phase)*3;a.group.position.z=a.origin.z+Math.cos(a.phase*.7)*2;a.group.position.y=heightAt(a.group.position.x,a.group.position.z)});
  birds.forEach((b,i)=>{b.group.position.set(Math.sin(time*.12+b.phase)*110,65+Math.sin(time*.8+b.phase)*5,Math.cos(time*.1+b.phase)*120);b.group.rotation.y=time*.12+b.phase});
  clouds.forEach((c,i)=>{c.position.x+=.012;if(c.position.x>320)c.position.x=-320});
