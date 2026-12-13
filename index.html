@@ -5,26 +5,31 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>PVР — The First Reach</title>
 <style>
-:root{color-scheme:dark;--panel:rgba(16,22,20,.84);--line:rgba(231,224,193,.2);--gold:#d8b66a}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#91a98a;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#f1eee2;touch-action:none}
-canvas{display:block;width:100%;height:100%}
-#hud{position:fixed;inset:0;pointer-events:none}
-.panel{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(9px);border-radius:12px;box-shadow:0 5px 22px #0004}
-#brand{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;padding:10px 13px;min-width:160px}
-#brand strong{display:block;font-size:13px;letter-spacing:.15em;color:var(--gold)}
-#brand span{font-size:11px;color:#c7c9ba}
-#coords{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;padding:9px 11px;font-size:11px;color:#e5e2d6}
-#legend{position:absolute;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:10px 12px;font-size:11px;line-height:1.8}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
-#mapframe{position:absolute;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:118px;height:118px;padding:5px;overflow:hidden}
-#map{width:100%;height:100%;display:block;border-radius:7px}
-#hint{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:8px 12px;font-size:10px;white-space:nowrap;color:#ddd8c8}
-#reset{pointer-events:auto;position:absolute;right:12px;top:calc(62px + env(safe-area-inset-top));border:1px solid var(--line);background:var(--panel);color:#eee7d5;border-radius:9px;padding:8px 11px;font-size:11px}
-@media(max-width:520px){#legend{bottom:calc(140px + env(safe-area-inset-bottom))}#hint{bottom:calc(132px + env(safe-area-inset-bottom));max-width:70%;white-space:normal;text-align:center}#mapframe{width:108px;height:108px}}
+:root{color-scheme:dark;--gold:#d8b66a}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#91a98a;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#f1eee2;touch-action:none}canvas{display:block;width:100%;height:100%}
+#game-menu{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(8,15,12,.72),rgba(8,13,11,.92));backdrop-filter:blur(5px);text-align:center;padding:24px}
+.menu-mark{font-family:Georgia,serif;font-size:clamp(30px,8vw,58px);letter-spacing:.16em;color:#e4c77f;text-shadow:0 3px 25px #000;max-width:90vw}
+.menu-rule{width:120px;height:1px;background:#d8b66a;margin:22px 0}
+.menu-subtitle,.menu-foot{font-size:10px;letter-spacing:.22em;color:#c2c0ad}
+#start-game{margin-top:48px;min-width:190px;padding:16px 30px;border:1px solid #d8b66a;background:rgba(18,24,19,.82);color:#f3dfaa;font:700 13px system-ui;letter-spacing:.2em;border-radius:3px}
+#start-game:active{background:#d8b66a;color:#171710}
+.menu-foot{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));font-size:9px}
+#game-menu.hidden{display:none}
+#mobile-hud{position:fixed;inset:0;z-index:40;pointer-events:none;display:none}
+#mobile-hud.visible{display:block}
+#stick-base{position:absolute;left:22px;bottom:calc(25px + env(safe-area-inset-bottom));width:142px;height:142px;border:1px solid #eee0bd77;border-radius:50%;background:rgba(13,20,16,.30);backdrop-filter:blur(3px);pointer-events:auto;touch-action:none}
+#stick-base:before{content:"";position:absolute;inset:22px;border:1px solid #eee0bd33;border-radius:50%}
+#stick-knob{position:absolute;left:50%;top:50%;width:58px;height:58px;border-radius:50%;transform:translate(-50%,-50%);background:linear-gradient(145deg,#d9c28e,#8d7548);border:1px solid #f7e6b9;box-shadow:0 4px 16px #0008}
+#run-toggle{position:absolute;left:184px;bottom:calc(35px + env(safe-area-inset-bottom));width:66px;height:48px;border:1px solid #e5d3a277;border-radius:10px;background:#111b16c9;color:#e8d8b1;font-weight:800;letter-spacing:.08em;pointer-events:auto}
+#run-toggle.active{background:#c29b4c;color:#17140d;border-color:#f5d88c}
+#attack-button{position:absolute;right:25px;bottom:calc(35px + env(safe-area-inset-bottom));width:82px;height:82px;border:1px solid #e8c77c;border-radius:50%;background:radial-gradient(circle at 35% 25%,#765b3d,#241c16 72%);color:#f4dfaa;box-shadow:0 5px 20px #0008;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:auto;touch-action:none}
+#attack-button span{font-size:29px;line-height:1}#attack-button small{font-size:9px;font-weight:800;letter-spacing:.12em}
+#attack-button:active{transform:scale(.94);background:#8a6039}
+@media(max-width:380px){#stick-base{width:122px;height:122px;left:14px}#run-toggle{left:150px}#attack-button{right:16px;width:72px;height:72px}}
 </style>
 </head>
 <body>
-<div id="hud">
+<!-- HUD removed: replaced by the in-game menu and mobile controls. -->
  <div id="brand" class="panel"><strong>THE FIRST REACH</strong><span>WORLD BLOCKOUT · 600 × 600 m</span></div>
  <div id="coords" class="panel">X: 0 m&nbsp; Z: 0 m</div>
  <button id="reset">Reset view</button>
@@ -37,8 +42,7 @@ canvas{display:block;width:100%;height:100%}
  </div>
  <div id="mapframe" class="panel"><canvas id="map" width="220" height="220"></canvas></div>
  <div id="hint" class="panel">Drag to look around · Pinch / scroll to zoom · Map is 600 metres across</div>
-</div>
-<script>
+</div><script>
 window.addEventListener('error',e=>{
  const el=document.createElement('div');
  el.style.cssText='position:fixed;z-index:10000;left:12px;right:12px;bottom:12px;padding:12px;background:#301f1f;color:#fff;border:1px solid #d77;border-radius:10px;font:12px/1.4 monospace;overflow-wrap:anywhere';
@@ -455,18 +459,7 @@ function createClouds(){for(let i=0;i<12;i++){const g=new THREE.Group(),mat=new 
 createClouds();
 
 // Day/night slider, pause and first-person walk mode.
-const controls=document.createElement('div');controls.id='scene-controls';controls.style.cssText='position:fixed;z-index:20;left:50%;top:12px;transform:translateX(-50%);display:flex;gap:7px;align-items:center;padding:8px 10px;background:#101614dd;border:1px solid #ffffff30;border-radius:12px;font:12px system-ui;color:#eee';
-controls.innerHTML='<label>Time <input id="timeSlider" type="range" min="0" max="1" step=".001" value=".32" style="width:100px;vertical-align:middle"></label><button id="pauseScene">Pause</button><button id="walkMode">Walk</button>';
-document.body.appendChild(controls);
 let dayTime=.32,paused=false,walkMode=true;
-document.getElementById('timeSlider').addEventListener('input',e=>dayTime=+e.target.value);
-document.getElementById('pauseScene').addEventListener('click',e=>{paused=!paused;e.target.textContent=paused?'Resume':'Pause'});
-document.getElementById('walkMode').textContent='Orbit';
-document.getElementById('walkMode').addEventListener('click',e=>{
- playMode=!playMode;e.target.textContent=playMode?'Orbit':'Play';
- if(!playMode){target.set(player.group.position.x,player.group.position.y+1,player.group.position.z);radius=410;placeCamera()}
- else{playerCamYaw=0;playerCamPitch=.20;playerCamRadius=7.2}
-});
 function updateDayNight(t){
  const a=t*Math.PI*2-Math.PI/2,sy=Math.sin(a),day=Math.max(0,sy);
  sun.position.set(Math.cos(a)*260,Math.max(12,sy*300),Math.sin(a)*180);
@@ -498,18 +491,31 @@ function setPlayerKey(code,down){
 addEventListener('keydown',e=>{setPlayerKey(e.code,true);if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()},{passive:false});
 addEventListener('keyup',e=>setPlayerKey(e.code,false));
 addEventListener('blur',()=>{Object.keys(playerInput).forEach(k=>playerInput[k]=false)});
-const movePad=document.createElement('div');
-movePad.id='player-pad';
-movePad.style.cssText='position:fixed;z-index:30;left:18px;bottom:calc(20px + env(safe-area-inset-bottom));display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px 48px;gap:5px;touch-action:none;user-select:none';
-movePad.innerHTML='<span></span><button data-move="forward">▲</button><span></span><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button><span></span><button data-move="sprint" style="grid-column:2">RUN</button>';
-movePad.querySelectorAll('button').forEach(b=>{
- b.style.cssText='border:1px solid #e6d6ad66;border-radius:12px;background:#101614bb;color:#f3ead6;font:700 15px system-ui;backdrop-filter:blur(7px);touch-action:none';
- const key=b.dataset.move;
- const down=e=>{e.preventDefault();playerInput[key]=true};
- const up=e=>{e.preventDefault();playerInput[key]=false};
- b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
-});
-document.body.appendChild(movePad);
+const mobileHud=document.createElement('div');
+mobileHud.id='mobile-hud';
+mobileHud.innerHTML='<div id="stick-base"><div id="stick-knob"></div></div><button id="run-toggle" aria-pressed="false">RUN</button><button id="attack-button" aria-label="Attack"><span>⚔</span><small>ATTACK</small></button>';
+document.body.appendChild(mobileHud);
+const stickBase=document.getElementById('stick-base'),stickKnob=document.getElementById('stick-knob');
+let stickPointer=null,runEnabled=false;
+function resetStick(){stickPointer=null;stickKnob.style.transform='translate(-50%,-50%)';playerInput.forward=playerInput.back=playerInput.left=playerInput.right=false}
+stickBase.addEventListener('pointerdown',e=>{if(!gameStarted)return;e.preventDefault();stickPointer=e.pointerId;stickBase.setPointerCapture(e.pointerId);moveStick(e)});
+stickBase.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)moveStick(e)});
+function moveStick(e){
+ const r=stickBase.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,limit=r.width*.32,len=Math.hypot(dx,dy)||1,k=Math.min(1,limit/len),x=dx*k,y=dy*k;
+ stickKnob.style.transform='translate(calc(-50% + '+x+'px),calc(-50% + '+y+'px))';
+ playerInput.left=x< -limit*.2;playerInput.right=x>limit*.2;playerInput.forward=y< -limit*.2;playerInput.back=y>limit*.2;
+}
+stickBase.addEventListener('pointerup',e=>{if(e.pointerId===stickPointer)resetStick()});
+stickBase.addEventListener('pointercancel',resetStick);
+const runButton=document.getElementById('run-toggle');
+runButton.addEventListener('click',()=>{runEnabled=!runEnabled;playerInput.sprint=runEnabled;runButton.classList.toggle('active',runEnabled);runButton.setAttribute('aria-pressed',String(runEnabled))});
+document.getElementById('attack-button').addEventListener('pointerdown',e=>{if(!gameStarted)return;e.preventDefault();if(!player.isBusy())player.triggerSkill('knife')});
+const menu=document.createElement('div');menu.id='game-menu';
+menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><button id="start-game">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
+document.body.appendChild(menu);
+let gameStarted=false;
+document.getElementById('start-game').addEventListener('click',()=>{gameStarted=true;menu.classList.add('hidden');mobileHud.classList.add('visible')});
+
 
 const ring=new THREE.Mesh(new THREE.RingGeometry(2.1,2.55,48),new THREE.MeshBasicMaterial({color:0xe5bd65,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;spawn.add(ring);
 const pin=new THREE.Mesh(new THREE.ConeGeometry(.8,2.5,6),new THREE.MeshBasicMaterial({color:0xe5bd65}));pin.position.y=4;spawn.add(pin);
@@ -523,18 +529,6 @@ renderer.domElement.addEventListener('pointermove',e=>{if(!pointers.has(e.pointe
 function endPointer(e){pointers.delete(e.pointerId);last=null;if(pointers.size<2)lastPinch=0}
 renderer.domElement.addEventListener('pointerup',endPointer);renderer.domElement.addEventListener('pointercancel',endPointer);
 renderer.domElement.addEventListener('wheel',e=>{if(playMode)playerCamRadius=Math.max(4.2,Math.min(12,playerCamRadius+e.deltaY*.008));else{radius=Math.max(95,Math.min(850,radius+e.deltaY*.35));placeCamera()}},{passive:true});
-document.getElementById('reset').addEventListener('click',()=>{if(playMode){playerCamYaw=0;playerCamPitch=.20;playerCamRadius=7.2}else{target.set(0,0,0);yaw=.68;pitch=.78;radius=410;placeCamera()}});
-const map=document.getElementById('map'),ctx=map.getContext('2d');
-function drawMap(){
- ctx.clearRect(0,0,220,220);ctx.fillStyle='#789b5b';ctx.fillRect(0,0,220,220);
- ctx.fillStyle='#31583c';ctx.fillRect(0,0,72,220);ctx.fillRect(0,0,115,45);ctx.fillRect(0,174,125,46);
- ctx.strokeStyle='#4e91a0';ctx.lineWidth=5;ctx.beginPath();for(let i=0;i<=100;i++){const z=i/100*220-0;const x=220*(135+Math.sin((z*600/220-300)/57)*29+Math.sin((z*600/220-300)/23)*7+300)/600;if(i===0)ctx.moveTo(x,z);else ctx.lineTo(x,z)}ctx.stroke();
- ctx.strokeStyle='#b49a6b';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(0,80);ctx.lineTo(44,85);ctx.lineTo(76,95);ctx.lineTo(92,108);ctx.lineTo(122,126);ctx.lineTo(160,135);ctx.lineTo(220,150);ctx.stroke();
- ctx.fillStyle='#d9b66c';ctx.fillRect(77,103,29,28);ctx.fillStyle='#f4e1a8';ctx.beginPath();ctx.arc(97,101,4,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle='#f1eee2';ctx.lineWidth=1;ctx.strokeRect(.5,.5,219,219);
-}
-drawMap();
-const coords=document.getElementById('coords');
 let playerFrameTime=performance.now();
 function animate(now=0){
  requestAnimationFrame(animate);const dt=Math.min(Math.max((now-playerFrameTime)/1000,0),.05);playerFrameTime=now||playerFrameTime;if(paused){renderer.render(scene,camera);return}
@@ -543,7 +537,7 @@ function animate(now=0){
  if(playMode){
   const ix=(playerInput.right?1:0)-(playerInput.left?1:0),iz=(playerInput.forward?1:0)-(playerInput.back?1:0);
   const mag=Math.hypot(ix,iz);
-  if(mag>.001){
+  if(mag>.001&&gameStarted){
    const sx=ix/mag,sz=iz/mag;
    const fx=-Math.sin(playerCamYaw),fz=Math.cos(playerCamYaw);
    const rx=Math.cos(playerCamYaw),rz=Math.sin(playerCamYaw);
@@ -568,7 +562,7 @@ function animate(now=0){
  birds.forEach((b,i)=>{b.group.position.set(Math.sin(time*.12+b.phase)*110,65+Math.sin(time*.8+b.phase)*5,Math.cos(time*.1+b.phase)*120);b.group.rotation.y=time*.12+b.phase});
  clouds.forEach((c,i)=>{c.position.x+=.012;if(c.position.x>320)c.position.x=-320});
  smoke.forEach((p)=>{p.mesh.position.y=p.base.y+(time*1.6+p.phase)%9;p.mesh.position.x=p.base.x+Math.sin(time+p.phase)*.7;p.mesh.material.opacity=.2*(1-((p.mesh.position.y-p.base.y)/9))});
- updateDayNight(dayTime);renderer.render(scene,camera);coords.textContent='CAM '+Math.round(target.x)+' / '+Math.round(target.z)+' m · 600 m WORLD';
+ updateDayNight(dayTime);renderer.render(scene,camera);// Development coordinate readout removed.
 }
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2))});
