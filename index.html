@@ -207,7 +207,8 @@ const villagePatches=[
  [-38,73,10,7],[-66,88,8,6],[-4,-3,7,6],[-84,-43,8,6],
  [-17,55,7,5],[-112,22,7,6],[-50,-5,6,5]
 ];
-const villageHouses=[[-75,-5,4.0,3.4],[-42,-28,5.0,4.6],[-8,-10,5.0,4.0],[-55,34,4.0,3.4],[-12,38,7.0,3.6],[-85,65,4.0,3.4]];
+const HOUSE_SCALE=1.5;
+const villageHouses=[[-75,-5,4.0,3.4],[-42,-28,5.0,4.6],[-8,-10,5.0,4.0],[-55,34,4.0,3.4],[-12,38,7.0,3.6],[-85,65,4.0,3.4]].map(([x,z,w,d])=>[x,z,w*HOUSE_SCALE,d*HOUSE_SCALE]);
 const villageRoads=[[[-45,15],[-25,-10]], [[-25,-10],[30,-45]], [[-45,15],[-70,75]], [[-45,15],[-5,55]]];
 function pointSegmentDistance(px,pz,a,b){
  const dx=b[0]-a[0],dz=b[1]-a[1],den=dx*dx+dz*dz;
@@ -312,6 +313,7 @@ const buildingMats=[0x9c7954,0xb08c62,0x8e7458].map(c=>new THREE.MeshStandardMat
 const roofMat=new THREE.MeshStandardMaterial({color:0x665044,roughness:1});
 const fallbackHouses=[];
 function fallbackHouse(x,z,w,d,h,rot=0){
+ w*=HOUSE_SCALE;d*=HOUSE_SCALE;h*=HOUSE_SCALE;
  const y=heightAt(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;
  const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),buildingMats[Math.floor(rand()*buildingMats.length)]);body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
  const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.76,h*.8,4),roofMat);roof.position.y=h+h*.28;roof.rotation.y=Math.PI/4;roof.castShadow=true;g.add(roof);
@@ -339,7 +341,7 @@ function loadVillageKit(){
    const clone=part.clone(true);clone.position.set(x,y,z);clone.rotation.y=rotation;clone.scale.set(1,1,1);clone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});group.add(clone);
   }
   function assembleHouse(x,z,rotation,recipe){
-   const group=new THREE.Group();group.position.set(x,heightAt(x,z),z);group.rotation.y=rotation;
+   const group=new THREE.Group();group.position.set(x,heightAt(x,z),z);group.rotation.y=rotation;group.scale.setScalar(HOUSE_SCALE);
    if(recipe==='cottage'){
     addPart(group,'body_small_plaster');addPart(group,'roof_gable_thatch_small',0,2.6,0);
     addPart(group,'door_plank',0,0,1.68);addPart(group,'window_shutter',-1.05,1.4,1.68);addPart(group,'window_shutter',1.05,1.4,1.68);
