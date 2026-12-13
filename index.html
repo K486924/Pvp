@@ -97,11 +97,7 @@ function hash(x,z){let n=Math.imul(x,374761393)+Math.imul(z,668265263)+SEED;n=(n
 function smooth(t){return t*t*(3-2*t)}
 function noise(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=smooth(x-ix),fz=smooth(z-iz);const a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);return (a+(b-a)*fx)+((c+(d-c)*fx)-(a+(b-a)*fx))*fz}
 function heightAt(x,z){
- const broad=(noise((x+500)/115,(z-200)/115)-.5)*15;
- const mid=(noise(x/43+20,z/43-9)-.5)*5.5;
- const fine=(noise(x/13-5,z/13+31)-.5)*1.5;
- const villageFall=Math.max(0,1-Math.hypot(x+35,z-25)/95);
- return Math.max(-1.5,broad+mid+fine-villageFall*2.5);
+ return 0;
 }
 const CHUNK_SIZE=40,CHUNK_COUNT=Math.ceil(SIZE/CHUNK_SIZE);
 const cGrass=new THREE.Color(0x789b5b),cDark=new THREE.Color(0x527449),cDry=new THREE.Color(0xa99a69),cLow=new THREE.Color(0x6f9875);
@@ -133,16 +129,6 @@ for(const side of [-1,1]){
  const pts=riverPts.map(p=>new THREE.Vector3(p.x+side*6.1,p.y-.05,p.z));
  const line=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),220,.65,5,false),bankMat);scene.add(line);
 }
-function flatPath(points,width,color=0xb39b70){
- const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],heightAt(p[0],p[1])+.16,p[1])));
- const verts=[],indices=[];const steps=260;
- for(let i=0;i<=steps;i++){const t=i/steps,p=curve.getPoint(t),tan=curve.getTangent(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize().multiplyScalar(width/2);verts.push(p.x+side.x,p.y,p.z+side.z,p.x-side.x,p.y,p.z-side.z);if(i<steps){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2)}}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:1,side:THREE.DoubleSide}));m.receiveShadow=true;scene.add(m);
-}
-flatPath([[-300,80],[-180,65],[-100,40],[-45,15],[-25,-10],[30,-45],[120,-70],[300,-115]],5.2);
-flatPath([[-45,15],[-70,75],[-105,130],[-165,180]],3.3);
-flatPath([[-25,-10],[5,-80],[35,-145],[90,-220]],3.0);
-flatPath([[-45,15],[-5,55],[45,95],[90,135]],2.8);
 const treeData=[];
 let rng=SEED;function rand(){rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296}
 function inVillage(x,z){return Math.hypot(x+35,z-25)<76}
@@ -209,17 +195,10 @@ const villagePatches=[
 ];
 const HOUSE_SCALE=1.5;
 const villageHouses=[[-75,-5,4.0,3.4],[-42,-28,5.0,4.6],[-8,-10,5.0,4.0],[-55,34,4.0,3.4],[-12,38,7.0,3.6],[-85,65,4.0,3.4]].map(([x,z,w,d])=>[x,z,w*HOUSE_SCALE,d*HOUSE_SCALE]);
-const villageRoads=[[[-45,15],[-25,-10]], [[-25,-10],[30,-45]], [[-45,15],[-70,75]], [[-45,15],[-5,55]]];
-function pointSegmentDistance(px,pz,a,b){
- const dx=b[0]-a[0],dz=b[1]-a[1],den=dx*dx+dz*dz;
- const t=den?Math.max(0,Math.min(1,((px-a[0])*dx+(pz-a[1])*dz)/den)):0;
- return Math.hypot(px-(a[0]+dx*t),pz-(a[1]+dz*t));
-}
 function villageGrassAllowed(x,z){
  if(!inVillage(x,z))return true;
  for(const h of villageHouses)if(Math.abs(x-h[0])<h[2]*.5+1.7&&Math.abs(z-h[1])<h[3]*.5+1.7)return false;
  if(Math.hypot(x+35,z-25)<5.2)return false;
- for(const road of villageRoads)if(pointSegmentDistance(x,z,road[0],road[1])<2.8)return false;
  for(const p of villagePatches){
   const dx=(x-p[0])/p[2],dz=(z-p[1])/p[3];
   const edgeNoise=(hash(Math.floor(x*1.7),Math.floor(z*1.7))-.5)*.20;
