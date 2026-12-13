@@ -548,7 +548,8 @@ const GAME_FILES=[
  ...['barrel','bench','campfire','cart','crate','fence_section','hay_bale','lamp_post','market_stall','signpost','street_lantern_hanging','torch','well'].map(n=>'./assets/environment/ground/'+n+'.glb'),
  './npc_kit.glb','./npc_manifest.json',
  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
- 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'
+ 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js',
+ 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js'
 ];
 const downloadButton=document.getElementById('download-game'),downloadStatus=document.getElementById('download-status'),downloadProgress=document.getElementById('download-progress'),startButton=document.getElementById('start-game');
 let gameAssetsReady=false;
@@ -571,7 +572,7 @@ async function downloadGameAssets(){
   gameAssetsReady=true;downloadStatus.textContent='All game files cached. '+done+' files ready.';
   startButton.disabled=false;startButton.style.opacity='1';downloadButton.textContent='CHECK / UPDATE GAME';
   if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
- }catch(error){downloadStatus.textContent='Download error: '+(error.message||error)+' · Check connection and retry.';startButton.disabled=false;startButton.style.opacity='1';}
+ }catch(error){downloadStatus.textContent='Download error: '+(error.message||error)+' · Check connection and retry.';startButton.disabled=true;startButton.style.opacity='.45';}
  finally{downloadButton.disabled=false}
 }
 downloadButton.addEventListener('click',downloadGameAssets);
