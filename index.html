@@ -13,6 +13,10 @@
 .menu-subtitle,.menu-foot{font-size:10px;letter-spacing:.22em;color:#c2c0ad}
 #start-game{margin-top:48px;min-width:190px;padding:16px 30px;border:1px solid #d8b66a;background:rgba(18,24,19,.82);color:#f3dfaa;font:700 13px system-ui;letter-spacing:.2em;border-radius:3px}
 #start-game:active{background:#d8b66a;color:#171710}
+.gender-picker{display:flex;gap:12px;margin-top:22px;align-items:center;justify-content:center}
+.gender-option{min-width:112px;padding:12px 18px;border:1px solid #a9a58a88;background:#111b16b8;color:#d9d5c5;border-radius:3px;font:700 11px system-ui;letter-spacing:.14em}
+.gender-option.selected{border-color:#e4c77f;background:#493d25;color:#ffe8ae;box-shadow:0 0 18px #d8b66a33}
+.gender-label{margin-top:18px;font:10px system-ui;letter-spacing:.2em;color:#c2c0ad}
 .menu-foot{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));font-size:9px}
 #game-menu.hidden{display:none}
 #mobile-hud{position:fixed;inset:0;z-index:40;pointer-events:none;display:none}
@@ -505,7 +509,7 @@ function updateDayNight(t){
 
 const spawn=new THREE.Group();spawn.position.set(-35,heightAt(-35,25)+.25,25);scene.add(spawn);
 // Starter Villager player character, taken directly from the class advancement lab.
-const player=createPeasant({cls:'starter',tier:0,female:false});
+let player=createPeasant({cls:'starter',tier:0,female:false});
 player.hair(0);
 player.group.position.set(-35,heightAt(-35,25),25);
 player.group.rotation.y=0;
@@ -545,7 +549,7 @@ const runButton=document.getElementById('run-toggle');
 runButton.addEventListener('click',()=>{runEnabled=!runEnabled;playerInput.sprint=runEnabled;runButton.classList.toggle('active',runEnabled);runButton.setAttribute('aria-pressed',String(runEnabled))});
 document.getElementById('attack-button').addEventListener('pointerdown',e=>{if(!gameStarted)return;e.preventDefault();if(!player.isBusy())player.triggerSkill('knife')});
 const menu=document.createElement('div');menu.id='game-menu';
-menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><button id="download-game" style="margin-top:18px;min-width:190px;padding:13px 20px;border:1px solid #9da98b;background:#18251d;color:#dce8ce;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD / UPDATE GAME</button><div id="download-status" style="margin-top:12px;width:min(300px,80vw);font:10px/1.5 system-ui;color:#d8d2bd">Game files need to be downloaded before playing.</div><div style="width:min(300px,80vw);height:5px;background:#ffffff22;margin-top:7px;border-radius:9px;overflow:hidden"><div id="download-progress" style="height:100%;width:0;background:#d8b66a;transition:width .2s"></div></div><button id="start-game" disabled style="opacity:.45">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
+menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><div class="gender-label">CHOOSE YOUR CHARACTER</div><div class="gender-picker"><button class="gender-option selected" id="gender-male" type="button" aria-pressed="true">MALE</button><button class="gender-option" id="gender-female" type="button" aria-pressed="false">FEMALE</button></div><button id="download-game" style="margin-top:18px;min-width:190px;padding:13px 20px;border:1px solid #9da98b;background:#18251d;color:#dce8ce;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD / UPDATE GAME</button><div id="download-status" style="margin-top:12px;width:min(300px,80vw);font:10px/1.5 system-ui;color:#d8d2bd">Game files need to be downloaded before playing.</div><div style="width:min(300px,80vw);height:5px;background:#ffffff22;margin-top:7px;border-radius:9px;overflow:hidden"><div id="download-progress" style="height:100%;width:0;background:#d8b66a;transition:width .2s"></div></div><button id="start-game" disabled style="opacity:.45">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
 document.body.appendChild(menu);
 let gameStarted=false;
 const GAME_CACHE='first-reach-assets-v3';
@@ -585,7 +589,24 @@ async function downloadGameAssets(){
 }
 downloadButton.addEventListener('click',downloadGameAssets);
 (async()=>{if(await checkGameCache()){gameAssetsReady=true;downloadProgress.style.width='100%';downloadStatus.textContent='Game files already cached on this device.';startButton.disabled=false;startButton.style.opacity='1';downloadButton.textContent='CHECK / UPDATE GAME'}else{downloadStatus.textContent='Download the game files once to enable play.'}})();
-startButton.addEventListener('click',()=>{if(!gameAssetsReady)return;gameStarted=true;menu.classList.add('hidden');mobileHud.classList.add('visible')});
+let selectedFemale=false;
+const maleChoice=document.getElementById('gender-male'),femaleChoice=document.getElementById('gender-female');
+function chooseGender(female){
+ selectedFemale=female;
+ maleChoice.classList.toggle('selected',!female);femaleChoice.classList.toggle('selected',female);
+ maleChoice.setAttribute('aria-pressed',String(!female));femaleChoice.setAttribute('aria-pressed',String(female));
+}
+maleChoice.addEventListener('click',()=>chooseGender(false));
+femaleChoice.addEventListener('click',()=>chooseGender(true));
+startButton.addEventListener('click',()=>{
+ if(!gameAssetsReady)return;
+ const oldPlayer=player,position=oldPlayer.group.position.clone();
+ scene.remove(oldPlayer.group);
+ player=createPeasant({cls:'starter',tier:0,female:selectedFemale});
+ player.hair(0);player.group.position.copy(position);player.group.rotation.y=playerHeading;
+ player.group.name='PLAYER_STARTER_VILLAGER';scene.add(player.group);
+ gameStarted=true;menu.classList.add('hidden');mobileHud.classList.add('visible');
+});
 
 
 const ring=new THREE.Mesh(new THREE.RingGeometry(2.1,2.55,48),new THREE.MeshBasicMaterial({color:0xe5bd65,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;spawn.add(ring);
@@ -618,7 +639,7 @@ function animate(now=0){
    // Reverse the horizontal camera-relative axis to correct the observed left/right touch mapping.
    const rx=-Math.cos(playerCamYaw),rz=-Math.sin(playerCamYaw);
    const dx=(rx*sx+fx*sz),dz=(rz*sx+fz*sz);
-   const sprint=playerInput.sprint,speed=sprint?5.8:3.15;
+   const sprint=playerInput.sprint,speed=sprint?9.0:3.15;
    player.group.position.x+=dx*speed*dt;
    player.group.position.z+=dz*speed*dt;
    player.group.position.x=Math.max(-295,Math.min(295,player.group.position.x));
