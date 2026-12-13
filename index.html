@@ -603,9 +603,11 @@ let playerFrameTime=performance.now();
 function animate(now=0){
  requestAnimationFrame(animate);const dt=Math.min(Math.max((now-playerFrameTime)/1000,0),.05);playerFrameTime=now||playerFrameTime;if(paused){renderer.render(scene,camera);return}
  player.update(dt);
+ // The character rig resolves its local foot clearance during update(); add the terrain elevation afterward.
+ player.group.position.y+=heightAt(player.group.position.x,player.group.position.z);
  const time=now*.001;ring.rotation.z+=.008;hub.rotation.z+=.55/60;
  if(playMode){
-  const ix=(playerInput.right?1:0)-(playerInput.left?1:0),iz=(playerInput.forward?1:0)-(playerInput.back?1:0);
+  const ix=(playerInput.left?1:0)-(playerInput.right?1:0),iz=(playerInput.forward?1:0)-(playerInput.back?1:0);
   const mag=Math.hypot(ix,iz);
   if(mag>.001&&gameStarted){
    const sx=ix/mag,sz=iz/mag;
@@ -617,7 +619,6 @@ function animate(now=0){
    player.group.position.z+=dz*speed*dt;
    player.group.position.x=Math.max(-295,Math.min(295,player.group.position.x));
    player.group.position.z=Math.max(-295,Math.min(295,player.group.position.z));
-   player.group.position.y=heightAt(player.group.position.x,player.group.position.z);
    player.group.rotation.y=Math.atan2(dx,dz);
    player.move=sprint?'sprint_f':'walk_f';
   }else player.move='idle';
