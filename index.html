@@ -58,6 +58,7 @@ window.addEventListener('unhandledrejection',e=>{
 <script type="module">
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { createPeasant } from "./starter-character.js";
 (() => {
 'use strict';
 const gltfLoader=new GLTFLoader();
@@ -457,10 +458,15 @@ createClouds();
 const controls=document.createElement('div');controls.id='scene-controls';controls.style.cssText='position:fixed;z-index:20;left:50%;top:12px;transform:translateX(-50%);display:flex;gap:7px;align-items:center;padding:8px 10px;background:#101614dd;border:1px solid #ffffff30;border-radius:12px;font:12px system-ui;color:#eee';
 controls.innerHTML='<label>Time <input id="timeSlider" type="range" min="0" max="1" step=".001" value=".32" style="width:100px;vertical-align:middle"></label><button id="pauseScene">Pause</button><button id="walkMode">Walk</button>';
 document.body.appendChild(controls);
-let dayTime=.32,paused=false,walkMode=false;
+let dayTime=.32,paused=false,walkMode=true;
 document.getElementById('timeSlider').addEventListener('input',e=>dayTime=+e.target.value);
 document.getElementById('pauseScene').addEventListener('click',e=>{paused=!paused;e.target.textContent=paused?'Resume':'Pause'});
-document.getElementById('walkMode').addEventListener('click',e=>{walkMode=!walkMode;e.target.textContent=walkMode?'Orbit':'Walk';if(walkMode){camera.position.set(-35,3,15);camera.lookAt(-35,2,0)}else placeCamera()});
+document.getElementById('walkMode').textContent='Orbit';
+document.getElementById('walkMode').addEventListener('click',e=>{
+ playMode=!playMode;e.target.textContent=playMode?'Orbit':'Play';
+ if(!playMode){target.set(player.group.position.x,player.group.position.y+1,player.group.position.z);radius=410;placeCamera()}
+ else{playerCamYaw=0;playerCamPitch=.20;playerCamRadius=7.2}
+});
 function updateDayNight(t){
  const a=t*Math.PI*2-Math.PI/2,sy=Math.sin(a),day=Math.max(0,sy);
  sun.position.set(Math.cos(a)*260,Math.max(12,sy*300),Math.sin(a)*180);
@@ -470,7 +476,41 @@ function updateDayNight(t){
  windowGlow.forEach(m=>m.emissiveIntensity=night*1.5);
 }
 
+
 const spawn=new THREE.Group();spawn.position.set(-35,heightAt(-35,25)+.25,25);scene.add(spawn);
+// Starter Villager player character, taken directly from the class advancement lab.
+const player=createPeasant({cls:'starter',tier:0,female:false});
+player.hair(0);
+player.group.position.set(-35,heightAt(-35,25),25);
+player.group.rotation.y=0;
+player.group.name='PLAYER_STARTER_VILLAGER';
+scene.add(player.group);
+const playerInput={forward:false,back:false,left:false,right:false,sprint:false};
+let playerCamYaw=0,playerCamPitch=.20,playerCamRadius=7.2;
+let playMode=true,playerSpeed=3.2;
+function setPlayerKey(code,down){
+ if(code==='KeyW'||code==='ArrowUp')playerInput.forward=down;
+ if(code==='KeyS'||code==='ArrowDown')playerInput.back=down;
+ if(code==='KeyA'||code==='ArrowLeft')playerInput.left=down;
+ if(code==='KeyD'||code==='ArrowRight')playerInput.right=down;
+ if(code==='ShiftLeft'||code==='ShiftRight')playerInput.sprint=down;
+}
+addEventListener('keydown',e=>{setPlayerKey(e.code,true);if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()},{passive:false});
+addEventListener('keyup',e=>setPlayerKey(e.code,false));
+addEventListener('blur',()=>{Object.keys(playerInput).forEach(k=>playerInput[k]=false)});
+const movePad=document.createElement('div');
+movePad.id='player-pad';
+movePad.style.cssText='position:fixed;z-index:30;left:18px;bottom:calc(20px + env(safe-area-inset-bottom));display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px 48px;gap:5px;touch-action:none;user-select:none';
+movePad.innerHTML='<span></span><button data-move="forward">▲</button><span></span><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button><span></span><button data-move="sprint" style="grid-column:2">RUN</button>';
+movePad.querySelectorAll('button').forEach(b=>{
+ b.style.cssText='border:1px solid #e6d6ad66;border-radius:12px;background:#101614bb;color:#f3ead6;font:700 15px system-ui;backdrop-filter:blur(7px);touch-action:none';
+ const key=b.dataset.move;
+ const down=e=>{e.preventDefault();playerInput[key]=true};
+ const up=e=>{e.preventDefault();playerInput[key]=false};
+ b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
+});
+document.body.appendChild(movePad);
+
 const ring=new THREE.Mesh(new THREE.RingGeometry(2.1,2.55,48),new THREE.MeshBasicMaterial({color:0xe5bd65,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;spawn.add(ring);
 const pin=new THREE.Mesh(new THREE.ConeGeometry(.8,2.5,6),new THREE.MeshBasicMaterial({color:0xe5bd65}));pin.position.y=4;spawn.add(pin);
 // Camera orbit controls: no dependency on a control addon.
@@ -479,11 +519,11 @@ function placeCamera(){const cp=Math.cos(pitch);camera.position.set(target.x+Mat
 placeCamera();
 let pointers=new Map(),last=null,lastPinch=0;
 renderer.domElement.addEventListener('pointerdown',e=>{renderer.domElement.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});last={x:e.clientX,y:e.clientY}});
-renderer.domElement.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1&&last){yaw-=(e.clientX-last.x)*.005;pitch=Math.max(.18,Math.min(1.35,pitch+(e.clientY-last.y)*.004));placeCamera()}else if(pointers.size===2){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);if(lastPinch)radius=Math.max(95,Math.min(850,radius-(dist-lastPinch)*.8));lastPinch=dist;placeCamera()}last={x:e.clientX,y:e.clientY}});
+renderer.domElement.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1&&last){if(playMode){playerCamYaw-=(e.clientX-last.x)*.005;playerCamPitch=Math.max(.06,Math.min(.72,playerCamPitch+(e.clientY-last.y)*.004))}else{yaw-=(e.clientX-last.x)*.005;pitch=Math.max(.18,Math.min(1.35,pitch+(e.clientY-last.y)*.004));placeCamera()}}else if(pointers.size===2){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);if(lastPinch){if(playMode)playerCamRadius=Math.max(4.2,Math.min(12,playerCamRadius-(dist-lastPinch)*.025));else{radius=Math.max(95,Math.min(850,radius-(dist-lastPinch)*.8));placeCamera()}}lastPinch=dist}last={x:e.clientX,y:e.clientY}});
 function endPointer(e){pointers.delete(e.pointerId);last=null;if(pointers.size<2)lastPinch=0}
 renderer.domElement.addEventListener('pointerup',endPointer);renderer.domElement.addEventListener('pointercancel',endPointer);
-renderer.domElement.addEventListener('wheel',e=>{radius=Math.max(95,Math.min(850,radius+e.deltaY*.35));placeCamera()},{passive:true});
-document.getElementById('reset').addEventListener('click',()=>{target.set(0,0,0);yaw=.68;pitch=.78;radius=410;placeCamera()});
+renderer.domElement.addEventListener('wheel',e=>{if(playMode)playerCamRadius=Math.max(4.2,Math.min(12,playerCamRadius+e.deltaY*.008));else{radius=Math.max(95,Math.min(850,radius+e.deltaY*.35));placeCamera()}},{passive:true});
+document.getElementById('reset').addEventListener('click',()=>{if(playMode){playerCamYaw=0;playerCamPitch=.20;playerCamRadius=7.2}else{target.set(0,0,0);yaw=.68;pitch=.78;radius=410;placeCamera()}});
 const map=document.getElementById('map'),ctx=map.getContext('2d');
 function drawMap(){
  ctx.clearRect(0,0,220,220);ctx.fillStyle='#789b5b';ctx.fillRect(0,0,220,220);
@@ -497,7 +537,30 @@ drawMap();
 const coords=document.getElementById('coords');
 function animate(now=0){
  requestAnimationFrame(animate);if(paused){renderer.render(scene,camera);return}
+ player.update(1/60);
  const time=now*.001;ring.rotation.z+=.008;hub.rotation.z+=.55/60;
+ if(playMode){
+  const ix=(playerInput.right?1:0)-(playerInput.left?1:0),iz=(playerInput.forward?1:0)-(playerInput.back?1:0);
+  const mag=Math.hypot(ix,iz);
+  if(mag>.001){
+   const sx=ix/mag,sz=iz/mag;
+   const fx=-Math.sin(playerCamYaw),fz=Math.cos(playerCamYaw);
+   const rx=Math.cos(playerCamYaw),rz=Math.sin(playerCamYaw);
+   const dx=(rx*sx+fx*sz),dz=(rz*sx+fz*sz);
+   const sprint=playerInput.sprint,speed=sprint?5.8:3.15;
+   player.group.position.x+=dx*speed*(1/60);
+   player.group.position.z+=dz*speed*(1/60);
+   player.group.position.x=Math.max(-295,Math.min(295,player.group.position.x));
+   player.group.position.z=Math.max(-295,Math.min(295,player.group.position.z));
+   player.group.position.y=heightAt(player.group.position.x,player.group.position.z);
+   player.group.rotation.y=Math.atan2(dx,dz);
+   player.move=sprint?'sprint_f':'walk_f';
+  }else player.move='idle';
+  const cp=Math.cos(playerCamPitch),dist=playerCamRadius;
+  const px=player.group.position.x,pz=player.group.position.z,py=player.group.position.y;
+  camera.position.set(px+Math.sin(playerCamYaw)*cp*dist,py+1.15+Math.sin(playerCamPitch)*dist,pz-Math.cos(playerCamYaw)*cp*dist);
+  camera.lookAt(px,py+1.05,pz);
+ }
  for(const shader of grassShaders)shader.uniforms.uGrassTime.value=time;
  walkers.forEach((p,i)=>{const a=p.route[p.index],b=p.route[(p.index+1)%p.route.length];const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;p.phase+=.025;p.group.position.x+=dx/len*.045;p.group.position.z+=dz/len*.045;p.group.position.y=heightAt(p.group.position.x,p.group.position.z);p.group.rotation.y=Math.atan2(dx,dz);p.legs.forEach((leg,j)=>leg.rotation.x=Math.sin(p.phase+j*Math.PI)*.55);if(Math.hypot(p.group.position.x-b[0],p.group.position.z-b[1])<.7){p.index=(p.index+1)%p.route.length}});
  animals.forEach((a,i)=>{a.phase+=.012;a.group.position.x=a.origin.x+Math.sin(a.phase)*3;a.group.position.z=a.origin.z+Math.cos(a.phase*.7)*2;a.group.position.y=heightAt(a.group.position.x,a.group.position.z)});
