@@ -476,6 +476,18 @@ const npcLooks=[
 async function dressVillager(person,index,color){
  const kit=await npcKitPromise;if(!kit||person.model)return;
  const rig=cloneSkeleton(kit.scene),look=npcLooks[index%npcLooks.length],keep=new Set(['Body',look.hair,look.top,look.bottom,look.shoes,look.gear,'callus_light']);
+ // SkeletonUtils cannot clone bones that are outside the loaded scene hierarchy.
+ // Preserve those original bone references instead of leaving undefined entries.
+ const sourceSkinMeshes=[],clonedSkinMeshes=[];
+ kit.scene.traverse(node=>{if(node.isSkinnedMesh)sourceSkinMeshes.push(node)});
+ rig.traverse(node=>{if(node.isSkinnedMesh)clonedSkinMeshes.push(node)});
+ clonedSkinMeshes.forEach((mesh,i)=>{
+  const source=sourceSkinMeshes[i];
+  if(!source||!mesh.skeleton||!source.skeleton)return;
+  mesh.skeleton.bones=mesh.skeleton.bones.map((bone,j)=>bone||source.skeleton.bones[j]);
+  mesh.skeleton.boneInverses=mesh.skeleton.bones.map((bone,j)=>mesh.skeleton.boneInverses[j]);
+  mesh.bind(mesh.skeleton,mesh.bindMatrix);
+ });
  const clothColors=[color,0x9a7954,0x657b68,0x80616f,0x8a704d,0x6d777b,0x96704d,0x687c82];
  rig.traverse(node=>{
   if(!node.isSkinnedMesh)return;
