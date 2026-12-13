@@ -119,23 +119,13 @@ function makeTerrainChunk(cx,cz){
  mesh.receiveShadow=true;mesh.frustumCulled=true;mesh.name='TERRAIN_CHUNK_'+cx+'_'+cz;scene.add(mesh);terrainChunks.push(mesh);
 }
 for(let z=0;z<CHUNK_COUNT;z++)for(let x=0;x<CHUNK_COUNT;x++)makeTerrainChunk(x,z);
-const waterMat=new THREE.MeshStandardMaterial({color:0x4e91a0,roughness:.3,metalness:.05,transparent:true,opacity:.9});
-const riverPts=[];
-for(let i=0;i<=80;i++){const z=-310+i*7.75;const x=135+Math.sin(z/57)*29+Math.sin(z/23)*7;riverPts.push(new THREE.Vector3(x,heightAt(x,z)+.35,z))}
-const riverCurve=new THREE.CatmullRomCurve3(riverPts);
-const river=new THREE.Mesh(new THREE.TubeGeometry(riverCurve,240,5.2,8,false),waterMat);scene.add(river);
-const bankMat=new THREE.MeshStandardMaterial({color:0x9a956d,roughness:1});
-for(const side of [-1,1]){
- const pts=riverPts.map(p=>new THREE.Vector3(p.x+side*6.1,p.y-.05,p.z));
- const line=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),220,.65,5,false),bankMat);scene.add(line);
-}
 const treeData=[];
 let rng=SEED;function rand(){rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296}
 function inVillage(x,z){return Math.hypot(x+35,z-25)<76}
-function nearRiver(x,z){const p=riverCurve.getPoint(Math.max(0,Math.min(1,(z+310)/620)));return Math.hypot(x-p.x,z-p.z)<13}
+
 for(let i=0;i<2350;i++){
  const x=rand()*580-290,z=rand()*580-290;
- if(inVillage(x,z)||nearRiver(x,z))continue;
+ if(inVillage(x,z))continue;
  const forestWest=x< -95&&z> -245&&z<245;
  const forestNorth=z>155&&x<95;
  const forestSouth=z< -180&&x<110;
@@ -286,7 +276,7 @@ function loadGrass(){
 
 loadGrass();
 const rockGeo=new THREE.DodecahedronGeometry(1,0),rockMat=new THREE.MeshStandardMaterial({color:0x77766b,roughness:1,flatShading:true});
-for(let i=0;i<230;i++){let x=rand()*580-290,z=rand()*580-290;if(inVillage(x,z)||nearRiver(x,z))continue;let s=.35+rand()*1.3;const m=new THREE.Mesh(rockGeo,rockMat);m.position.set(x,heightAt(x,z)+s*.35,z);m.scale.set(s,s*.7,s*.8);m.rotation.set(rand(),rand()*3,rand());m.castShadow=true;scene.add(m)}
+for(let i=0;i<230;i++){let x=rand()*580-290,z=rand()*580-290;if(inVillage(x,z))continue;let s=.35+rand()*1.3;const m=new THREE.Mesh(rockGeo,rockMat);m.position.set(x,heightAt(x,z)+s*.35,z);m.scale.set(s,s*.7,s*.8);m.rotation.set(rand(),rand()*3,rand());m.castShadow=true;scene.add(m)}
 // Six village plots. Temporary boxes remain only until the modular GLB kit finishes loading.
 const buildingMats=[0x9c7954,0xb08c62,0x8e7458].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
 const roofMat=new THREE.MeshStandardMaterial({color:0x665044,roughness:1});
@@ -425,13 +415,7 @@ function createFarm(){
 }
 createFarm();
 
-// A simple stone bridge spans the river at the village path crossing.
-function createBridge(){
- const mid=riverCurve.getPoint(.57),deck=new THREE.Mesh(new THREE.BoxGeometry(17,.85,8),new THREE.MeshStandardMaterial({color:0x8d897b,roughness:1,flatShading:true}));
- deck.position.set(mid.x,mid.y+1.1,mid.z);deck.rotation.y=-.35;deck.castShadow=true;scene.add(deck);
- for(let i=-3;i<=3;i++){const stone=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.5,8.5),new THREE.MeshStandardMaterial({color:i%2?0x9b988a:0x77796f,flatShading:true}));stone.position.set(mid.x+i*2.35,mid.y+.55,mid.z);stone.rotation.y=-.35;scene.add(stone)}
-}
-createBridge();
+
 
 // Low-poly windmill and animated sails.
 const windmill=new THREE.Group();windmill.position.set(-175,heightAt(-175,-115),-115);
