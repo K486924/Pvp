@@ -102,7 +102,7 @@ $("export").addEventListener("click",()=>{
  exporter.parse(character.group,result=>{
   const blob=new Blob([result],{type:"model/gltf-binary"});
   const url=URL.createObjectURL(blob);const a=document.createElement("a");
-  a.href=url;a.download="first-reach-"+$("gender").value+"-"+$("class").value+".glb";a.click();
+  a.href=url;a.download="first-reach-"+$("gender").value+"-base.glb";a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1500);
   button.disabled=false;button.textContent="EXPORT CHARACTER GLB";
   $("status").textContent="GLB exported. The file contains the detailed static mesh geometry and materials. It does not yet contain a weighted skeleton or baked animation.";
