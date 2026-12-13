@@ -99,24 +99,26 @@ function heightAt(x,z){
  const villageFall=Math.max(0,1-Math.hypot(x+35,z-25)/95);
  return Math.max(-1.5,broad+mid+fine-villageFall*2.5);
 }
-const terrainGeo=new THREE.PlaneGeometry(SIZE,SIZE,180,180);
-terrainGeo.rotateX(-Math.PI/2);
-const pos=terrainGeo.attributes.position;
-const colors=[];
+const CHUNK_SIZE=40,CHUNK_COUNT=Math.ceil(SIZE/CHUNK_SIZE);
 const cGrass=new THREE.Color(0x789b5b),cDark=new THREE.Color(0x527449),cDry=new THREE.Color(0xa99a69),cLow=new THREE.Color(0x6f9875);
-for(let i=0;i<pos.count;i++){
- const x=pos.getX(i),z=pos.getZ(i),h=heightAt(x,z);
- pos.setY(i,h);
- const n=noise(x/24,z/24),dry=noise(x/70+70,z/70-20);
- let c=cGrass.clone().lerp(cDark,Math.max(0,(n-.52)*1.1));
- c.lerp(cDry,Math.max(0,(dry-.72)*.48));
- if(h<1)c.lerp(cLow,.18);
- colors.push(c.r,c.g,c.b);
+const terrainMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
+const terrainChunks=[];
+function makeTerrainChunk(cx,cz){
+ const x0=-HALF+cx*CHUNK_SIZE,z0=-HALF+cz*CHUNK_SIZE;
+ const geo=new THREE.PlaneGeometry(CHUNK_SIZE,CHUNK_SIZE,12,12);geo.rotateX(-Math.PI/2);
+ const p=geo.attributes.position,colors=[];
+ for(let i=0;i<p.count;i++){
+  const x=x0+CHUNK_SIZE/2+p.getX(i),z=z0+CHUNK_SIZE/2+p.getZ(i),h=heightAt(x,z);
+  p.setY(i,h);
+  const n=noise(x/24,z/24),dry=noise(x/70+70,z/70-20);
+  const c=cGrass.clone().lerp(cDark,Math.max(0,(n-.52)*1.1)).lerp(cDry,Math.max(0,(dry-.72)*.48));
+  if(h<1)c.lerp(cLow,.18);colors.push(c.r,c.g,c.b);
+ }
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,terrainMaterial);mesh.position.set(x0+CHUNK_SIZE/2,0,z0+CHUNK_SIZE/2);
+ mesh.receiveShadow=true;mesh.frustumCulled=true;mesh.name='TERRAIN_CHUNK_'+cx+'_'+cz;scene.add(mesh);terrainChunks.push(mesh);
 }
-terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-terrainGeo.computeVertexNormals();
-const ground=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));
-ground.receiveShadow=true;scene.add(ground);
+for(let z=0;z<CHUNK_COUNT;z++)for(let x=0;x<CHUNK_COUNT;x++)makeTerrainChunk(x,z);
 const waterMat=new THREE.MeshStandardMaterial({color:0x4e91a0,roughness:.3,metalness:.05,transparent:true,opacity:.9});
 const riverPts=[];
 for(let i=0;i<=80;i++){const z=-310+i*7.75;const x=135+Math.sin(z/57)*29+Math.sin(z/23)*7;riverPts.push(new THREE.Vector3(x,heightAt(x,z)+.35,z))}
@@ -151,7 +153,7 @@ for(let i=0;i<2350;i++){
  if(rand()>density)continue;
  treeData.push({x,z,y:heightAt(x,z),scale:.72+rand()*.7,type:rand()<.5?1:2,rotation:rand()*Math.PI*2});
 }
-function addInstancedModel(root,entries,targetHeight,scaleFactor=1){
+function addInstancedModel(root,entries,targetHeight,scaleFactor=1,parent=scene){
  root.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(root);
  const size=bounds.getSize(new THREE.Vector3());
@@ -177,16 +179,16 @@ function addInstancedModel(root,entries,targetHeight,scaleFactor=1){
    mesh.setMatrixAt(i,world);
   }
   mesh.instanceMatrix.needsUpdate=true;mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-  mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true;
-  scene.add(mesh);
+  mesh.frustumCulled=true;mesh.castShadow=false;mesh.receiveShadow=true;
+  mesh.computeBoundingSphere();parent.add(mesh);
  }
 }
-function loadTreeSet(path,entries,targetHeight){
- if(!entries.length)return;
- gltfLoader.load(path,gltf=>addInstancedModel(gltf.scene,entries,targetHeight),undefined,error=>console.warn('Tree asset failed:',path,error));
+const treeTemplates={};
+function loadTreeSet(path,type,targetHeight){
+ gltfLoader.load(path,gltf=>{treeTemplates[type]={root:gltf.scene,height:targetHeight};},undefined,error=>console.warn('Tree asset failed:',path,error));
 }
-loadTreeSet('./assets/tree/t1.glb',treeData.filter(t=>t.type===1),6.5);
-loadTreeSet('./assets/tree/t2.glb',treeData.filter(t=>t.type===2),8.0);
+loadTreeSet('./assets/tree/t1.glb',1,6.5);
+loadTreeSet('./assets/tree/t2.glb',2,8.0);
 
 // Dense, edge-to-edge blade placement. Village grass is restricted to irregular yard patches.
 const GRASS_STEP=.48;
@@ -219,44 +221,73 @@ function grassCell(ix,iz){
  const x=-HALF+(ix+.5)*GRASS_STEP+jx,z=-HALF+(iz+.5)*GRASS_STEP+jz;
  return {x,z,y:heightAt(x,z),rotation:hash(ix+17,iz-31)*Math.PI*2,scale:.72+hash(ix-43,iz+79)*.62};
 }
+let grassTemplate=null,grassMaterialTemplate=null;
+const worldChunks=new Map(),chunkBuildQueue=[];
+let lastChunkUpdate=0;
+function chunkKey(cx,cz){return cx+','+cz}
+function buildGrassChunk(group,cx,cz){
+ if(!grassTemplate)return;
+ const root=grassTemplate;root.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),centre=bounds.getCenter(new THREE.Vector3());
+ const ns=.78/Math.max(.001,size.y);
+ const normalise=new THREE.Matrix4().makeTranslation(-centre.x*ns,-bounds.min.y*ns,-centre.z*ns).multiply(new THREE.Matrix4().makeScale(ns,ns,ns));
+ const sources=[];root.traverse(o=>{if(o.isMesh&&o.geometry&&o.material)sources.push(o)});
+ const minIx=Math.max(0,Math.floor(cx*CHUNK_SIZE/GRASS_STEP)),maxIx=Math.min(Math.ceil(SIZE/GRASS_STEP)-1,Math.ceil((cx+1)*CHUNK_SIZE/GRASS_STEP)-1);
+ const minIz=Math.max(0,Math.floor(cz*CHUNK_SIZE/GRASS_STEP)),maxIz=Math.min(Math.ceil(SIZE/GRASS_STEP)-1,Math.ceil((cz+1)*CHUNK_SIZE/GRASS_STEP)-1);
+ const cells=[];
+ for(let iz=minIz;iz<=maxIz;iz++)for(let ix=minIx;ix<=maxIx;ix++){const p=grassCell(ix,iz);if(villageGrassAllowed(p.x,p.z))cells.push(p)}
+ for(const source of sources){
+  const mats=Array.isArray(source.material)?source.material.map(m=>m.clone()):source.material.clone();
+  for(const material of (Array.isArray(mats)?mats:[mats])){
+   material.roughness=.92;
+   material.onBeforeCompile=shader=>{
+    shader.uniforms.uGrassTime={value:0};
+    shader.vertexShader='uniform float uGrassTime;\\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\n#ifdef USE_INSTANCING\\ntransformed.x += sin((instanceMatrix[3].x + instanceMatrix[3].z) * 0.075 + uGrassTime * 1.35) * transformed.y * 0.13;\\n#endif');
+    grassShaders.push(shader);
+   };
+  }
+  const mesh=new THREE.InstancedMesh(source.geometry,mats,cells.length);
+  mesh.name='GRASS_CHUNK_'+cx+'_'+cz;mesh.frustumCulled=true;mesh.castShadow=false;mesh.receiveShadow=true;
+  const sourceMatrix=normalise.clone().multiply(source.matrixWorld),dummy=new THREE.Object3D(),world=new THREE.Matrix4();
+  cells.forEach((p,i)=>{dummy.position.set(p.x,p.y+.015,p.z);dummy.rotation.y=p.rotation;dummy.scale.setScalar(p.scale);dummy.updateMatrix();world.multiplyMatrices(dummy.matrix,sourceMatrix);mesh.setMatrixAt(i,world)});
+  mesh.instanceMatrix.needsUpdate=true;mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);mesh.computeBoundingSphere();group.add(mesh);
+ }
+}
+function createWorldChunk(cx,cz){
+ const key=chunkKey(cx,cz);if(worldChunks.has(key))return;
+ const group=new THREE.Group();group.name='WORLD_CHUNK_'+key;group.userData={cx,cz,lastUsed:performance.now()};scene.add(group);
+ const chunk={group,cx,cz};worldChunks.set(key,chunk);
+ buildGrassChunk(group,cx,cz);
+ for(const type of [1,2]){
+  const template=treeTemplates[type];if(!template)continue;
+  const entries=treeData.filter(t=>t.type===type&&Math.floor((t.x+HALF)/CHUNK_SIZE)===cx&&Math.floor((t.z+HALF)/CHUNK_SIZE)===cz);
+  if(entries.length)addInstancedModel(template.root,entries,template.height,1,group);
+ }
+}
+function queueWorldChunk(cx,cz){
+ const key=chunkKey(cx,cz);if(!worldChunks.has(key)&&!chunkBuildQueue.some(c=>c.key===key))chunkBuildQueue.push({cx,cz,key});
+}
+function updateWorldChunks(px,pz,now){
+ if(now-lastChunkUpdate<350)return;lastChunkUpdate=now;
+ const pcx=Math.max(0,Math.min(CHUNK_COUNT-1,Math.floor((px+HALF)/CHUNK_SIZE)));
+ const pcz=Math.max(0,Math.min(CHUNK_COUNT-1,Math.floor((pz+HALF)/CHUNK_SIZE)));
+ for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
+  const cx=pcx+dx,cz=pcz+dz;if(cx>=0&&cz>=0&&cx<CHUNK_COUNT&&cz<CHUNK_COUNT)queueWorldChunk(cx,cz);
+ }
+ for(const [key,ch] of worldChunks){
+  if(Math.abs(ch.cx-pcx)>2||Math.abs(ch.cz-pcz)>2){scene.remove(ch.group);ch.group.traverse(o=>{if(o.isMesh&&o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{if(m!==grassMaterialTemplate)m.dispose()})}});worldChunks.delete(key)}
+ }
+}
 function loadGrass(){
  gltfLoader.load('./assets/environment/ground/blade.glb',gltf=>{
-  const root=gltf.scene;root.updateMatrixWorld(true);
-  const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),centre=bounds.getCenter(new THREE.Vector3());
-  const targetHeight=.78,ns=targetHeight/Math.max(.001,size.y);
-  const normalise=new THREE.Matrix4().makeTranslation(-centre.x*ns,-bounds.min.y*ns,-centre.z*ns).multiply(new THREE.Matrix4().makeScale(ns,ns,ns));
-  const sources=[];root.traverse(o=>{if(o.isMesh&&o.geometry&&o.material)sources.push(o)});
-  const cells=Math.ceil(SIZE/GRASS_STEP);let count=0;
-  for(let iz=0;iz<cells;iz++)for(let ix=0;ix<cells;ix++){const p=grassCell(ix,iz);if(villageGrassAllowed(p.x,p.z))count++}
-  const meshes=[];
-  for(const source of sources){
-   const mat=Array.isArray(source.material)?source.material.map(m=>m.clone()):source.material.clone();
-   const materials=Array.isArray(mat)?mat:[mat];
-   for(const material of materials){
-    material.roughness=.92;
-    material.onBeforeCompile=shader=>{
-     shader.uniforms.uGrassTime={value:0};
-     shader.vertexShader='uniform float uGrassTime;\n'+shader.vertexShader;
-     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\ntransformed.x += sin((instanceMatrix[3].x + instanceMatrix[3].z) * 0.075 + uGrassTime * 1.35) * transformed.y * 0.13;\n#endif');
-     grassShaders.push(shader);
-    };
-   }
-   const mesh=new THREE.InstancedMesh(source.geometry,mat,count);
-   mesh.name='FULL_FIELD_GRASS';mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true;
-   const sourceMatrix=normalise.clone().multiply(source.matrixWorld),dummy=new THREE.Object3D(),world=new THREE.Matrix4();
-   let n=0;
-   for(let iz=0;iz<cells;iz++)for(let ix=0;ix<cells;ix++){
-    const p=grassCell(ix,iz);if(!villageGrassAllowed(p.x,p.z))continue;
-    dummy.position.set(p.x,p.y+.015,p.z);dummy.rotation.set(0,p.rotation,0);dummy.scale.set(p.scale,p.scale,p.scale);dummy.updateMatrix();
-    world.multiplyMatrices(dummy.matrix,sourceMatrix);mesh.setMatrixAt(n++,world);
-   }
-   mesh.count=n;mesh.instanceMatrix.needsUpdate=true;mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-   scene.add(mesh);meshes.push(mesh);
-  }
-  console.info('Grass field loaded:',count,'dense blade placements across the terrain; village patches only.');
+  grassTemplate=gltf.scene;
+  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)queueWorldChunk(Math.floor((player.group.position.x+HALF)/CHUNK_SIZE)+dx,Math.floor((player.group.position.z+HALF)/CHUNK_SIZE)+dz);
  },undefined,error=>console.error('Grass blade model failed to load:',error));
 }
-loadGrass();const rockGeo=new THREE.DodecahedronGeometry(1,0),rockMat=new THREE.MeshStandardMaterial({color:0x77766b,roughness:1,flatShading:true});
+
+loadGrass();
+const rockGeo=new THREE.DodecahedronGeometry(1,0),rockMat=new THREE.MeshStandardMaterial({color:0x77766b,roughness:1,flatShading:true});
 for(let i=0;i<230;i++){let x=rand()*580-290,z=rand()*580-290;if(inVillage(x,z)||nearRiver(x,z))continue;let s=.35+rand()*1.3;const m=new THREE.Mesh(rockGeo,rockMat);m.position.set(x,heightAt(x,z)+s*.35,z);m.scale.set(s,s*.7,s*.8);m.rotation.set(rand(),rand()*3,rand());m.castShadow=true;scene.add(m)}
 // Six village plots. Temporary boxes remain only until the modular GLB kit finishes loading.
 const buildingMats=[0x9c7954,0xb08c62,0x8e7458].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
@@ -499,10 +530,45 @@ const runButton=document.getElementById('run-toggle');
 runButton.addEventListener('click',()=>{runEnabled=!runEnabled;playerInput.sprint=runEnabled;runButton.classList.toggle('active',runEnabled);runButton.setAttribute('aria-pressed',String(runEnabled))});
 document.getElementById('attack-button').addEventListener('pointerdown',e=>{if(!gameStarted)return;e.preventDefault();if(!player.isBusy())player.triggerSkill('knife')});
 const menu=document.createElement('div');menu.id='game-menu';
-menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><button id="start-game">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
+menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><button id="download-game" style="margin-top:18px;min-width:190px;padding:13px 20px;border:1px solid #9da98b;background:#18251d;color:#dce8ce;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD / UPDATE GAME</button><div id="download-status" style="margin-top:12px;width:min(300px,80vw);font:10px/1.5 system-ui;color:#d8d2bd">Game files need to be downloaded before playing.</div><div style="width:min(300px,80vw);height:5px;background:#ffffff22;margin-top:7px;border-radius:9px;overflow:hidden"><div id="download-progress" style="height:100%;width:0;background:#d8b66a;transition:width .2s"></div></div><button id="start-game" disabled style="opacity:.45">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
 document.body.appendChild(menu);
 let gameStarted=false;
-document.getElementById('start-game').addEventListener('click',()=>{gameStarted=true;menu.classList.add('hidden');mobileHud.classList.add('visible')});
+const GAME_CACHE='first-reach-assets-v3';
+const GAME_FILES=[
+ './','./index.html','./starter-character.js',
+ './assets/tree/t1.glb','./assets/tree/t2.glb',
+ './assets/environment/ground/blade.glb','./assets/environment/ground/village_house_kit.glb',
+ ...['barrel','bench','campfire','cart','crate','fence_section','hay_bale','lamp_post','market_stall','signpost','street_lantern_hanging','torch','well'].map(n=>'./assets/environment/ground/'+n+'.glb'),
+ './npc_kit.glb','./npc_manifest.json',
+ 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+ 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js'
+];
+const downloadButton=document.getElementById('download-game'),downloadStatus=document.getElementById('download-status'),downloadProgress=document.getElementById('download-progress'),startButton=document.getElementById('start-game');
+let gameAssetsReady=false;
+async function checkGameCache(){
+ try{const cache=await caches.open(GAME_CACHE);let ready=true;for(const path of GAME_FILES){const url=new URL(path,location.href).href;if(!await cache.match(url)){ready=false;break}}return ready}catch(e){return false}
+}
+async function downloadGameAssets(){
+ downloadButton.disabled=true;startButton.disabled=true;gameAssetsReady=false;
+ try{
+  if('serviceWorker'in navigator)await navigator.serviceWorker.register('./sw.js');
+  const cache=await caches.open(GAME_CACHE);let done=0,total=GAME_FILES.length;
+  for(const path of GAME_FILES){
+   const url=new URL(path,location.href).href;
+   downloadStatus.textContent='Downloading '+(done+1)+' / '+total+' · '+path.split('/').pop();
+   let response=await cache.match(url);
+   if(!response){response=await fetch(url,{cache:'no-cache'});if(!response.ok)throw new Error('Download failed: '+path+' ('+response.status+')');await cache.put(url,response.clone())}
+   done++;downloadProgress.style.width=(done/total*100)+'%';
+  }
+  gameAssetsReady=true;downloadStatus.textContent='All game files cached. '+done+' files ready.';
+  startButton.disabled=false;startButton.style.opacity='1';downloadButton.textContent='CHECK / UPDATE GAME';
+  if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
+ }catch(error){downloadStatus.textContent='Download error: '+(error.message||error)+' · Check connection and retry.';startButton.disabled=false;startButton.style.opacity='1';}
+ finally{downloadButton.disabled=false}
+}
+downloadButton.addEventListener('click',downloadGameAssets);
+(async()=>{if(await checkGameCache()){gameAssetsReady=true;downloadProgress.style.width='100%';downloadStatus.textContent='Game files already cached on this device.';startButton.disabled=false;startButton.style.opacity='1';downloadButton.textContent='CHECK / UPDATE GAME'}else{downloadStatus.textContent='Download the game files once to enable play.'}})();
+startButton.addEventListener('click',()=>{if(!gameAssetsReady)return;gameStarted=true;menu.classList.add('hidden');mobileHud.classList.add('visible')});
 
 
 const ring=new THREE.Mesh(new THREE.RingGeometry(2.1,2.55,48),new THREE.MeshBasicMaterial({color:0xe5bd65,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;spawn.add(ring);
@@ -545,6 +611,8 @@ function animate(now=0){
   camera.lookAt(px,py+1.05,pz);
  }
  for(const shader of grassShaders)shader.uniforms.uGrassTime.value=time;
+ updateWorldChunks(player.group.position.x,player.group.position.z,now);
+ if(chunkBuildQueue.length){const next=chunkBuildQueue.shift();if(next.cx>=0&&next.cz>=0&&next.cx<CHUNK_COUNT&&next.cz<CHUNK_COUNT)createWorldChunk(next.cx,next.cz);}
  walkers.forEach((p,i)=>{const a=p.route[p.index],b=p.route[(p.index+1)%p.route.length];const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;p.phase+=.025;p.group.position.x+=dx/len*.045;p.group.position.z+=dz/len*.045;p.group.position.y=heightAt(p.group.position.x,p.group.position.z);p.group.rotation.y=Math.atan2(dx,dz);p.legs.forEach((leg,j)=>leg.rotation.x=Math.sin(p.phase+j*Math.PI)*.55);if(Math.hypot(p.group.position.x-b[0],p.group.position.z-b[1])<.7){p.index=(p.index+1)%p.route.length}});
  animals.forEach((a,i)=>{a.phase+=.012;a.group.position.x=a.origin.x+Math.sin(a.phase)*3;a.group.position.z=a.origin.z+Math.cos(a.phase*.7)*2;a.group.position.y=heightAt(a.group.position.x,a.group.position.z)});
  birds.forEach((b,i)=>{b.group.position.set(Math.sin(time*.12+b.phase)*110,65+Math.sin(time*.8+b.phase)*5,Math.cos(time*.1+b.phase)*120);b.group.rotation.y=time*.12+b.phase});
@@ -553,7 +621,7 @@ function animate(now=0){
  updateDayNight(dayTime);renderer.render(scene,camera);// Development coordinate readout removed.
 }
 animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,2))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25))});
 })();
 </script>
 </body>
