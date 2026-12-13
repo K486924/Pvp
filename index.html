@@ -233,6 +233,7 @@ let lastChunkUpdate=0;
 function chunkKey(cx,cz){return cx+','+cz}
 function buildGrassChunk(group,cx,cz){
  if(!grassTemplate)return;
+ const chunkShaders=[];group.userData.grassShaders=chunkShaders;
  const root=grassTemplate;root.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),centre=bounds.getCenter(new THREE.Vector3());
  const ns=.78/Math.max(.001,size.y);
@@ -245,12 +246,12 @@ function buildGrassChunk(group,cx,cz){
  for(const source of sources){
   const mats=Array.isArray(source.material)?source.material.map(m=>m.clone()):source.material.clone();
   for(const material of (Array.isArray(mats)?mats:[mats])){
-   material.roughness=.92;
+   material.roughness=.92;material.userData.chunkOwned=true;
    material.onBeforeCompile=shader=>{
     shader.uniforms.uGrassTime={value:0};
     shader.vertexShader='uniform float uGrassTime;\\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\n#ifdef USE_INSTANCING\\ntransformed.x += sin((instanceMatrix[3].x + instanceMatrix[3].z) * 0.075 + uGrassTime * 1.35) * transformed.y * 0.13;\\n#endif');
-    grassShaders.push(shader);
+    grassShaders.push(shader);chunkShaders.push(shader);
    };
   }
   const mesh=new THREE.InstancedMesh(source.geometry,mats,cells.length);
@@ -282,7 +283,13 @@ function updateWorldChunks(px,pz,now){
   const cx=pcx+dx,cz=pcz+dz;if(cx>=0&&cz>=0&&cx<CHUNK_COUNT&&cz<CHUNK_COUNT)queueWorldChunk(cx,cz);
  }
  for(const [key,ch] of worldChunks){
-  if(Math.abs(ch.cx-pcx)>2||Math.abs(ch.cz-pcz)>2){scene.remove(ch.group);ch.group.clear();worldChunks.delete(key)}
+  if(Math.abs(ch.cx-pcx)>2||Math.abs(ch.cz-pcz)>2){
+   scene.remove(ch.group);
+   const owned=new Set(ch.group.userData.grassShaders||[]);
+   for(let i=grassShaders.length-1;i>=0;i--)if(owned.has(grassShaders[i]))grassShaders.splice(i,1);
+   ch.group.traverse(o=>{if(o.isMesh&&o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m.userData?.chunkOwned)m.dispose()})}});
+   ch.group.clear();worldChunks.delete(key);
+  }
  }
 }
 function loadGrass(){
