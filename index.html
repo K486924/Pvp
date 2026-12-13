@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>PVР — The First Reach</title>
+<style>
+:root{color-scheme:dark;--panel:rgba(16,22,20,.84);--line:rgba(231,224,193,.2);--gold:#d8b66a}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#91a98a;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#f1eee2;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(9px);border-radius:12px;box-shadow:0 5px 22px #0004}
+#brand{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;padding:10px 13px;min-width:160px}
+#brand strong{display:block;font-size:13px;letter-spacing:.15em;color:var(--gold)}
+#brand span{font-size:11px;color:#c7c9ba}
+#coords{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;padding:9px 11px;font-size:11px;color:#e5e2d6}
+#legend{position:absolute;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:10px 12px;font-size:11px;line-height:1.8}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+#mapframe{position:absolute;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:118px;height:118px;padding:5px;overflow:hidden}
+#map{width:100%;height:100%;display:block;border-radius:7px}
+#hint{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:8px 12px;font-size:10px;white-space:nowrap;color:#ddd8c8}
+#reset{pointer-events:auto;position:absolute;right:12px;top:calc(62px + env(safe-area-inset-top));border:1px solid var(--line);background:var(--panel);color:#eee7d5;border-radius:9px;padding:8px 11px;font-size:11px}
+@media(max-width:520px){#legend{bottom:calc(140px + env(safe-area-inset-bottom))}#hint{bottom:calc(132px + env(safe-area-inset-bottom));max-width:70%;white-space:normal;text-align:center}#mapframe{width:108px;height:108px}}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div id="brand" class="panel"><strong>THE FIRST REACH</strong><span>WORLD BLOCKOUT · 600 × 600 m</span></div>
+ <div id="coords" class="panel">X: 0 m&nbsp; Z: 0 m</div>
+ <button id="reset">Reset view</button>
+ <div id="legend" class="panel">
+  <div><i class="dot" style="background:#6e9858"></i>Grassland</div>
+  <div><i class="dot" style="background:#31583c"></i>Forest</div>
+  <div><i class="dot" style="background:#b49a6b"></i>Road / trail</div>
+  <div><i class="dot" style="background:#4e91a0"></i>Water</div>
+  <div><i class="dot" style="background:#d9b66c"></i>Village / spawn</div>
+ </div>
+ <div id="mapframe" class="panel"><canvas id="map" width="220" height="220"></canvas></div>
+ <div id="hint" class="panel">Drag to look around · Pinch / scroll to zoom · Map is 600 metres across</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const SIZE=600, HALF=300, SEED=7319;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xa9c0a0);
+scene.fog=new THREE.FogExp2(0xa9c0a0,0.00165);
+const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,0.1,1300);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5f0d8,0x66745a,1.55));
+const sun=new THREE.DirectionalLight(0xffedcf,2.15);
+sun.position.set(-170,260,130);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-340;sun.shadow.camera.right=340;sun.shadow.camera.top=340;sun.shadow.camera.bottom=-340;
+sun.shadow.bias=-0.00015;scene.add(sun);
+const fill=new THREE.DirectionalLight(0xb4d0e8,.45);fill.position.set(180,100,-180);scene.add(fill);
+function hash(x,z){let n=Math.imul(x,374761393)+Math.imul(z,668265263)+SEED;n=(n^(n>>>13))*1274126177;return ((n^(n>>>16))>>>0)/4294967295}
+function smooth(t){return t*t*(3-2*t)}
+function noise(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=smooth(x-ix),fz=smooth(z-iz);const a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);return (a+(b-a)*fx)+((c+(d-c)*fx)-(a+(b-a)*fx))*fz}
+function heightAt(x,z){
+ const broad=(noise((x+500)/115,(z-200)/115)-.5)*15;
+ const mid=(noise(x/43+20,z/43-9)-.5)*5.5;
+ const fine=(noise(x/13-5,z/13+31)-.5)*1.5;
+ const villageFall=Math.max(0,1-Math.hypot(x+35,z-25)/95);
+ return Math.max(-1.5,broad+mid+fine-villageFall*2.5);
+}
+const terrainGeo=new THREE.PlaneGeometry(SIZE,SIZE,180,180);
+terrainGeo.rotateX(-Math.PI/2);
+const pos=terrainGeo.attributes.position;
+const colors=[];
+const cGrass=new THREE.Color(0x789b5b),cDark=new THREE.Color(0x527449),cDry=new THREE.Color(0xa99a69),cLow=new THREE.Color(0x6f9875);
+for(let i=0;i<pos.count;i++){
+ const x=pos.getX(i),z=pos.getZ(i),h=heightAt(x,z);
+ pos.setY(i,h);
+ const n=noise(x/24,z/24),dry=noise(x/70+70,z/70-20);
+ let c=cGrass.clone().lerp(cDark,Math.max(0,(n-.52)*1.1));
+ c.lerp(cDry,Math.max(0,(dry-.72)*.48));
+ if(h<1)c.lerp(cLow,.18);
+ colors.push(c.r,c.g,c.b);
+}
+terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+terrainGeo.computeVertexNormals();
+const ground=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));
+ground.receiveShadow=true;scene.add(ground);
+const waterMat=new THREE.MeshStandardMaterial({color:0x4e91a0,roughness:.3,metalness:.05,transparent:true,opacity:.9});
+const riverPts=[];
+for(let i=0;i<=80;i++){const z=-310+i*7.75;const x=135+Math.sin(z/57)*29+Math.sin(z/23)*7;riverPts.push(new THREE.Vector3(x,heightAt(x,z)+.35,z))}
+const riverCurve=new THREE.CatmullRomCurve3(riverPts);
+const river=new THREE.Mesh(new THREE.TubeGeometry(riverCurve,240,5.2,8,false),waterMat);scene.add(river);
+const bankMat=new THREE.MeshStandardMaterial({color:0x9a956d,roughness:1});
+for(const side of [-1,1]){
+ const pts=riverPts.map(p=>new THREE.Vector3(p.x+side*6.1,p.y-.05,p.z));
+ const line=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),220,.65,5,false),bankMat);scene.add(line);
+}
+function flatPath(points,width,color=0xb39b70){
+ const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],heightAt(p[0],p[1])+.16,p[1])));
+ const verts=[],indices=[];const steps=260;
+ for(let i=0;i<=steps;i++){const t=i/steps,p=curve.getPoint(t),tan=curve.getTangent(t),side=new THREE.Vector3(-tan.z,0,tan.x).normalize().multiplyScalar(width/2);verts.push(p.x+side.x,p.y,p.z+side.z,p.x-side.x,p.y,p.z-side.z);if(i<steps){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:1,side:THREE.DoubleSide}));m.receiveShadow=true;scene.add(m);
+}
+flatPath([[-300,80],[-180,65],[-100,40],[-45,15],[-25,-10],[30,-45],[120,-70],[300,-115]],5.2);
+flatPath([[-45,15],[-70,75],[-105,130],[-165,180]],3.3);
+flatPath([[-25,-10],[5,-80],[35,-145],[90,-220]],3.0);
+flatPath([[-45,15],[-5,55],[45,95],[90,135]],2.8);
+const treeGeo=new THREE.ConeGeometry(1,1,6,1);
+const trunkGeo=new THREE.CylinderGeometry(.16,.23,1,5);
+const trunkMat=new THREE.MeshStandardMaterial({color:0x60452e,roughness:1});
+const leafMats=[0x31583c,0x3e6843,0x486f47,0x567b4a,0x2e5139].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1,flatShading:true}));
+const treeGroup=new THREE.Group();scene.add(treeGroup);
+const treeData=[];
+let rng=SEED;function rand(){rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296}
+function inVillage(x,z){return Math.hypot(x+35,z-25)<76}
+function nearRiver(x,z){const p=riverCurve.getPoint(Math.max(0,Math.min(1,(z+310)/620)));return Math.hypot(x-p.x,z-p.z)<13}
+const counts=leafMats.map(()=>[]);
+for(let i=0;i<2350;i++){
+ const x=rand()*580-290,z=rand()*580-290;
+ if(inVillage(x,z)||nearRiver(x,z))continue;
+ const forestWest=x< -95&&z> -245&&z<245;
+ const forestNorth=z>155&&x<95;
+ const forestSouth=z< -180&&x<110;
+ const density=(forestWest||forestNorth||forestSouth)?1:(noise(x/85,z/85)>.61?.35:0);
+ if(rand()>density)continue;
+ const scale=.78+rand()*1.25, y=heightAt(x,z);
+ treeData.push({x,z,y,scale});
+ const trunk=new THREE.Mesh(trunkGeo,trunkMat);trunk.position.set(x,y+scale*.34,z);trunk.scale.setScalar(scale);trunk.castShadow=true;treeGroup.add(trunk);
+ const idx=Math.floor(rand()*leafMats.length);
+ const crown=new THREE.Mesh(treeGeo,leafMats[idx]);crown.position.set(x,y+scale*1.05,z);crown.scale.set(scale*.83,scale*2.0,scale*.83);crown.rotation.y=rand()*Math.PI; crown.castShadow=true;treeGroup.add(crown);
+ if(treeData.length>900){trunk.castShadow=false;crown.castShadow=false}
+}
+const rockGeo=new THREE.DodecahedronGeometry(1,0),rockMat=new THREE.MeshStandardMaterial({color:0x77766b,roughness:1,flatShading:true});
+for(let i=0;i<230;i++){let x=rand()*580-290,z=rand()*580-290;if(inVillage(x,z)||nearRiver(x,z))continue;let s=.35+rand()*1.3;const m=new THREE.Mesh(rockGeo,rockMat);m.position.set(x,heightAt(x,z)+s*.35,z);m.scale.set(s,s*.7,s*.8);m.rotation.set(rand(),rand()*3,rand());m.castShadow=true;scene.add(m)}
+// Small village footprint around the central spawn.
+const buildingMats=[0x9c7954,0xb08c62,0x8e7458].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+const roofMat=new THREE.MeshStandardMaterial({color:0x665044,roughness:1});
+function house(x,z,w,d,h,rot=0){
+ const y=heightAt(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),buildingMats[Math.floor(rand()*buildingMats.length)]);body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.76,h*.8,4),roofMat);roof.position.y=h+h*.28;roof.rotation.y=Math.PI/4;roof.castShadow=true;g.add(roof);
+ const door=new THREE.Mesh(new THREE.BoxGeometry(w*.18,h*.55,.08),new THREE.MeshStandardMaterial({color:0x392c22}));door.position.set(0,h*.275,d/2+.045);g.add(door);scene.add(g);
+}
+house(-75,-5,12,10,7,.2);house(-42,-28,10,9,6,-.4);house(-8,-10,13,10,7,.5);house(-55,34,9,8,5,.1);house(-12,38,11,9,6,-.2);house(-85,65,10,8,5,.4);
+const spawn=new THREE.Group();spawn.position.set(-35,heightAt(-35,25)+.25,25);scene.add(spawn);
+const ring=new THREE.Mesh(new THREE.RingGeometry(2.1,2.55,48),new THREE.MeshBasicMaterial({color:0xe5bd65,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;spawn.add(ring);
+const pin=new THREE.Mesh(new THREE.ConeGeometry(.8,2.5,6),new THREE.MeshBasicMaterial({color:0xe5bd65}));pin.position.y=4;spawn.add(pin);
+// Camera orbit controls: no dependency on a control addon.
+let target=new THREE.Vector3(0,0,0),yaw=.68,pitch=.78,radius=410;
+function placeCamera(){const cp=Math.cos(pitch);camera.position.set(target.x+Math.sin(yaw)*cp*radius,target.y+Math.sin(pitch)*radius,target.z+Math.cos(yaw)*cp*radius);camera.lookAt(target)}
+placeCamera();
+let pointers=new Map(),last=null,lastPinch=0;
+renderer.domElement.addEventListener('pointerdown',e=>{renderer.domElement.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});last={x:e.clientX,y:e.clientY}});
+renderer.domElement.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1&&last){yaw-=(e.clientX-last.x)*.005;pitch=Math.max(.18,Math.min(1.35,pitch+(e.clientY-last.y)*.004));placeCamera()}else if(pointers.size===2){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);if(lastPinch)radius=Math.max(95,Math.min(850,radius-(dist-lastPinch)*.8));lastPinch=dist;placeCamera()}last={x:e.clientX,y:e.clientY}});
+function endPointer(e){pointers.delete(e.pointerId);last=null;if(pointers.size<2)lastPinch=0}
+renderer.domElement.addEventListener('pointerup',endPointer);renderer.domElement.addEventListener('pointercancel',endPointer);
+renderer.domElement.addEventListener('wheel',e=>{radius=Math.max(95,Math.min(850,radius+e.deltaY*.35));placeCamera()},{passive:true});
+document.getElementById('reset').addEventListener('click',()=>{target.set(0,0,0);yaw=.68;pitch=.78;radius=410;placeCamera()});
+const map=document.getElementById('map'),ctx=map.getContext('2d');
+function drawMap(){
+ ctx.clearRect(0,0,220,220);ctx.fillStyle='#789b5b';ctx.fillRect(0,0,220,220);
+ ctx.fillStyle='#31583c';ctx.fillRect(0,0,72,220);ctx.fillRect(0,0,115,45);ctx.fillRect(0,174,125,46);
+ ctx.strokeStyle='#4e91a0';ctx.lineWidth=5;ctx.beginPath();for(let i=0;i<=100;i++){const z=i/100*220-0;const x=220*(135+Math.sin((z*600/220-300)/57)*29+Math.sin((z*600/220-300)/23)*7+300)/600;if(i===0)ctx.moveTo(x,z);else ctx.lineTo(x,z)}ctx.stroke();
+ ctx.strokeStyle='#b49a6b';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(0,80);ctx.lineTo(44,85);ctx.lineTo(76,95);ctx.lineTo(92,108);ctx.lineTo(122,126);ctx.lineTo(160,135);ctx.lineTo(220,150);ctx.stroke();
+ ctx.fillStyle='#d9b66c';ctx.fillRect(77,103,29,28);ctx.fillStyle='#f4e1a8';ctx.beginPath();ctx.arc(97,101,4,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#f1eee2';ctx.lineWidth=1;ctx.strokeRect(.5,.5,219,219);
+}
+drawMap();
+const coords=document.getElementById('coords');
+function animate(){requestAnimationFrame(animate);ring.rotation.z+=.008;renderer.render(scene,camera);const p=camera.position;coords.textContent='CAM '+Math.round(target.x)+' / '+Math.round(target.z)+' m · 600 m WORLD'}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6))});
+})();
+</script>
+</body>
+</html>
