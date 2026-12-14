@@ -91,21 +91,21 @@ export function createSpiderDungeon(THREERef, scene, entrance, onKill=()=>{}, on
     return {group:g,legs,hp:big?2:1,maxHp:big?2:1,big,speed:(big?.75:1.2)+(index%4)*.1,phase:index*1.7,dead:false,respawnAt:0,level,room,spawnX:x,spawnZ:z,lunge:0,attackCooldown:Math.random()*1.5,hitDone:false};
   }
   function spawnRoom(level,room){
-    const data=levels[level-1],r=data.rooms[room-1];
+    const data=getLevel(level),r=data.rooms[room-1];
     for(let i=0;i<r.spawns.length;i++){
       const p=r.spawns[i],s=makeSpider(p.x,p.z,i,p.big,level,room);spiders.push(s);
     }
   }
   function enter(level=1,room=1){
     currentLevel=Math.max(1,Math.min(5,level));currentRoom=Math.max(1,Math.min(3,room));active=true;returning=false;
-    const d=levels[currentLevel-1],r=d.rooms[currentRoom-1];
+    const d=getLevel(currentLevel),r=getLevel(currentLevel).rooms[currentRoom-1];
     if(!r.spawned){r.spawned=true;spawnRoom(currentLevel,currentRoom);}
     tell('DUNGEON · LEVEL '+currentLevel+' · ROOM '+currentRoom);
     return {x:d.cx,y:0,z:currentRoom===1?42:currentRoom===2?8:-26,heading:Math.PI};
   }
   function leave(){active=false;returning=true;return {x:entrance.x,y:0,z:entrance.z+5,heading:Math.PI};}
   function getRoom(){return getLevel(currentLevel).rooms[currentRoom-1];}
-  function getRoomCenter(){const d=levels[currentLevel-1];return {x:d.cx,z:currentRoom===1?34:currentRoom===2?0:-34};}
+  function getRoomCenter(){const d=getLevel(currentLevel);return {x:d.cx,z:currentRoom===1?34:currentRoom===2?0:-34};}
   function isInside(x,z){if(!active)return false;const d=getLevel(currentLevel);return Math.abs(x-d.cx)<d.width+2&&z<d.front+2&&z>d.back-2;}
   function isBlocked(x,z){
     if(!active)return false;
@@ -115,7 +115,7 @@ export function createSpiderDungeon(THREERef, scene, entrance, onKill=()=>{}, on
     for(const gateZ of [17,-17]){
       if(Math.abs(z-gateZ)<.8&&Math.abs(localX)>2.6)return true;
       if(Math.abs(z-gateZ)<.8&&Math.abs(localX)<2.6){
-        const previous=gateZ===17?1:2,room=levels[currentLevel-1].rooms[previous-1];
+        const previous=gateZ===17?1:2,room=getLevel(currentLevel).rooms[previous-1];
         if(room.kills<room.count)return true;
       }
     }
@@ -137,10 +137,10 @@ export function createSpiderDungeon(THREERef, scene, entrance, onKill=()=>{}, on
     best.hp--;
     if(best.hp<=0){
       best.dead=true;best.respawnAt=performance.now()/1000+10;scene.remove(best.group);
-      const room=levels[currentLevel-1].rooms[currentRoom-1];room.kills++;
+      const room=getLevel(currentLevel).rooms[currentRoom-1];room.kills++;
       onKill(3,{level:currentLevel,room:currentRoom,big:best.big});
       dropAt(best.group.position.x,best.group.position.z);
-      if(room.kills>=room.count){tell('ROOM '+currentRoom+' CLEARED · PASSAGE OPEN');if(currentRoom<3)levels[currentLevel-1].rooms[currentRoom].unlocked=true;else tell('LEVEL '+currentLevel+' EXIT UNLOCKED');}
+      if(room.kills>=room.count){tell('ROOM '+currentRoom+' CLEARED · PASSAGE OPEN');if(currentRoom<3)getLevel(currentLevel).rooms[currentRoom].unlocked=true;else tell('LEVEL '+currentLevel+' EXIT UNLOCKED');}
       return {killed:true,xp:3,big:best.big};
     }
     tell('LARGE SPIDER · HIT AGAIN');
@@ -148,7 +148,7 @@ export function createSpiderDungeon(THREERef, scene, entrance, onKill=()=>{}, on
   }
   function update(dt,pos,time,inventory,save){
     tickNotice();if(!active)return 0;
-    const d=levels[currentLevel-1],room=getRoom();let damage=0;
+    const d=getLevel(currentLevel),room=getRoom();let damage=0;
     for(const s of spiders){
       if(s.level!==currentLevel||s.room!==currentRoom)continue;
       if(s.dead&&time>=s.respawnAt){
