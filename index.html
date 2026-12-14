@@ -57,6 +57,10 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createPeasant } from "./starter-character.js";
 import { initHouseA } from "./HouseA.js";
 import { initHouseB } from "./HouseB.js";
+import { initHouseC } from "./HouseC.js";
+import { initHouseD } from "./HouseD.js";
+import { initHouseE } from "./HouseE.js";
+import { initHouseF } from "./HouseF.js";
 import { createNPCCharacter, NPC_DEFAULT_LOOK, NPC_PRESETS } from "./npc-character.js";
 (() => {
 'use strict';
@@ -99,7 +103,13 @@ const fill=new THREE.DirectionalLight(0xb4d0e8,.45);fill.position.set(180,100,-1
 // House A is isolated below the village and uses the existing player, camera and render loop.
 const houseA=initHouseA(scene,{origin:new THREE.Vector3(0,-100,0),scale:1.4,autoDoors:true});
 const houseB=initHouseB(scene,{origin:new THREE.Vector3(40,-100,0),scale:1,autoDoors:true});
-let houseAExteriorDoor=null,houseBExteriorDoor=null,houseAExteriorState=null,houseBExteriorState=null,houseEntryCooldown=0;
+const houseC=initHouseC(scene,{scale:1,autoDoors:true});
+const houseD=initHouseD(scene,{scale:1,autoDoors:true});
+const houseE=initHouseE(scene,{scale:1.05,autoDoors:true});
+const houseF=initHouseF(scene,{scale:1.05,autoDoors:true});
+const houseInteriors=[houseA,houseB,houseC,houseD,houseE,houseF];
+const houseExteriorDoors={},houseExteriorStates={};
+let houseEntryCooldown=0;
 function hash(x,z){let n=Math.imul(x,374761393)+Math.imul(z,668265263)+SEED;n=(n^(n>>>13))*1274126177;return ((n^(n>>>16))>>>0)/4294967295}
 function smooth(t){return t*t*(3-2*t)}
 function noise(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=smooth(x-ix),fz=smooth(z-iz);const a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);return (a+(b-a)*fx)+((c+(d-c)*fx)-(a+(b-a)*fx))*fz}
@@ -281,7 +291,7 @@ function loadVillageKit(){
    if(height>0.001)group.scale.multiplyScalar(HOUSE_TARGET_HEIGHT/height);
   }
   function assembleHouse(x,z,rotation,recipe){
-   const group=new THREE.Group();group.userData.houseInteriorId=(x===-62&&z===6)?'A':((x===-62&&z===15)?'B':null);group.position.set(x,heightAt(x,z),z);group.rotation.y=rotation;group.scale.setScalar(HOUSE_SCALE);
+   const group=new THREE.Group();group.userData.houseInteriorId=(x===-62&&z===6)?'A':((x===-62&&z===15)?'B':((x===-62&&z===24)?'C':((x===-8&&z===4)?'D':((x===-8&&z===25)?'E':((x===-8&&z===46)?'F':null)))));group.position.set(x,heightAt(x,z),z);group.rotation.y=rotation;group.scale.setScalar(HOUSE_SCALE);
    if(recipe==='cottage'){
     addPart(group,'body_small_plaster');addPart(group,'roof_gable_thatch_small',0,2.6,0);
     addPart(group,'door_plank',0,0,1.68);addPart(group,'window_shutter',-1.05,1.4,1.68);addPart(group,'window_shutter',1.05,1.4,1.68);
@@ -316,7 +326,7 @@ function loadVillageKit(){
    }
    fitHouseHeight(group);group.updateMatrixWorld(true);
    const body=group.userData.houseBody;if(body){const bb=new THREE.Box3().setFromObject(body),center=bb.getCenter(new THREE.Vector3()),size=bb.getSize(new THREE.Vector3());group.worldToLocal(center);size.divideScalar(Math.max(.001,group.scale.x));const doors=(group.userData.houseDoors||[]).map(d=>({x:d.pivot.position.x+d.width*.5,z:d.pivot.position.z,width:d.width}));houseColliders.push({group:group,center:center,size:size,doors:doors});}
-   scene.add(group);if(group.userData.houseInteriorId==='A')houseAExteriorDoor=interactiveDoors.find(d=>d.group===group)||null;else if(group.userData.houseInteriorId==='B')houseBExteriorDoor=interactiveDoors.find(d=>d.group===group)||null;
+   scene.add(group);if(group.userData.houseInteriorId)houseExteriorDoors[group.userData.houseInteriorId]=interactiveDoors.find(d=>d.group===group)||null;
   }
   fallbackHouses.forEach(g=>scene.remove(g));
   assembleHouse(-62,6,Math.PI/2,'cottage');assembleHouse(-62,15,Math.PI/2,'cottage');assembleHouse(-62,24,Math.PI/2,'smithy');
@@ -647,7 +657,7 @@ let playerCamYaw=0,playerCamPitch=.20,playerCamRadius=7.2;
 let playerHeading=0;
 let playMode=true,playerSpeed=3.2;
 const doorPrompt=document.createElement('button');doorPrompt.id='door-prompt';doorPrompt.type='button';doorPrompt.textContent='E  OPEN DOOR';document.body.appendChild(doorPrompt);const doorRaycaster=new THREE.Raycaster(),doorPointer=new THREE.Vector2();let nearbyDoor=null;
-function doorWorldPosition(d){return d.pivot.getWorldPosition(new THREE.Vector3())}function toggleDoor(d){d.pivot.userData.target=d.pivot.userData.target?0:1;d.pivot.userData.closedCollision=d.pivot.userData.target===0}function activeInterior(){return houseA.active?houseA:(houseB.active?houseB:null)}
+function doorWorldPosition(d){return d.pivot.getWorldPosition(new THREE.Vector3())}function toggleDoor(d){d.pivot.userData.target=d.pivot.userData.target?0:1;d.pivot.userData.closedCollision=d.pivot.userData.target===0}function activeInterior(){return houseInteriors.find(h=>h.active)||null}
 function useNearbyDoor(){const interior=activeInterior();if(interior){interior.interact(player.group.position);return}if(nearbyDoor)toggleDoor(nearbyDoor)}doorPrompt.addEventListener('click',useNearbyDoor);
 function doorPointerAction(e){if(!gameStarted)return;const rect=renderer.domElement.getBoundingClientRect();doorPointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);doorRaycaster.setFromCamera(doorPointer,camera);const handles=interactiveDoors.map(d=>d.handle).filter(Boolean);const hit=doorRaycaster.intersectObjects(handles,false)[0];if(hit){const d=interactiveDoors.find(v=>v.handle===hit.object);if(d&&doorWorldPosition(d).distanceTo(player.group.position)<5.2)toggleDoor(d)}}renderer.domElement.addEventListener('pointerdown',doorPointerAction);
 function updateDoors(dt){
@@ -665,13 +675,14 @@ function updateDoors(dt){
 }
 function enterHouseAIfReady(){
  if(activeInterior()||houseEntryCooldown>0||!gameStarted)return false;
- for(const [interior,door,which] of [[houseA,houseAExteriorDoor,'A'],[houseB,houseBExteriorDoor,'B']]){
+ for(const interior of houseInteriors){
+  const which=interior.id.slice(-1).toUpperCase(),door=houseExteriorDoors[which];
   if(!door)continue;
   const p=door.portal?.getWorldPosition(new THREE.Vector3());
   if(!p||!door.pivot.userData.target||door.pivot.userData.progress<.62)continue;
   if(Math.hypot(player.group.position.x-p.x,player.group.position.z-p.z)>1.45)continue;
   const state={position:player.group.position.clone(),heading:playerHeading,camYaw:playerCamYaw,camPitch:playerCamPitch,camRadius:playerCamRadius};
-  if(which==='A')houseAExteriorState=state;else houseBExteriorState=state;
+  houseExteriorStates[which]=state;
   interior.enter();player.group.position.copy(interior.spawn.position);playerHeading=interior.spawn.heading;playerCamYaw=interior.spawn.camYaw;
   playerCamPitch=.20;playerCamRadius=5.4;
   playerInput.forward=playerInput.back=playerInput.left=playerInput.right=playerInput.sprint=false;
@@ -682,9 +693,9 @@ function enterHouseAIfReady(){
 function leaveHouseIfAtExit(){
  const interior=activeInterior();if(!interior||!interior.isAtExit(player.group.position))return false;
  interior.leave();
- const state=interior===houseA?houseAExteriorState:houseBExteriorState;
+ const which=interior.id.slice(-1).toUpperCase(),state=houseExteriorStates[which];
  if(state){player.group.position.copy(state.position);playerHeading=state.heading;playerCamYaw=state.camYaw;playerCamPitch=state.camPitch;playerCamRadius=state.camRadius;}
- if(interior===houseA)houseAExteriorState=null;else houseBExteriorState=null;
+ houseExteriorStates[which]=null;
  houseEntryCooldown=1.5;
  playerInput.forward=playerInput.back=playerInput.left=playerInput.right=playerInput.sprint=false;
  return true;
@@ -749,7 +760,7 @@ document.body.appendChild(menu);
 let gameStarted=false;
 const GAME_CACHE='first-reach-assets-v11';
 const GAME_FILES=[
- './','./index.html','./starter-character.js','./npc-character.js','./HouseA.js','./HouseB.js',
+ './','./index.html','./starter-character.js','./npc-character.js','./HouseA.js','./HouseB.js','./HouseC.js','./HouseD.js','./HouseE.js','./HouseF.js',
   './assets/tree/t1.glb','./assets/environment/ground/blade.glb','./assets/environment/ground/village_house_kit.glb',
  ...['barrel','bench','campfire','cart','crate','fence_section','hay_bale','lamp_post','market_stall','signpost','street_lantern_hanging','torch','well'].map(n=>'./assets/environment/ground/'+n+'.glb'),
  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
