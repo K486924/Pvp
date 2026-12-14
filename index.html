@@ -330,8 +330,8 @@ function loadVillageKit(){
    scene.add(group);if(group.userData.houseInteriorId)houseExteriorDoors[group.userData.houseInteriorId]=interactiveDoors.find(d=>d.group===group)||null;
   }
   fallbackHouses.forEach(g=>scene.remove(g));
-  assembleHouse(-62,6,Math.PI/2,'cottage');assembleHouse(-62,15,Math.PI/2,'cottage');assembleHouse(-62,24,0,'smithy');
-  assembleHouse(-8,4,Math.PI/2,'farm');assembleHouse(-8,25,Math.PI/2,'storage');assembleHouse(-8,46,Math.PI/2,'npc_manor');
+  assembleHouse(-62,6,0,'cottage');assembleHouse(-62,15,0,'cottage');assembleHouse(-62,24,0,'smithy');
+  assembleHouse(-8,4,0,'farm');assembleHouse(-8,25,0,'storage');assembleHouse(-8,46,0,'npc_manor');
   console.info('Compact village loaded: six assigned houses assembled.');
  },undefined,error=>console.error('Village house kit failed to load; keeping blockout houses:',error));
 }
