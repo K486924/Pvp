@@ -10,12 +10,27 @@ export const NPC_DEFAULT_LOOK = {
 };
 
 export const NPC_PRESETS = {
-  'Smith woman': { female:true, body:'muscular', outfit:'Blacksmith', hairStyle:6, hairColor:0x9c331e, skin:0xc68a62, prop:'Hammer', acc:['Gloves'], bottom:0x4a3b30 },
-  'Smith man': { body:'muscular', outfit:'Blacksmith', hairStyle:6, prop:'Hammer', acc:['Gloves'], bottom:0x4a3b30 },
-  'Lady': { female:true, body:'tall', outfit:'Gown', hairStyle:4, top:0x7d2433, shoes:'High heels', shoeColor:0x1f1e24, lips:0xa3202f, blush:0xe38f86, shadow:0x7a4a8a, liner:'Winged', hat:'Tiara', acc:['Necklace','Earrings'] },
-  'Lord': { body:'tall', outfit:'Noble coat', top:0x24406e, bottom:0x1f1e24, shoes:'Loafers', shoeColor:0x1f1e24, hat:'Wide noble hat', acc:['Cape'], prop:'Goblet' },
-  'Girl': { female:true, body:'child', hairStyle:8, shoes:'Loafers', stockings:'White', top:0xd9849a, prop:'Basket' },
-  'Boy': { body:'child', hairStyle:2, shoes:'Loafers', top:0x2f5d46, prop:'Toy ball' }
+ 'A Villager':{hairStyle:1,hairColor:0x33251d,top:0x9a7958,bottom:0x554332},
+ 'Village Elder':{body:'tall',hairStyle:6,hairColor:0x292522,top:0x873d2d,bottom:0x514032,trim:0xb58a43},
+ 'Amer':{body:'child',hairStyle:2,hairColor:0x8a5937,top:0x6d7542,bottom:0x554332},
+ 'B Husband':{body:'tall',hairStyle:3,hairColor:0x493023,top:0x8b6847,bottom:0x59432f},
+ 'B Wife':{female:true,hairStyle:5,hairColor:0x5a3024,top:0xe9e3d6,bottom:0x233d68},
+ 'Mara':{female:true,body:'muscular',outfit:'Blacksmith',hairStyle:6,hairColor:0x75432d,skin:0xc68a62,top:0x59483c,prop:'Hammer',acc:['Gloves'],bottom:0x4a3b30},
+ 'Pep':{body:'child',hairStyle:8,hairColor:0x9b6a3e,top:0xc49a55,bottom:0x564532},
+ 'Haraf':{body:'tall',hairStyle:1,hairColor:0x30241e,top:0x7c6348,bottom:0x4a3b2e},
+ 'Mira':{female:true,hairStyle:4,hairColor:0x75452e,top:0xb6a08a,bottom:0x5a4639},
+ 'Mila':{female:true,body:'child',hairStyle:8,hairColor:0xc18a4d,top:0x9d6b57,bottom:0x55433a},
+ 'Mul':{body:'child',hairStyle:2,hairColor:0x3e3027,top:0x61784d,bottom:0x514330},
+ 'Granny Mao':{female:true,body:'tall',hairStyle:6,hairColor:0xd4d0c5,skin:0xb98d70,top:0x77705e,bottom:0x4d463d},
+ 'Epik':{body:'tall',hairStyle:3,hairColor:0x3a241e,top:0x777b7c,bottom:0x44484b,trim:0xc2c0b8},
+ 'Kara':{female:true,hairStyle:5,hairColor:0x9f1f32,top:0x777b7c,bottom:0x44484b,trim:0xc2c0b8},
+ 'Ismael':{body:'muscular',hairStyle:1,hairColor:0x211d1b,top:0x777b7c,bottom:0x44484b,trim:0xc2c0b8},
+ 'Smith woman':{female:true,body:'muscular',outfit:'Blacksmith',hairStyle:6,hairColor:0x9c331e,skin:0xc68a62,prop:'Hammer',acc:['Gloves'],bottom:0x4a3b30},
+ 'Smith man':{body:'muscular',outfit:'Blacksmith',hairStyle:6,prop:'Hammer',acc:['Gloves'],bottom:0x4a3b30},
+ 'Lady':{female:true,body:'tall',outfit:'Gown',hairStyle:4,top:0x7d2433,shoes:'High heels',shoeColor:0x1f1e24,lips:0xa3202f,blush:0xe38f86,shadow:0x7a4a8a,liner:'Winged',hat:'Tiara',acc:['Necklace','Earrings']},
+ 'Lord':{body:'tall',outfit:'Noble coat',top:0x24406e,bottom:0x1f1e24,shoes:'Loafers',shoeColor:0x1f1e24,hat:'Wide noble hat',acc:['Cape'],prop:'Goblet'},
+ 'Girl':{female:true,body:'child',hairStyle:8,shoes:'Loafers',stockings:'White',top:0xd9849a,prop:'Basket'},
+ 'Boy':{body:'child',hairStyle:2,shoes:'Loafers',top:0x2f5d46,prop:'Toy ball'}
 };
 
 export function createNPCCharacter(opt = {}) {
