@@ -357,6 +357,56 @@ function loadVillageProps(){
 }
 loadVillageProps();
 
+
+/* Central white-marble pool and the tiered fountain from fontain.html. */
+const centralPool=new THREE.Group();
+centralPool.position.set(-35,heightAt(-35,25),25);
+const poolMarble=new THREE.MeshStandardMaterial({color:0xf0f0f0,roughness:.4,metalness:.1});
+const poolWaterMat=new THREE.MeshPhongMaterial({color:0x00aaff,transparent:true,opacity:.76,shininess:100,specular:0xffffff,side:THREE.DoubleSide});
+const poolRimGeo=new THREE.LatheGeometry([
+ new THREE.Vector2(0,0),new THREE.Vector2(6.25,0),new THREE.Vector2(6.72,.12),
+ new THREE.Vector2(7,.32),new THREE.Vector2(7,.78),new THREE.Vector2(6.72,.82),
+ new THREE.Vector2(6.48,.62),new THREE.Vector2(6.35,.32),new THREE.Vector2(0,.32)
+],96);
+const poolRim=new THREE.Mesh(poolRimGeo,poolMarble);poolRim.castShadow=true;poolRim.receiveShadow=true;centralPool.add(poolRim);
+const poolWaterGeo=new THREE.CircleGeometry(6.32,96);poolWaterGeo.rotateX(-Math.PI/2);
+const poolWater=new THREE.Mesh(poolWaterGeo,poolWaterMat);poolWater.position.y=.43;poolWater.receiveShadow=true;centralPool.add(poolWater);
+const poolFloor=new THREE.Mesh(new THREE.CircleGeometry(6.35,96),poolMarble);
+poolFloor.rotation.x=-Math.PI/2;poolFloor.position.y=.12;centralPool.add(poolFloor);
+const fountain=new THREE.Group();fountain.position.y=.43;fountain.scale.setScalar(1.08);centralPool.add(fountain);
+function fountainBasin(radius,height){
+ const profile=[new THREE.Vector2(0,0),new THREE.Vector2(radius*.8,0),new THREE.Vector2(radius,height*.2),new THREE.Vector2(radius*1.1,height*.8),new THREE.Vector2(radius*.9,height*.9),new THREE.Vector2(radius*.4,height*.5),new THREE.Vector2(0,height*.5)];
+ const mesh=new THREE.Mesh(new THREE.LatheGeometry(profile,48),poolMarble);mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
+}
+function fountainColumn(rt,rb,h,y){
+ const mesh=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,24),poolMarble);mesh.position.y=y+h/2;fountain.add(mesh);
+}
+function fountainCherub(x,y,z,scale){
+ const g=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.15*scale,.4*scale,4,8),poolMarble);body.position.y=.3*scale;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.12*scale,16,12),poolMarble);head.position.y=.65*scale;g.add(head);
+ const wingGeo=new THREE.SphereGeometry(.2*scale,12,8);wingGeo.scale(1,.2,.5);
+ for(const side of [-1,1]){const wing=new THREE.Mesh(wingGeo,poolMarble);wing.position.set(side*.15*scale,.4*scale,-.1*scale);wing.rotation.z=-side*.5;g.add(wing)}
+ g.position.set(x,y,z);fountain.add(g);
+}
+const fountainBase=new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0,0),new THREE.Vector2(.8,0),new THREE.Vector2(.9,.2),new THREE.Vector2(.6,.8),new THREE.Vector2(.5,1),new THREE.Vector2(0,1)],48),poolMarble);fountain.add(fountainBase);
+const lowerBasin=fountainBasin(1.5,.8);lowerBasin.position.y=1;fountain.add(lowerBasin);
+const lowerWater=new THREE.Mesh(new THREE.CircleGeometry(1.35,48),poolWaterMat);lowerWater.rotation.x=-Math.PI/2;lowerWater.position.y=1.62;fountain.add(lowerWater);
+fountainColumn(.3,.4,1.5,1.8);
+const middleBasin=fountainBasin(.8,.5);middleBasin.position.y=3.3;fountain.add(middleBasin);
+const middleWater=new THREE.Mesh(new THREE.CircleGeometry(.72,40),poolWaterMat);middleWater.rotation.x=-Math.PI/2;middleWater.position.y=3.65;fountain.add(middleWater);
+fountainCherub(.6,3.5,0,.8);fountainCherub(-.6,3.5,0,.8);
+for(const side of [-1,1]){
+ const urn=new THREE.Mesh(new THREE.CylinderGeometry(.1,.15,.2,12),poolMarble);urn.position.set(side*.6,3.7,0);fountain.add(urn);
+ const stream=new THREE.Mesh(new THREE.CylinderGeometry(.025,.045,1.35,8),new THREE.MeshPhongMaterial({color:0x8edfff,transparent:true,opacity:.62}));stream.position.set(side*.6,2.72,side*.3);stream.rotation.z=side*.12;fountain.add(stream);
+}
+fountainColumn(.2,.3,1,4.2);
+const topBasin=fountainBasin(.4,.3);topBasin.position.y=5.2;fountain.add(topBasin);
+fountainCherub(0,5.4,.3,.7);
+const topWater=new THREE.Mesh(new THREE.CircleGeometry(.34,32),poolWaterMat);topWater.rotation.x=-Math.PI/2;topWater.position.y=5.35;fountain.add(topWater);
+const topJet=new THREE.Mesh(new THREE.CylinderGeometry(.025,.06,.7,10),new THREE.MeshPhongMaterial({color:0x8edfff,transparent:true,opacity:.7}));topJet.position.y=5.85;fountain.add(topJet);
+scene.add(centralPool);
+
 // East road and compact footpaths.
 function addVillagePath(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.09,d),new THREE.MeshStandardMaterial({color:0xbab5a5,roughness:1}));m.position.set(x,heightAt(x,z)+.045,z);m.receiveShadow=true;scene.add(m)}
 addVillagePath(25,19,58,6);addVillagePath(-34,11,2.1,8);addVillagePath(-49,15,17,2);
@@ -546,7 +596,7 @@ const menu=document.createElement('div');menu.id='game-menu';
 menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><div class="gender-label">CHOOSE YOUR CHARACTER</div><div class="gender-picker"><button class="gender-option selected" id="gender-male" type="button" aria-pressed="true">MALE</button><button class="gender-option" id="gender-female" type="button" aria-pressed="false">FEMALE</button></div><button id="download-game" style="margin-top:18px;min-width:190px;padding:13px 20px;border:1px solid #9da98b;background:#18251d;color:#dce8ce;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD / UPDATE GAME</button><div id="download-status" style="margin-top:12px;width:min(300px,80vw);font:10px/1.5 system-ui;color:#d8d2bd">Game files need to be downloaded before playing.</div><div style="width:min(300px,80vw);height:5px;background:#ffffff22;margin-top:7px;border-radius:9px;overflow:hidden"><div id="download-progress" style="height:100%;width:0;background:#d8b66a;transition:width .2s"></div></div><button id="start-game" disabled style="opacity:.45">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
 document.body.appendChild(menu);
 let gameStarted=false;
-const GAME_CACHE='first-reach-assets-v5';
+const GAME_CACHE='first-reach-assets-v6';
 const GAME_FILES=[
  './','./index.html','./starter-character.js','./npc-character.js',
   './assets/tree/t1.glb','./assets/environment/ground/blade.glb','./assets/environment/ground/village_house_kit.glb',
