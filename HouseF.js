@@ -768,7 +768,7 @@ export function initHouseF(scene, opts = {}) {
   }
 
   function constrainCamera(cam, target) {
-    const t = toLocal(target), c = toLocal(cam);
+    const t = toLocal(target), c = toLocal(cam.position);
     let room = null, bd = 1e9;
     for (const k in ROOMS) {
       const r = ROOMS[k];
@@ -787,7 +787,7 @@ export function initHouseF(scene, opts = {}) {
       else if (cv[i] < lim[i][0]) s = Math.min(s, (lim[i][0] - tv[i]) / dlt);
     }
     s = Math.max(.15, s);
-    cam.set(
+    cam.position.set(
       origin.x + (tv[0] + (cv[0] - tv[0]) * s) * SC,
       origin.y + (tv[1] + (cv[1] - tv[1]) * s) * SC,
       origin.z + (tv[2] + (cv[2] - tv[2]) * s) * SC
