@@ -11,6 +11,7 @@ export const NPC_DEFAULT_LOOK = {
 
 export const NPC_PRESETS = {
  'A Villager':{hairStyle:1,hairColor:0x33251d,top:0x9a7958,bottom:0x554332},
+ 'Joan':{body:'tall',hairStyle:1,hairColor:0x493023,top:0x76583b,bottom:0x4b392a,trim:0x8a6b43,prop:'None'},
  'Village Elder':{body:'tall',hairStyle:6,hairColor:0x292522,top:0x873d2d,bottom:0x514032,trim:0xb58a43},
  'Amer':{body:'child',hairStyle:2,hairColor:0x8a5937,top:0x6d7542,bottom:0x554332},
  'B Husband':{body:'tall',hairStyle:3,hairColor:0x493023,top:0x8b6847,bottom:0x59432f},
