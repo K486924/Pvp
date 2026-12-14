@@ -1024,7 +1024,7 @@ function createDungeonEntrance(){
  scene.add(root);return {root,x:cx,z:cz};
 }
 const dungeonEntrance=createDungeonEntrance();
-const spiderDungeon=createSpiderDungeon(THREE,scene,{x:dungeonEntrance.x,z:dungeonEntrance.z});
+const spiderDungeon=createSpiderDungeon(THREE,scene,{x:dungeonEntrance.x,z:dungeonEntrance.z},()=>{},damage=>{playerHealth=Math.max(0,playerHealth-damage);if(playerHealth<=0){playerHealth=playerMaxHealth;const back=spiderDungeon.leave();teleportPlayer(back.x,back.y,back.z,back.heading);torchLit=false;playerTorch?.userData.setLit(false);torchButton.textContent='TORCH · OFF';torchButton.style.background='#211b13e8';}});
 function blockedByHouse(x,z){
   if(spiderDungeon.isBlocked(x,z))return true;
  // The rock shoulders are solid; the central cave mouth remains passable.
