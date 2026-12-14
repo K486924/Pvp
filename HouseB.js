@@ -201,7 +201,7 @@ export function initHouseB(scene, opts = {}) {
   function interact(wp) { const d = nearestDoor(wp); if (!d) return false; d.manual = !d.manual; return true; }
   function isAtExit(wp, r = .8 * SC) { const p = toLocal(wp); return active && Math.hypot(p.x - exitLocal.x, p.z - exitLocal.z) * SC < r && Math.abs(p.y) * SC < 3; }
   function constrainCamera(cam, target) {
-    const t = toLocal(target), c = toLocal(cam); let room = null, bd = 1e9;
+    const t = toLocal(target), c = toLocal(cam.position); let room = null, bd = 1e9;
     for (const k in ROOMS) { const r = ROOMS[k], dx = Math.max(r.x0 - t.x, 0, t.x - r.x1), dz = Math.max(r.z0 - t.z, 0, t.z - r.z1), dd = dx * dx + dz * dz; if (dd < bd) { bd = dd; room = r; } }
     const lim = [[room.x0 + .3, room.x1 - .3], [.3, H - .25], [room.z0 + .3, room.z1 - .3]], tv = [Math.max(lim[0][0], Math.min(lim[0][1], t.x)), t.y, Math.max(lim[2][0], Math.min(lim[2][1], t.z))], cv = [c.x, c.y, c.z]; let s = 1;
     for (let i = 0; i < 3; i++) { const dlt = cv[i] - tv[i]; if (Math.abs(dlt) < 1e-5) continue; if (cv[i] > lim[i][1]) s = Math.min(s, (lim[i][1] - tv[i]) / dlt); else if (cv[i] < lim[i][0]) s = Math.min(s, (lim[i][0] - tv[i]) / dlt); }
