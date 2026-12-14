@@ -1,5 +1,5 @@
 const SW_CACHE_PREFIX = 'first-reach-sw-';
-const SW_CACHE_NAME = 'first-reach-sw-v9';
+const SW_CACHE_NAME = 'first-reach-sw-v10';
 const LEGACY_GAME_CACHE = 'first-reach-assets-v3';
 
 self.addEventListener('install', event => {
