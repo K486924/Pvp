@@ -36,8 +36,9 @@ export function createPeasant(opt = {}) {
     const darkMetal  = mat(0x444956, 0.48, 0.45);
     const gold       = mat(0xd9a83b, 0.36, 0.65);
     const wood       = mat(0x755233, 0.86, 0.05);
-    const skin       = mat(F ? 0xeab999 : 0xdfa986, 0.68);
-    const skinShade  = mat(F ? 0xd49b7b : 0xc48a68, 0.72);
+    const initialSkinHex = opt.skinColor !== undefined ? opt.skinColor : (F ? 0xeab999 : 0xdfa986);
+    const skin       = mat(initialSkinHex, 0.68);
+    const skinShade  = mat(new THREE.Color(initialSkinHex).multiplyScalar(0.86), 0.72);
     const initialHairHex = opt.hairColor !== undefined ? opt.hairColor : (F ? 0x6e371e : 0x563d28);
     const hair       = mat(initialHairHex, 0.80);
 
@@ -478,7 +479,7 @@ export function createPeasant(opt = {}) {
         band.rotation.x = 0.35;
       }
     }
-    setHair(0);
+    setHair(Number.isInteger(opt.hairStyle) ? opt.hairStyle : 0);
 
     // --- ARMS (ROLLED/PUFFED PEASANT SLEEVES + BARE FOREARMS & HANDS) ---
     const A = {};
@@ -1121,6 +1122,10 @@ export function createPeasant(opt = {}) {
       setHairColor(hex) {
         hair.color.setHex(hex);
         hm.color.setHex(hex);
+      },
+      setSkinColor(hex) {
+        skin.color.setHex(hex);
+        skinShade.color.setHex(hex).multiplyScalar(0.86);
       },
       setHitboxesVisible(v) {
         hitboxGroup.visible = !!v;
