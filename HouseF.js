@@ -786,7 +786,7 @@ export function initHouseF(scene, opts = {}) {
       if (cv[i] > lim[i][1]) s = Math.min(s, (lim[i][1] - tv[i]) / dlt);
       else if (cv[i] < lim[i][0]) s = Math.min(s, (lim[i][0] - tv[i]) / dlt);
     }
-    s = Math.max(.15, s);
+    s = THREE.MathUtils.clamp(s, 0, 1);
     cam.position.set(
       origin.x + (tv[0] + (cv[0] - tv[0]) * s) * SC,
       origin.y + (tv[1] + (cv[1] - tv[1]) * s) * SC,
