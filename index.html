@@ -724,8 +724,8 @@ let playMode=true,playerSpeed=3.2;
 const doorPrompt=document.createElement('button');doorPrompt.id='door-prompt';doorPrompt.type='button';doorPrompt.textContent='E  OPEN DOOR';document.body.appendChild(doorPrompt);const doorRaycaster=new THREE.Raycaster(),doorPointer=new THREE.Vector2();let nearbyDoor=null;
 const takePrompt=document.createElement('button');takePrompt.id='take-prompt';takePrompt.type='button';takePrompt.textContent='HOLD TO TAKE';document.body.appendChild(takePrompt);
 const inventoryBadge=document.createElement('div');inventoryBadge.id='inventory-badge';inventoryBadge.textContent=hasWoodenSword?'INVENTORY · WOODEN SWORD':'INVENTORY · EMPTY';document.body.appendChild(inventoryBadge);
-let nearbyCrate=false,takeHeld=false,takeProgress=0,crateCollected=hasWoodenSword,attackTimer=0,attackHitResolved=false;
-function beginTake(e){if(!gameStarted||!nearbyCrate||crateCollected)return;e?.preventDefault?.();takeHeld=true;}
+let nearbyCrate=false,takeHeld=false,takeProgress=0,crateCollected=hasWoodenSword,attackTimer=-1,attackHitResolved=false;
+function beginTake(e){if(!gameStarted||!nearbyCrate||crateCollected)return;e?.preventDefault?.();if(e?.pointerId!==undefined&&e.currentTarget?.setPointerCapture){try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}}takeHeld=true;}
 function endTake(){takeHeld=false;takeProgress=0;takePrompt.style.setProperty('--take-progress','0%');}
 takePrompt.addEventListener('pointerdown',beginTake);takePrompt.addEventListener('pointerup',endTake);takePrompt.addEventListener('pointercancel',endTake);takePrompt.addEventListener('lostpointercapture',endTake);
 function doorWorldPosition(d){return d.pivot.getWorldPosition(new THREE.Vector3())}function toggleDoor(d){const ud=d.pivot.userData;ud.target=ud.target?0:1;ud.manual=true;ud.closedCollision=ud.target===0}function activeInterior(){return houseInteriors.find(h=>h.active)||null}
@@ -736,7 +736,7 @@ function updateTakePrompt(dt){
  if(nearbyCrate){const anchor=p.clone();anchor.y+=1.5;anchor.project(camera);takePrompt.style.left=Math.max(12,Math.min(innerWidth-170,(anchor.x*.5+.5)*innerWidth-75))+'px';takePrompt.style.top=Math.max(70,Math.min(innerHeight-100,(-anchor.y*.5+.5)*innerHeight-22))+'px';}
  takePrompt.classList.toggle('visible',nearbyCrate);
  if(!nearbyCrate){endTake();return;}
- if(takeHeld){takeProgress=Math.min(1,takeProgress+dt/2);takePrompt.style.setProperty('--take-progress',(takeProgress*100)+'%');takePrompt.textContent='TAKING… '+Math.round(takeProgress*100)+'%';if(takeProgress>=1){crateCollected=true;takeHeld=false;lootSword.visible=false;lootGlow.visible=false;playerInventory.push('wooden_sword');hasWoodenSword=true;saveInventory();inventoryBadge.textContent='INVENTORY · WOODEN SWORD';inventoryBadge.classList.add('visible');const pos=player.group.position.clone(),heading=playerHeading,old=player;scene.remove(old.group);player=createPeasant({cls:'knight',tier:1,female:selectedFemale});const update=player.update.bind(player);player.update=function(delta){update(delta);if(activeInterior())player.group.position.y-=100;};player.hair(0);player.group.position.copy(pos);player.group.rotation.y=heading;player.group.name='PLAYER_KNIGHT_SWORDSMAN';scene.add(player.group);player.move='idle';takePrompt.textContent='SWORD ACQUIRED';takePrompt.classList.remove('visible');takeProgress=0;}}
+ if(takeHeld){takeProgress=Math.min(1,takeProgress+dt/2);takePrompt.style.setProperty('--take-progress',(takeProgress*100)+'%');takePrompt.textContent='TAKING… '+Math.round(takeProgress*100)+'%';if(takeProgress>=1){crateCollected=true;takeHeld=false;lootSword.visible=false;lootGlow.visible=false;playerInventory.push('wooden_sword');hasWoodenSword=true;saveInventory();inventoryBadge.textContent='INVENTORY · WOODEN SWORD';inventoryBadge.classList.add('visible');attackButton.disabled=false;const pos=player.group.position.clone(),heading=playerHeading,old=player;scene.remove(old.group);player=createPeasant({cls:'knight',tier:1,female:selectedFemale});const update=player.update.bind(player);player.update=function(delta){update(delta);if(activeInterior())player.group.position.y-=100;};player.hair(0);player.group.position.copy(pos);player.group.rotation.y=heading;player.group.name='PLAYER_KNIGHT_SWORDSMAN';scene.add(player.group);player.move='idle';takePrompt.textContent='SWORD ACQUIRED';takePrompt.classList.remove('visible');takeProgress=0;}}
  else{takePrompt.textContent='HOLD TO TAKE';takePrompt.style.setProperty('--take-progress','0%');}
 }
 function doorPointerAction(e){if(!gameStarted)return;const rect=renderer.domElement.getBoundingClientRect();doorPointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);doorRaycaster.setFromCamera(doorPointer,camera);const handles=interactiveDoors.map(d=>d.handle).filter(Boolean);const hit=doorRaycaster.intersectObjects(handles,false)[0];if(hit){const d=interactiveDoors.find(v=>v.handle===hit.object);if(d&&doorWorldPosition(d).distanceTo(player.group.position)<5.2)toggleDoor(d)}}renderer.domElement.addEventListener('pointerdown',doorPointerAction);
@@ -853,7 +853,7 @@ stickBase.addEventListener('pointerup',e=>{if(e.pointerId===stickPointer)resetSt
 stickBase.addEventListener('pointercancel',resetStick);
 const runButton=document.getElementById('run-toggle');
 runButton.addEventListener('click',()=>{runEnabled=!runEnabled;playerInput.sprint=runEnabled;runButton.classList.toggle('active',runEnabled);runButton.setAttribute('aria-pressed',String(runEnabled))});
-const attackButton=document.getElementById('attack-button');
+const attackButton=document.getElementById('attack-button');attackButton.disabled=!hasWoodenSword;
 function attackWithEquippedWeapon(){if(!gameStarted||!hasWoodenSword||player.isBusy())return;if(player.triggerSkill('slash')){attackTimer=0;attackHitResolved=false;}}
 attackButton.addEventListener('pointerdown',e=>{e.preventDefault();attackWithEquippedWeapon()});
 const menu=document.createElement('div');menu.id='game-menu';
@@ -908,7 +908,7 @@ startButton.addEventListener('click',()=>{
  if(!gameAssetsReady)return;
  const oldPlayer=player,position=oldPlayer.group.position.clone();
  scene.remove(oldPlayer.group);
- player=createPeasant({cls:'starter',tier:0,female:selectedFemale});
+ player=createPeasant({cls:hasWoodenSword?'knight':'starter',tier:hasWoodenSword?1:0,female:selectedFemale});
  const updatePlayerOnGround=player.update.bind(player);player.update=function(dt){updatePlayerOnGround(dt);if(activeInterior())player.group.position.y-=100;};
  player.hair(0);player.group.position.copy(position);player.group.rotation.y=playerHeading;
  player.group.name='PLAYER_STARTER_VILLAGER';scene.add(player.group);
@@ -943,7 +943,7 @@ function animate(now=0){
  player.update(dt);
  updateDoors(dt);
  updateTakePrompt(dt);
- if(attackTimer<.72){attackTimer+=dt;if(!attackHitResolved&&attackTimer>=.24&&attackTimer<=.52){attackHitResolved=true;const fx=-Math.sin(playerHeading),fz=-Math.cos(playerHeading);for(const brain of villageNPCs){if(!brain.options?.guard)continue;const target=brain.actor.group.position,dx=target.x-player.group.position.x,dz=target.z-player.group.position.z,dist=Math.hypot(dx,dz),dot=dist>0?(dx*fx+dz*fz)/dist:0;if(dist<1.85&&dot>.35){brain.actor.stagger?.();break;}}}}
+ if(attackTimer>=0&&attackTimer<.72){attackTimer+=dt;if(!attackHitResolved&&attackTimer>=.24&&attackTimer<=.52){attackHitResolved=true;const fx=Math.sin(playerHeading),fz=Math.cos(playerHeading);for(const brain of villageNPCs){if(!brain.isGuard)continue;const target=brain.actor.group.position,dx=target.x-player.group.position.x,dz=target.z-player.group.position.z,dist=Math.hypot(dx,dz),dot=dist>0?(dx*fx+dz*fz)/dist:0;if(dist<1.85&&dot>.35){brain.actor.stagger?.();break;}}}if(attackTimer>=.72)attackTimer=-1;}
  // Keep world-facing yaw outside the animation pose, which resets the rig's root rotation each update.
  player.group.rotation.y=playerHeading;
  // The character rig resolves its local foot clearance during update(); add the terrain elevation afterward.
