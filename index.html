@@ -123,17 +123,6 @@ for(let z=0;z<CHUNK_COUNT;z++)for(let x=0;x<CHUNK_COUNT;x++)makeTerrainChunk(x,z
 const treeData=[];
 let rng=SEED;function rand(){rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296}
 function inVillage(x,z){return Math.hypot(x+35,z-25)<100}
-
-for(let i=0;i<2350;i++){
- const x=rand()*580-290,z=rand()*580-290;
- if(inVillage(x,z))continue;
- const forestWest=x< -95&&z> -245&&z<245;
- const forestNorth=z>155&&x<95;
- const forestSouth=z< -180&&x<110;
- const density=(forestWest||forestNorth||forestSouth)?1:(noise(x/85,z/85)>.61?.35:0);
- if(rand()>density)continue;
- treeData.push({x,z,y:heightAt(x,z),scale:.72+rand()*.7,type:rand()<.5?1:2,rotation:rand()*Math.PI*2});
-}
 function addInstancedModel(root,entries,targetHeight,scaleFactor=1,parent=scene){
  root.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(root);
@@ -164,19 +153,7 @@ function addInstancedModel(root,entries,targetHeight,scaleFactor=1,parent=scene)
   mesh.computeBoundingSphere();parent.add(mesh);
  }
 }
-const treeTemplates={};
-function loadTreeSet(path,type,targetHeight){
- gltfLoader.load(path,gltf=>{
-  treeTemplates[type]={root:gltf.scene,height:targetHeight};
-  for(const ch of worldChunks.values()){
-   const entries=treeData.filter(t=>t.type===type&&Math.floor((t.x+HALF)/CHUNK_SIZE)===ch.cx&&Math.floor((t.z+HALF)/CHUNK_SIZE)===ch.cz);
-   if(entries.length)addInstancedModel(gltf.scene,entries,targetHeight,1,ch.group);
-  }
- },undefined,error=>console.warn('Tree asset failed:',path,error));
-}
-loadTreeSet('./assets/tree/t1.glb',1,6.5);
-loadTreeSet('./assets/tree/t2.glb',2,8.0);
-
+// Tree placement and tree GLB loading removed: this world is now tree-free.
 // Dense, edge-to-edge blade placement. Village grass is restricted to irregular yard patches.
 const GRASS_STEP=.48;
 const villagePatches=[
@@ -245,12 +222,7 @@ function createWorldChunk(cx,cz){
  const group=new THREE.Group();group.name='WORLD_CHUNK_'+key;group.userData={cx,cz,lastUsed:performance.now()};scene.add(group);
  const chunk={group,cx,cz};worldChunks.set(key,chunk);
  buildGrassChunk(group,cx,cz);
- for(const type of [1,2]){
-  const template=treeTemplates[type];if(!template)continue;
-  const entries=treeData.filter(t=>t.type===type&&Math.floor((t.x+HALF)/CHUNK_SIZE)===cx&&Math.floor((t.z+HALF)/CHUNK_SIZE)===cz);
-  if(entries.length)addInstancedModel(template.root,entries,template.height,1,group);
  }
-}
 function queueWorldChunk(cx,cz){
  const key=chunkKey(cx,cz);if(!worldChunks.has(key)&&!chunkBuildQueue.some(c=>c.key===key))chunkBuildQueue.push({cx,cz,key});
 }
@@ -370,14 +342,11 @@ const propPlacements={
  torch:[[-30,-4,0],[-51,57,1],[82,-190,2]],
  campfire:[[-5,8,0],[92,-208,1]],
  well:[[-35,25,0]],
- fence_section:[[-142,-205,0],[-132,-205,0],[-122,-205,0],[-112,-205,0],[-102,-205,0],[-142,-195,Math.PI/2],[-142,-185,Math.PI/2],[-142,-175,Math.PI/2],[-102,-195,Math.PI/2],[-102,-185,Math.PI/2],[-102,-175,Math.PI/2]],
- barrel:[[-25,13,0],[12,-12,1],[90,-205,2]],
+ barrel:[[-25,13,0],[12,-12,1]],
  crate:[[-18,15,0],[-15,15,1],[26,-42,2]],
- hay_bale:[[-118,-198,0],[-108,-200,1],[-115,-188,2]],
  bench:[[-48,7,Math.PI/2],[-18,48,-Math.PI/2],[10,10,0]],
  signpost:[[-54,18,0],[80,-180,1]],
- market_stall:[[-14,15,0]],
- cart:[[-126,-180,-.35]]
+ market_stall:[[-14,15,0]]
 };
 function fallbackProp(name,x,z,rotation){
  const g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:0x806443,roughness:1,flatShading:true});
@@ -427,34 +396,14 @@ fallbackHouse(-118,5,11,9,6,-.25);
 fallbackHouse(-102,91,10,9,6,.6);
 fallbackHouse(35,65,12,10,7,-.8);
 fallbackHouse(68,22,10,8,5,2.2);
-function createFarm(){
- const soil=new THREE.Mesh(new THREE.BoxGeometry(48,.18,34),new THREE.MeshStandardMaterial({color:0x75583a,roughness:1}));
- soil.position.set(-122,heightAt(-122,-190)+.08,-190);scene.add(soil);
- const cropMat=new THREE.MeshStandardMaterial({color:0x8ca64c,roughness:1});
- const cropGeo=new THREE.ConeGeometry(.18,1.15,4);
- const crops=new THREE.InstancedMesh(cropGeo,cropMat,360),d=new THREE.Object3D();let n=0;
- for(let z=-204;z<-176;z+=1.8)for(let x=-143;x<-101;x+=1.8){d.position.set(x,heightAt(x,z)+.65,z);d.rotation.z=.12;d.rotation.y=hash(x|0,z|0)*6.28;d.updateMatrix();crops.setMatrixAt(n++,d.matrix)}
- crops.count=n;crops.instanceMatrix.needsUpdate=true;scene.add(crops);
-}
-createFarm();
+// Farmland and crop rows removed.
 
 
 
-// Low-poly windmill and animated sails.
-const windmill=new THREE.Group();windmill.position.set(-175,heightAt(-175,-115),-115);
-const tower=new THREE.Mesh(new THREE.CylinderGeometry(2.2,3.5,13,6),new THREE.MeshStandardMaterial({color:0xb8a17b,flatShading:true}));tower.position.y=6.5;windmill.add(tower);
-const hub=new THREE.Group();hub.position.set(0,10.5,2.5);windmill.add(hub);
-for(let i=0;i<4;i++){const sail=new THREE.Mesh(new THREE.BoxGeometry(.65,8,.28),new THREE.MeshStandardMaterial({color:0xe0d1a8}));sail.position.y=4;sail.rotation.z=i*Math.PI/2;hub.add(sail)}
-scene.add(windmill);
+// Farm windmill removed with the farmland.
 
-// Ambient village life: farm animals, birds, smoke and clouds.
-const animals=[],birds=[],smoke=[],clouds=[];
-function makeAnimal(x,z,color){
- const g=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(1.15,.65,.58),new THREE.MeshStandardMaterial({color,flatShading:true}));body.position.y=.65;g.add(body);
- const head=new THREE.Mesh(new THREE.BoxGeometry(.42,.42,.42),body.material);head.position.set(.55,.95,0);g.add(head);
- g.position.set(x,heightAt(x,z),z);scene.add(g);animals.push({group:g,origin:new THREE.Vector3(x,0,z),phase:rand()*6});
-}
-makeAnimal(-112,-188,0xe5dfc9);makeAnimal(-105,-183,0x8a8b76);makeAnimal(-130,-180,0xe4d4b5);
+// Ambient birds, smoke and clouds remain; farm animals removed.
+const birds=[],smoke=[],clouds=[];
 function spawnBirds(){for(let i=0;i<7;i++){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:0x343d38,flatShading:true});for(const side of [-1,1]){const wing=new THREE.Mesh(new THREE.BoxGeometry(1.1,.08,.28),m);wing.position.x=side*.55;wing.rotation.z=side*.18;g.add(wing)}scene.add(g);birds.push({group:g,phase:i*1.7})}}
 spawnBirds();
 function createSmoke(x,z){
@@ -613,9 +562,8 @@ document.body.appendChild(menu);
 let gameStarted=false;
 const GAME_CACHE='first-reach-assets-v4';
 const GAME_FILES=[
- './','./index.html','./starter-character.js',
- './assets/tree/t1.glb','./assets/tree/t2.glb',
- './assets/environment/ground/blade.glb','./assets/environment/ground/village_house_kit.glb',
+ './','./index.html','./starter-character.js','./npc-character.js',
+  './assets/environment/ground/blade.glb','./assets/environment/ground/village_house_kit.glb',
  ...['barrel','bench','campfire','cart','crate','fence_section','hay_bale','lamp_post','market_stall','signpost','street_lantern_hanging','torch','well'].map(n=>'./assets/environment/ground/'+n+'.glb'),
  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
  'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js',
@@ -715,8 +663,7 @@ function animate(now=0){
  for(const shader of grassShaders)shader.uniforms.uGrassTime.value=time;
  updateWorldChunks(player.group.position.x,player.group.position.z,now);
  if(chunkBuildQueue.length){const next=chunkBuildQueue.shift();if(next.cx>=0&&next.cz>=0&&next.cx<CHUNK_COUNT&&next.cz<CHUNK_COUNT)createWorldChunk(next.cx,next.cz);}
- animals.forEach((a,i)=>{a.phase+=.012;a.group.position.x=a.origin.x+Math.sin(a.phase)*3;a.group.position.z=a.origin.z+Math.cos(a.phase*.7)*2;a.group.position.y=heightAt(a.group.position.x,a.group.position.z)});
- birds.forEach((b,i)=>{b.group.position.set(Math.sin(time*.12+b.phase)*110,65+Math.sin(time*.8+b.phase)*5,Math.cos(time*.1+b.phase)*120);b.group.rotation.y=time*.12+b.phase});
+  birds.forEach((b,i)=>{b.group.position.set(Math.sin(time*.12+b.phase)*110,65+Math.sin(time*.8+b.phase)*5,Math.cos(time*.1+b.phase)*120);b.group.rotation.y=time*.12+b.phase});
  clouds.forEach((c,i)=>{c.position.x+=.012;if(c.position.x>320)c.position.x=-320});
  smoke.forEach((p)=>{p.mesh.position.y=p.base.y+(time*1.6+p.phase)%9;p.mesh.position.x=p.base.x+Math.sin(time+p.phase)*.7;p.mesh.material.opacity=.2*(1-((p.mesh.position.y-p.base.y)/9))});
  updateDayNight(dayTime);renderer.render(scene,camera);// Development coordinate readout removed.
