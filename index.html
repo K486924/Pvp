@@ -302,7 +302,7 @@ loadVillageKit();
 
 // All repository village props: loaded once, then cloned at deterministic placements.
 const propModels={};
-const fencePlacements=Array.from({length:36},(_,i)=>{const a=i/36*Math.PI*2,r=49;if(i>=34||i<=2)return null;return [-35+Math.cos(a)*r,25+Math.sin(a)*r,a+Math.PI/2]}).filter(Boolean);
+const fencePlacements=[]; // The imported fence model is intentionally not used.
 const propPlacements={
  fence_section:fencePlacements,
  lamp_post:[[-51,11,0],[-42,8,Math.PI/2],[-23,12,Math.PI],[-47,34,0]],
@@ -410,7 +410,53 @@ scene.add(centralPool);
 // East road and compact footpaths.
 function addVillagePath(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.09,d),new THREE.MeshStandardMaterial({color:0xbab5a5,roughness:1}));m.position.set(x,heightAt(x,z)+.045,z);m.receiveShadow=true;scene.add(m)}
 addVillagePath(25,19,58,6);addVillagePath(-34,11,2.1,8);addVillagePath(-49,15,17,2);addVillagePath(-8,14,2,20);addVillagePath(-8,35,2,20);
-const gatePosts=new THREE.Group();gatePosts.position.set(14,heightAt(14,25),25);const gateWood=new THREE.MeshStandardMaterial({color:0x60442d,roughness:.95});for(const z of [-8,8]){const post=new THREE.Mesh(new THREE.BoxGeometry(.55,3.5,.55),gateWood);post.position.set(0,1.75,z);gatePosts.add(post)}const gateBeam=new THREE.Mesh(new THREE.BoxGeometry(.4,.4,16.5),gateWood);gateBeam.position.y=3.15;gatePosts.add(gateBeam);scene.add(gatePosts);
+
+// Custom five-unit timber palisade enclosing the full village.
+// The only opening is centred on the eastern entrance road.
+(function buildVillagePalisade(){
+ const cx=-35,cz=25,radius=49,gateHalfWidth=5.2,fenceHeight=5;
+ const wood=new THREE.MeshStandardMaterial({color:0x624329,roughness:.94});
+ const darkWood=new THREE.MeshStandardMaterial({color:0x402b1d,roughness:1});
+ const postGeo=new THREE.BoxGeometry(.34,fenceHeight,.34);
+ const railGeo=new THREE.BoxGeometry(1,.22,.24);
+ const slatGeo=new THREE.BoxGeometry(.16,4.55,.18);
+ const postMesh=new THREE.InstancedMesh(postGeo,darkWood,180);
+ const railMesh=new THREE.InstancedMesh(railGeo,wood,540);
+ const slatMesh=new THREE.InstancedMesh(slatGeo,wood,900);
+ const dummy=new THREE.Object3D();let pc=0,rc=0,sc=0;
+ const circumference=2*Math.PI*radius,step=3.2;
+ for(let d=0;d<circumference;d+=step){
+  const a=d/radius, x=cx+Math.cos(a)*radius,z=cz+Math.sin(a)*radius;
+  const nearGate=Math.abs(x-(cx+radius))<gateHalfWidth+1.8&&Math.abs(z-cz)<gateHalfWidth+1.8;
+  if(nearGate)continue;
+  const tangent=a+Math.PI/2;
+  dummy.position.set(x,heightAt(x,z)+fenceHeight/2,z);dummy.rotation.set(0,-tangent,0);dummy.scale.set(1,1,1);dummy.updateMatrix();postMesh.setMatrixAt(pc++,dummy.matrix);
+  for(const h of [1.1,2.55,4.15]){
+   dummy.position.set(x,heightAt(x,z)+h,z);dummy.rotation.set(0,-tangent,0);dummy.scale.set(step,1,1);dummy.updateMatrix();railMesh.setMatrixAt(rc++,dummy.matrix);
+  }
+  for(let k=-2;k<=2;k++){
+   const along=k*.55, sx=x+Math.cos(tangent)*along,sz=z+Math.sin(tangent)*along;
+   dummy.position.set(sx,heightAt(sx,sz)+2.5,sz);dummy.rotation.set(0,-tangent,0);dummy.scale.set(1,1,1);dummy.updateMatrix();slatMesh.setMatrixAt(sc++,dummy.matrix);
+  }
+ }
+ postMesh.count=pc;railMesh.count=rc;slatMesh.count=sc;
+ postMesh.instanceMatrix.needsUpdate=true;railMesh.instanceMatrix.needsUpdate=true;slatMesh.instanceMatrix.needsUpdate=true;
+ postMesh.castShadow=true;railMesh.castShadow=true;slatMesh.castShadow=true;
+ scene.add(postMesh,railMesh,slatMesh);
+ const gate=new THREE.Group();gate.position.set(cx+radius,heightAt(cx+radius,cz),cz);
+ const gatePostGeo=new THREE.BoxGeometry(.5,5,.5);
+ for(const z of [-gateHalfWidth,gateHalfWidth]){const p=new THREE.Mesh(gatePostGeo,darkWood);p.position.set(0,2.5,z);gate.add(p)}
+ const leafMat=wood;
+ for(const side of [-1,1]){
+  const leaf=new THREE.Group();leaf.position.set(0,0,side*gateHalfWidth);
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(.22,3.9,gateHalfWidth),leafMat);panel.position.set(0,2,side*gateHalfWidth/2);leaf.add(panel);
+  for(const y of [1.05,2.9]){const brace=new THREE.Mesh(new THREE.BoxGeometry(.28,.18,gateHalfWidth),darkWood);brace.position.set(0,y,side*gateHalfWidth/2);leaf.add(brace)}
+  const diagonal=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,Math.hypot(gateHalfWidth,3.9)),darkWood);diagonal.position.set(0,2,side*gateHalfWidth/2);diagonal.rotation.x=side*Math.atan(3.9/gateHalfWidth);leaf.add(diagonal);
+  gate.add(leaf);
+ }
+ scene.add(gate);
+})();
+
 gltfLoader.load('./assets/tree/t1.glb',gltf=>{
  const source=gltf.scene;source.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(source),h=bounds.getSize(new THREE.Vector3()).y,scale=h>0?8.2/h:1;
  for(const [x,z,rot] of [[-85,8,.3],[-62,-16,-.5],[-19,-3,.8],[-81,29,-.2]]){const tree=source.clone(true);tree.position.set(x,heightAt(x,z)-bounds.min.y*scale,z);tree.rotation.y=rot;tree.scale.setScalar(scale);tree.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(tree)}
@@ -617,7 +663,7 @@ const menu=document.createElement('div');menu.id='game-menu';
 menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><div class="gender-label">CHOOSE YOUR CHARACTER</div><div class="gender-picker"><button class="gender-option selected" id="gender-male" type="button" aria-pressed="true">MALE</button><button class="gender-option" id="gender-female" type="button" aria-pressed="false">FEMALE</button></div><button id="download-game" style="margin-top:18px;min-width:190px;padding:13px 20px;border:1px solid #9da98b;background:#18251d;color:#dce8ce;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD / UPDATE GAME</button><div id="download-status" style="margin-top:12px;width:min(300px,80vw);font:10px/1.5 system-ui;color:#d8d2bd">Game files need to be downloaded before playing.</div><div style="width:min(300px,80vw);height:5px;background:#ffffff22;margin-top:7px;border-radius:9px;overflow:hidden"><div id="download-progress" style="height:100%;width:0;background:#d8b66a;transition:width .2s"></div></div><button id="start-game" disabled style="opacity:.45">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
 document.body.appendChild(menu);
 let gameStarted=false;
-const GAME_CACHE='first-reach-assets-v8';
+const GAME_CACHE='first-reach-assets-v9';
 const GAME_FILES=[
  './','./index.html','./starter-character.js','./npc-character.js',
   './assets/tree/t1.glb','./assets/environment/ground/blade.glb','./assets/environment/ground/village_house_kit.glb',
