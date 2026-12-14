@@ -555,7 +555,7 @@ function addVillageNPC(name,homeX,homeZ,roamRadius,options={}){
   mode:options.guard?'guardSleep':(options.startWorking?'work':'idle'),
   timer:options.startWorking?8+Math.random()*5:1+Math.random()*3,
   targetX:homeX,targetZ:homeZ,resumeWork:false,isGuard:!!options.guard,guardPost:options.guardPost||'fountain',guardPhase:0,
-  homeDoorX:options.homeDoorX??homeX,homeDoorZ:options.homeDoorZ??(homeZ+2.5),inside:false
+  homeDoorX:options.homeDoorX??homeX,homeDoorZ:options.homeDoorZ??(homeZ+2.5),homeRoute:options.homeRoute||null,homeRouteIndex:0,inside:false
  };
  villageNPCs.push(brain);
  return brain;
@@ -585,8 +585,8 @@ function updateVillageNPCs(dt){
    actor.update(dt);actor.group.rotation.y=brain.heading;actor.group.position.y+=heightAt(pos.x,pos.z);continue;
   }
   if(isNight){
-   if(!brain.inside){brain.mode='goHome';brain.targetX=brain.homeDoorX;brain.targetZ=brain.homeDoorZ}
-   if(brain.mode==='goHome'){const dx=brain.targetX-pos.x,dz=brain.targetZ-pos.z,dist=Math.hypot(dx,dz);if(dist<.35){brain.inside=true;actor.group.visible=false;brain.mode='sleep'}else{const step=Math.min(dist,1.2*dt);pos.x+=dx/dist*step;pos.z+=dz/dist*step;brain.heading=Math.atan2(dx,dz);actor.move='walk_f'}}
+   if(!brain.inside){brain.mode='goHome';brain.homeRouteIndex=0;const first=brain.homeRoute?.[0];brain.targetX=first?first[0]:brain.homeDoorX;brain.targetZ=first?first[1]:brain.homeDoorZ}
+   if(brain.mode==='goHome'){const dx=brain.targetX-pos.x,dz=brain.targetZ-pos.z,dist=Math.hypot(dx,dz);if(dist<.35){if(brain.homeRoute&&brain.homeRouteIndex<brain.homeRoute.length-1){brain.homeRouteIndex++;brain.targetX=brain.homeRoute[brain.homeRouteIndex][0];brain.targetZ=brain.homeRoute[brain.homeRouteIndex][1]}else{brain.inside=true;actor.group.visible=false;brain.mode='sleep'}}else{const step=Math.min(dist,1.2*dt);pos.x+=dx/dist*step;pos.z+=dz/dist*step;brain.heading=Math.atan2(dx,dz);actor.move='walk_f'}}
    else{actor.group.visible=false;actor.move='idle'}
    actor.update(dt);actor.group.position.y+=heightAt(pos.x,pos.z);continue;
   }else if(brain.inside){brain.inside=false;actor.group.visible=true;pos.x=brain.homeX;pos.z=brain.homeZ;brain.mode='idle';brain.timer=2+Math.random()*3}
@@ -643,7 +643,28 @@ const bucketBody=new THREE.Mesh(new THREE.CylinderGeometry(.19,.14,.28,12,1,true
 const bucketBase=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.035,12),bucketMetal);bucketBase.position.y=.02;waterBucket.add(bucketBase);
 const bucketRim=new THREE.Mesh(new THREE.TorusGeometry(.19,.018,6,12),bucketMetal);bucketRim.rotation.x=Math.PI/2;bucketRim.position.y=.28;waterBucket.add(bucketRim);
 const bucketWater=new THREE.Mesh(new THREE.CircleGeometry(.155,12),new THREE.MeshStandardMaterial({color:0x719eae,roughness:.2,metalness:.15}));bucketWater.rotation.x=-Math.PI/2;bucketWater.position.y=.235;waterBucket.add(bucketWater);scene.add(waterBucket);
+// House G: an open-front timber stable behind House A.
+const stableGroup=new THREE.Group();stableGroup.name='HOUSE_G_STABLE';stableGroup.position.set(-62,0,-9);
+const stableWood=new THREE.MeshStandardMaterial({color:0x68462c,roughness:.94});
+const stableDarkWood=new THREE.MeshStandardMaterial({color:0x49301f,roughness:.96});
+const stableRoof=new THREE.MeshStandardMaterial({color:0x55483a,roughness:1,side:THREE.DoubleSide});
+const stableHay=new THREE.MeshStandardMaterial({color:0xb69a50,roughness:1});
+function stableBeam(w,h,d,x,y,z,material=stableWood){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;stableGroup.add(m);return m;}
+function stableRoofPanel(points,material){const shape=new THREE.Shape();shape.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)shape.lineTo(points[i][0],points[i][1]);shape.closePath();const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),material);mesh.rotation.x=-Math.PI/2;mesh.position.y=3.35;mesh.castShadow=true;mesh.receiveShadow=true;stableGroup.add(mesh);}
+for(const x of [-4.5,4.5])for(const z of [-3.2,3.2])stableBeam(.28,3.25,.28,x,1.62,z,stableDarkWood);
+for(const z of [-3.2,3.2])stableBeam(9.2,.22,.24,0,2.95,z,stableDarkWood);
+for(const x of [-4.5,4.5])stableBeam(.24,.22,6.4,x,2.95,0,stableDarkWood);
+stableRoofPanel([[-5,-3.5],[0,0],[5,-3.5]],stableRoof);
+stableRoofPanel([[-5,3.5],[0,0],[5,3.5]],stableRoof);
+stableBeam(9,.18,.2,0,.28,-3.15,stableDarkWood);
+for(const x of [-4.35,-2.2,0,2.2,4.35])stableBeam(.12,1.05,.12,x,.7,-3.05,stableWood);
+for(const z of [-2.8,-1.8])stableBeam(8.6,.13,.13,0,.75,z,stableWood);
+for(const x of [-2.1,2.1])stableBeam(.14,1.35,5.8,x,.68,0,stableWood);
+for(let i=0;i<3;i++){const bale=new THREE.Mesh(new THREE.BoxGeometry(.9,.65,.75),stableHay);bale.position.set(-3.25+i*1.05,.38,-2.1);bale.rotation.y=(i%2)*.12;bale.castShadow=true;stableGroup.add(bale);}
+const stableSign=new THREE.Mesh(new THREE.BoxGeometry(1.55,.48,.08),stableDarkWood);stableSign.position.set(0,2.25,3.25);stableGroup.add(stableSign);
+scene.add(stableGroup);
 addVillageNPC('A Villager',-63.5,9.8,3.8,{heading:Math.PI/2,homeDoorZ:9.8});
+addVillageNPC('Joan',-62,-4.6,2.6,{role:'stablehand',workX:-62,workZ:-4.6,heading:Math.PI,startWorking:true,homeDoorX:-60,homeDoorZ:10.1,homeRoute:[[-53.2,-4.6],[-53.2,13.2],[-60,13.2],[-60,10.1]]});
 addVillageNPC('Village Elder',-60,10.1,3.8,{heading:0,homeDoorZ:10.1});addVillageNPC('Amer',-64,10.2,3.8,{heading:Math.PI,homeDoorZ:10.2});
 addVillageNPC('B Husband',-63,19.1,3.5,{heading:Math.PI/2,homeDoorZ:19.1});addVillageNPC('B Wife',-60.5,19.2,3.5,{heading:-Math.PI/2,homeDoorZ:19.2});
 addVillageNPC('Mara',-63.2,28.4,3.2,{role:'smith',workX:-63.2,workZ:27.5,heading:0,startWorking:true,homeDoorZ:28.4});addVillageNPC('Pep',-59.5,28.2,3.2,{heading:Math.PI,homeDoorZ:28.2});
@@ -779,7 +800,7 @@ const menu=document.createElement('div');menu.id='game-menu';
 menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><div class="gender-label">CHOOSE YOUR CHARACTER</div><div class="gender-picker"><button class="gender-option selected" id="gender-male" type="button" aria-pressed="true">MALE</button><button class="gender-option" id="gender-female" type="button" aria-pressed="false">FEMALE</button></div><button id="download-game" style="margin-top:18px;min-width:190px;padding:13px 20px;border:1px solid #9da98b;background:#18251d;color:#dce8ce;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD / UPDATE GAME</button><div id="download-status" style="margin-top:12px;width:min(300px,80vw);font:10px/1.5 system-ui;color:#d8d2bd">Game files need to be downloaded before playing.</div><div style="width:min(300px,80vw);height:5px;background:#ffffff22;margin-top:7px;border-radius:9px;overflow:hidden"><div id="download-progress" style="height:100%;width:0;background:#d8b66a;transition:width .2s"></div></div><button id="start-game" disabled style="opacity:.45">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
 document.body.appendChild(menu);
 let gameStarted=false;
-const GAME_CACHE='first-reach-assets-v18';
+const GAME_CACHE='first-reach-assets-v19';
 const GAME_FILES=[
  './','./index.html','./starter-character.js','./npc-character.js','./HouseA.js','./HouseB.js','./HouseC.js','./HouseD.js','./HouseE.js','./HouseF.js',
   './assets/tree/t1.glb','./assets/environment/ground/blade.glb','./assets/environment/ground/village_house_kit.glb',
