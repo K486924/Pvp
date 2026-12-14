@@ -56,7 +56,6 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createPeasant } from "./starter-character.js";
 import { initHouseA } from "./HouseA.js";
-import { initHouseB } from "./HouseB.js";
 import { createNPCCharacter, NPC_DEFAULT_LOOK, NPC_PRESETS } from "./npc-character.js";
 (() => {
 'use strict';
@@ -98,9 +97,7 @@ sun.shadow.bias=-0.00015;scene.add(sun);
 const fill=new THREE.DirectionalLight(0xb4d0e8,.45);fill.position.set(180,100,-180);scene.add(fill);
 // House A is isolated below the village and uses the existing player, camera and render loop.
 const houseA=initHouseA(scene,{origin:new THREE.Vector3(0,-100,0),scale:1.4,autoDoors:true});
-const houseB=initHouseB(scene,{origin:new THREE.Vector3(0,-100,0),scale:1.4});
 let houseAExteriorDoor=null,houseAExteriorState=null,houseAEntryCooldown=0;
-let houseBExteriorDoor=null,houseBExteriorState=null,houseBEntryCooldown=0;
 function hash(x,z){let n=Math.imul(x,374761393)+Math.imul(z,668265263)+SEED;n=(n^(n>>>13))*1274126177;return ((n^(n>>>16))>>>0)/4294967295}
 function smooth(t){return t*t*(3-2*t)}
 function noise(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=smooth(x-ix),fz=smooth(z-iz);const a=hash(ix,iz),b=hash(ix+1,iz),c=hash(ix,iz+1),d=hash(ix+1,iz+1);return (a+(b-a)*fx)+((c+(d-c)*fx)-(a+(b-a)*fx))*fz}
@@ -317,7 +314,7 @@ function loadVillageKit(){
    }
    fitHouseHeight(group);group.updateMatrixWorld(true);
    const body=group.userData.houseBody;if(body){const bb=new THREE.Box3().setFromObject(body),center=bb.getCenter(new THREE.Vector3()),size=bb.getSize(new THREE.Vector3());group.worldToLocal(center);size.divideScalar(Math.max(.001,group.scale.x));const doors=(group.userData.houseDoors||[]).map(d=>({x:d.pivot.position.x+d.width*.5,z:d.pivot.position.z,width:d.width}));houseColliders.push({group:group,center:center,size:size,doors:doors});}
-   scene.add(group);if(group.userData.houseInteriorId==='A')houseAExteriorDoor=interactiveDoors.find(d=>d.group===group)||null;if(group.userData.houseInteriorId==='B')houseBExteriorDoor=interactiveDoors.find(d=>d.group===group)||null;
+   scene.add(group);if(group.userData.houseInteriorId==='A')houseAExteriorDoor=interactiveDoors.find(d=>d.group===group)||null;
   }
   fallbackHouses.forEach(g=>scene.remove(g));
   assembleHouse(-62,6,Math.PI/2,'cottage');assembleHouse(-62,15,Math.PI/2,'cottage');assembleHouse(-62,24,Math.PI/2,'smithy');
@@ -659,7 +656,7 @@ function updateDoors(dt){
   if(d.portal){d.portal.visible=true;if(d.light)d.light.intensity=2.4;}
  }
  nearbyDoor=best;
- const show=!!best&&gameStarted&&!houseA.active&&!houseB.active;
+ const show=!!best&&gameStarted&&!houseA.active;
  if(show){const p=doorWorldPosition(best);p.y+=best.height*.65;p.project(camera);const x=(p.x*.5+.5)*innerWidth,y=(-p.y*.5+.5)*innerHeight;doorPrompt.style.left=Math.max(12,Math.min(innerWidth-150,x-65))+'px';doorPrompt.style.top=Math.max(12,Math.min(innerHeight-58,y-24))+'px';doorPrompt.textContent=(best.pivot.userData.target?'E  CLOSE ':'E  OPEN ')+(best.isGate?'GATE':'DOOR');}
  doorPrompt.classList.toggle('visible',show);
 }
@@ -761,7 +758,7 @@ document.body.appendChild(menu);
 let gameStarted=false;
 const GAME_CACHE='first-reach-assets-v11';
 const GAME_FILES=[
- './','./index.html','./starter-character.js','./npc-character.js','./HouseA.js','./HouseB.js',
+ './','./index.html','./starter-character.js','./npc-character.js','./HouseA.js',
   './assets/tree/t1.glb','./assets/environment/ground/blade.glb','./assets/environment/ground/village_house_kit.glb',
  ...['barrel','bench','campfire','cart','crate','fence_section','hay_bale','lamp_post','market_stall','signpost','street_lantern_hanging','torch','well'].map(n=>'./assets/environment/ground/'+n+'.glb'),
  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
@@ -808,7 +805,7 @@ startButton.addEventListener('click',()=>{
  const oldPlayer=player,position=oldPlayer.group.position.clone();
  scene.remove(oldPlayer.group);
  player=createPeasant({cls:'starter',tier:0,female:selectedFemale});
- const updatePlayerOnGround=player.update.bind(player);player.update=function(dt){updatePlayerOnGround(dt);if(houseA.active||houseB.active)player.group.position.y-=100;};
+ const updatePlayerOnGround=player.update.bind(player);player.update=function(dt){updatePlayerOnGround(dt);if(houseA.active)player.group.position.y-=100;};
  player.hair(0);player.group.position.copy(position);player.group.rotation.y=playerHeading;
  player.group.name='PLAYER_STARTER_VILLAGER';scene.add(player.group);
  gameStarted=true;menu.classList.add('hidden');mobileHud.classList.add('visible');
@@ -855,7 +852,7 @@ function animate(now=0){
    const rx=Math.cos(playerCamYaw),rz=Math.sin(playerCamYaw);
    const dx=(rx*sx+fx*sz),dz=(rz*sx+fz*sz);
    const sprint=playerInput.sprint,speed=sprint?9.0:3.15;
-   const oldX=player.group.position.x,oldZ=player.group.position.z,nextX=oldX+dx*speed*dt,nextZ=oldZ+dz*speed*dt;const activeInterior=houseA.active?houseA:(houseB.active?houseB:null);if(!(activeInterior?activeInterior.isBlocked(nextX,oldZ):blockedByHouse(nextX,oldZ)))player.group.position.x=nextX;if(!(activeInterior?activeInterior.isBlocked(player.group.position.x,nextZ):blockedByHouse(player.group.position.x,nextZ)))player.group.position.z=nextZ;
+   const oldX=player.group.position.x,oldZ=player.group.position.z,nextX=oldX+dx*speed*dt,nextZ=oldZ+dz*speed*dt;const activeInterior=houseA.active?houseA:null;if(!(activeInterior?activeInterior.isBlocked(nextX,oldZ):blockedByHouse(nextX,oldZ)))player.group.position.x=nextX;if(!(activeInterior?activeInterior.isBlocked(player.group.position.x,nextZ):blockedByHouse(player.group.position.x,nextZ)))player.group.position.z=nextZ;
    player.group.position.x=Math.max(-295,Math.min(295,player.group.position.x));
    player.group.position.z=Math.max(-295,Math.min(295,player.group.position.z));
    playerHeading=Math.atan2(dx,dz);
@@ -866,7 +863,7 @@ function animate(now=0){
   const px=player.group.position.x,pz=player.group.position.z,py=player.group.position.y;
   camera.position.set(px+Math.sin(playerCamYaw)*cp*dist,py+1.15+Math.sin(playerCamPitch)*dist,pz-Math.cos(playerCamYaw)*cp*dist);
   camera.lookAt(px,py+1.05,pz);
-  if(houseA.active){houseA.constrainCamera(camera,player.group.position);camera.lookAt(px,py+1.05,pz);}else if(houseB.active){houseB.constrainCamera(camera,player.group.position);camera.lookAt(px,py+1.05,pz);}
+  if(houseA.active){houseA.constrainCamera(camera,player.group.position);camera.lookAt(px,py+1.05,pz);}
  }
  if(houseAEntryCooldown>0)houseAEntryCooldown=Math.max(0,houseAEntryCooldown-dt);
  if(houseBEntryCooldown>0)houseBEntryCooldown=Math.max(0,houseBEntryCooldown-dt);
