@@ -1021,7 +1021,7 @@ mapDownloadButton.addEventListener('click',downloadMap);
 (async()=>{
  if(await checkGameCache()){
   gameAssetsReady=true;downloadProgress.style.width='100%';downloadButton.textContent='CHECK / UPDATE GAME';startButton.style.opacity='1';
-  if(fullMapMode){startButton.disabled=true;mapDownloadButton.textContent='MAP DOWNLOADED';downloadStatus.textContent='Full-map mode enabled. Preparing all world chunks...'}
+  if(fullMapMode){startButton.disabled=!fullMapReady;mapDownloadButton.textContent='MAP DOWNLOADED';downloadStatus.textContent=fullMapReady?'Entire map loaded: terrain, grass and distant T2 forest are ready.':'Full-map mode enabled. Preparing all world chunks...'}
   else{downloadStatus.textContent='Game files already cached on this device.';startButton.disabled=false}
  }else{downloadStatus.textContent='Download the game files once to enable play.';startButton.disabled=true}
 })();
