@@ -832,7 +832,7 @@ const stableLeashGeometry=new THREE.BufferGeometry();
 stableLeashGeometry.setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
 const stableLeash=new THREE.Line(stableLeashGeometry,new THREE.LineBasicMaterial({color:0x8a6037,transparent:true,opacity:.95}));
 stableLeash.visible=false;stableLeash.renderOrder=4;scene.add(stableLeash);
-let activeLeadHorse=-1,stableMessageUntil=0;
+let activeLeadHorse=-1,mountedHorseIndex=-1,stableMessageUntil=0;
 addVillageNPC('Village Elder',-60,10.1,3.8,{heading:0,homeDoorZ:10.1});
 addVillageNPC('B Husband',-63,19.1,3.5,{heading:Math.PI/2,homeDoorZ:19.1});addVillageNPC('B Wife',-60.5,19.2,3.5,{heading:-Math.PI/2,homeDoorZ:19.2});
 addVillageNPC('Mara',-63.2,28.4,3.2,{role:'smith',workX:-63.2,workZ:27.5,heading:0,startWorking:true,homeDoorZ:28.4});addVillageNPC('Pep',-59.5,28.2,3.2,{heading:Math.PI,homeDoorZ:28.2});
@@ -859,7 +859,7 @@ const takePrompt=document.createElement('button');takePrompt.id='take-prompt';ta
 const stableStyle=document.createElement('style');stableStyle.textContent=`
 #stable-talk-prompt{position:fixed;z-index:72;display:none;transform:translate(-50%,-50%);padding:11px 15px;border:1px solid #d8b66a;border-radius:7px;background:#171b16f2;color:#f4dfaa;font:800 11px system-ui;letter-spacing:.1em;box-shadow:0 5px 18px #0009}
 #stable-talk-prompt.visible{display:block}
-#horse-ride-prompt{position:fixed;z-index:74;right:25px;bottom:calc(190px + env(safe-area-inset-bottom));display:none;padding:13px 22px;border:1px solid #e6c879;border-radius:9px;background:#302719ed;color:#ffe5a6;font:900 12px system-ui;letter-spacing:.16em;box-shadow:0 5px 18px #0009;pointer-events:auto}
+#horse-ride-prompt{position:fixed;z-index:74;right:25px;bottom:calc(190px + env(safe-area-inset-bottom));display:none;padding:13px 22px;border:1px solid #e6c879;border-radius:9px;background:#302719ed;color:#ffe5a6;font:900 12px system-ui;letter-spacing:.16em;box-shadow:0 5px 18px #0009;pointer-events:auto;touch-action:manipulation}#horse-ride-prompt:active{transform:scale(.96)}
 #stable-dialog{position:fixed;z-index:90;left:50%;bottom:calc(105px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:none;width:min(390px,calc(100vw - 28px));padding:16px;border:1px solid #c8a65d;border-radius:10px;background:rgba(20,24,19,.97);color:#f2ead7;box-shadow:0 10px 35px #000b;font:13px/1.45 system-ui}
 #stable-dialog.visible{display:block}
 #stable-dialog-title{color:#e7c77c;font:800 10px system-ui;letter-spacing:.16em;margin-bottom:8px}
@@ -876,20 +876,21 @@ function openStableDialogue(){if(!gameStarted||activeInterior()||stablehandBrain
 function requestStableRide(index){if(!stableHorses[index]||stablehandBrain.rideTask)return;stableDialog.classList.remove('visible');stablehandBrain.rideTask={horseIndex:index,phase:'toHorse'};activeLeadHorse=-1;}
 stableTalkPrompt.addEventListener('click',openStableDialogue);
 const ridePrompt=document.createElement('button');ridePrompt.type='button';ridePrompt.id='horse-ride-prompt';ridePrompt.textContent='RIDE';document.body.appendChild(ridePrompt);
-ridePrompt.addEventListener('click',()=>{if(nearbyRideHorse>=0)showStableMessage('The horse is ready. Riding controls have not been connected yet.',3);});
+ridePrompt.addEventListener('click',()=>{if(mountedHorseIndex>=0){const item=stableHorses[mountedHorseIndex],h=item.horse.root.position,side=Math.cos(playerHeading);player.group.position.set(h.x+side*1.25,heightAt(h.x+side*1.25,h.z-Math.sin(playerHeading)*1.25),h.z-Math.sin(playerHeading)*1.25);playerHeading=item.horse.root.rotation.y+Math.PI/2;player.group.rotation.y=playerHeading;activeLeadHorse=mountedHorseIndex;mountedHorseIndex=-1;ridePrompt.textContent='RIDE';return;}if(nearbyRideHorse>=0){mountedHorseIndex=nearbyRideHorse;activeLeadHorse=-1;playerInput.sprint=false;playerCamRadius=6.4;ridePrompt.textContent='DISMOUNT';}});
 let nearbyRideHorse=-1;
 function updateStableInteraction(){
  const p=stablehandBrain.actor.group.position,dx=p.x-player.group.position.x,dz=p.z-player.group.position.z,dist=Math.hypot(dx,dz);
  const show=gameStarted&&!activeInterior()&&stablehandBrain.actor.group.visible&&!stablehandBrain.rideTask&&dist<3.2;
  if(show){const anchor=new THREE.Vector3(p.x,p.y+2.25,p.z).project(camera);stableTalkPrompt.style.left=Math.max(70,Math.min(innerWidth-70,(anchor.x*.5+.5)*innerWidth))+'px';stableTalkPrompt.style.top=Math.max(55,Math.min(innerHeight-90,(-anchor.y*.5+.5)*innerHeight))+'px';}
  stableTalkPrompt.classList.toggle('visible',show);
- nearbyRideHorse=-1;
- if(gameStarted&&!activeInterior()&&activeLeadHorse>=0){
+ nearbyRideHorse=mountedHorseIndex;
+ if(mountedHorseIndex<0&&gameStarted&&!activeInterior()&&activeLeadHorse>=0){
   const horse=stableHorses[activeLeadHorse],d=Math.hypot(horse.horse.root.position.x-player.group.position.x,horse.horse.root.position.z-player.group.position.z);
   if(d<3)nearbyRideHorse=activeLeadHorse;
  }
- ridePrompt.style.display=nearbyRideHorse>=0?'block':'none';
- const task=stablehandBrain.rideTask,leashIndex=activeLeadHorse>=0?activeLeadHorse:(task?.phase==='toPlayer'?task.horseIndex:-1);
+ ridePrompt.textContent=mountedHorseIndex>=0?'DISMOUNT':'RIDE';
+ ridePrompt.style.display=mountedHorseIndex>=0||nearbyRideHorse>=0?'block':'none';
+ const task=stablehandBrain.rideTask,leashIndex=mountedHorseIndex<0?(activeLeadHorse>=0?activeLeadHorse:(task?.phase==='toPlayer'?task.horseIndex:-1)):-1;
  if(leashIndex>=0&&stableHorses[leashIndex]){
   const item=stableHorses[leashIndex],horseHead=item.horse.root.localToWorld(new THREE.Vector3(2.62,2.1,0));
   const holder=activeLeadHorse>=0?player.group:stablehandBrain.actor.group,hand=holder.localToWorld(new THREE.Vector3(.38,1.08,.16));
@@ -1111,7 +1112,7 @@ const menu=document.createElement('div');menu.id='game-menu';
 menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><div class="gender-label">CHOOSE YOUR CHARACTER</div><div class="gender-picker"><button class="gender-option selected" id="gender-male" type="button" aria-pressed="true">MALE</button><button class="gender-option" id="gender-female" type="button" aria-pressed="false">FEMALE</button></div><button id="customize-character" type="button" style="margin-top:14px;min-width:190px;padding:12px 18px;border:1px solid #a9a58a88;background:#111b16b8;color:#e8d8b1;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">CUSTOMIZE CHARACTER</button><div id="character-customizer" style="display:none;width:min(340px,88vw);margin-top:12px;padding:14px;border:1px solid #d8b66a88;border-radius:7px;background:#101914ee;text-align:left"><div style="font:10px system-ui;letter-spacing:.16em;color:#e4c77f;margin-bottom:10px">APPEARANCE</div><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">HAIRSTYLE</label><select id="character-hair-style" style="width:100%;padding:9px;background:#202a22;color:#f1eee2;border:1px solid #8e896f;border-radius:4px"></select><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:10px 0 5px">HAIR COLOUR</label><input id="character-hair-color" type="color" style="width:100%;height:38px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:10px 0 5px">SKIN TONE</label><input id="character-skin-color" type="color" style="width:100%;height:38px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><div style="height:1px;background:#d8b66a44;margin:12px 0 8px"></div><div style="font:10px system-ui;letter-spacing:.14em;color:#e4c77f;margin:4px 0 2px">PEASANT CLOTHING</div><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">TOP COLOUR</label><input id="character-top-color" type="color" style="width:100%;height:34px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">BOTTOM COLOUR</label><input id="character-bottom-color" type="color" style="width:100%;height:34px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">ACCENT COLOUR</label><input id="character-accent-color" type="color" style="width:100%;height:34px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><div style="font:9px system-ui;color:#9d9a88;margin-top:8px">Changes save automatically on this device.</div></div><button id="download-game" style="margin-top:18px;min-width:190px;padding:13px 20px;border:1px solid #9da98b;background:#18251d;color:#dce8ce;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD / UPDATE GAME</button><button id="download-map" type="button" style="margin-top:9px;min-width:190px;padding:13px 20px;border:1px solid #d8b66a;background:#302817;color:#f3dfaa;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD MAP</button><div id="download-status" style="margin-top:12px;width:min(300px,80vw);font:10px/1.5 system-ui;color:#d8d2bd">Game files need to be downloaded before playing.</div><div style="width:min(300px,80vw);height:5px;background:#ffffff22;margin-top:7px;border-radius:9px;overflow:hidden"><div id="download-progress" style="height:100%;width:0;background:#d8b66a;transition:width .2s"></div></div><button id="start-game" disabled style="opacity:.45">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
 document.body.appendChild(menu);
 let gameStarted=false;
-const GAME_CACHE='first-reach-assets-v36';
+const GAME_CACHE='first-reach-assets-v37';
 const GAME_FILES=[
  './','./index.html','./starter-character.js','./npc-character.js','./procedural-horse.js','./spider-dungeon.js','./HouseA.js','./HouseB.js','./HouseC.js','./HouseD.js','./HouseE.js','./HouseF.js',
   './assets/tree/t1.glb','./assets/environment/ground/blade.glb','./assets/environment/ground/village_house_kit.glb',
@@ -1251,7 +1252,8 @@ function animate(now=0){
  spiderDungeon.update(dt,player.group.position,now*.001,playerInventory,saveInventory);
  for(let i=0;i<stableHorses.length;i++){
   const item=stableHorses[i],following=activeLeadHorse===i&&!activeInterior();
-  let horseSpeed=0;
+  const inputMag=Math.hypot((playerInput.left?1:0)-(playerInput.right?1:0),(playerInput.forward?1:0)-(playerInput.back?1:0));
+  let horseSpeed=mountedHorseIndex===i&&inputMag>.001?(playerInput.sprint?7.2:4.4):0;
   if(following){
    const hp=item.horse.root.position,dx=player.group.position.x-hp.x,dz=player.group.position.z-hp.z,dist=Math.hypot(dx,dz);
    if(dist>3){
@@ -1264,6 +1266,7 @@ function animate(now=0){
    hp.y=heightAt(hp.x,hp.z);
   }
   item.horse.update(now*.001,dt,horseSpeed,camera.position);
+  if(mountedHorseIndex===i){const seat=item.horse.mountPoint();player.group.position.set(seat.x,seat.y-.92,seat.z);player.group.rotation.y=playerHeading;}
  }
  updateStableInteraction();updateElderInteraction();updateQuestHud();
  for(const brain of villageNPCs){
@@ -1281,15 +1284,19 @@ function animate(now=0){
    // Reverse the horizontal camera-relative axis to correct the observed left/right touch mapping.
    const rx=Math.cos(playerCamYaw),rz=Math.sin(playerCamYaw);
    const dx=(rx*sx+fx*sz),dz=(rz*sx+fz*sz);
-   const sprint=playerInput.sprint,speed=sprint?9.0:3.15;
-   const oldX=player.group.position.x,oldZ=player.group.position.z,nextX=oldX+dx*speed*dt,nextZ=oldZ+dz*speed*dt;const activeInteriorNow=activeInterior();if(!(activeInteriorNow?activeInteriorNow.isBlocked(nextX,oldZ):blockedByHouse(nextX,oldZ)))player.group.position.x=nextX;if(!(activeInteriorNow?activeInteriorNow.isBlocked(player.group.position.x,nextZ):blockedByHouse(player.group.position.x,nextZ)))player.group.position.z=nextZ;
-   if(!activeInteriorNow){
-    player.group.position.x=Math.max(-295,Math.min(295,player.group.position.x));
-    player.group.position.z=Math.max(-295,Math.min(295,player.group.position.z));
+   const sprint=playerInput.sprint,speed=mountedHorseIndex>=0?(sprint?7.2:4.4):(sprint?9.0:3.15);
+   if(mountedHorseIndex>=0){
+    const horse=stableHorses[mountedHorseIndex].horse,root=horse.root,oldX=root.position.x,oldZ=root.position.z,nextX=oldX+dx*speed*dt,nextZ=oldZ+dz*speed*dt;
+    if(!blockedByHouse(nextX,oldZ))root.position.x=nextX;
+    if(!blockedByHouse(root.position.x,nextZ))root.position.z=nextZ;
+    root.position.x=Math.max(-295,Math.min(295,root.position.x));root.position.z=Math.max(-295,Math.min(295,root.position.z));
+    root.rotation.y=Math.atan2(dx,dz)-Math.PI/2;playerHeading=Math.atan2(dx,dz);
+    const seat=horse.mountPoint();player.group.position.set(seat.x,seat.y-.92,seat.z);player.group.rotation.y=playerHeading;player.move='idle';
+   }else{
+    const oldX=player.group.position.x,oldZ=player.group.position.z,nextX=oldX+dx*speed*dt,nextZ=oldZ+dz*speed*dt;const activeInteriorNow=activeInterior();if(!(activeInteriorNow?activeInteriorNow.isBlocked(nextX,oldZ):blockedByHouse(nextX,oldZ)))player.group.position.x=nextX;if(!(activeInteriorNow?activeInteriorNow.isBlocked(player.group.position.x,nextZ):blockedByHouse(player.group.position.x,nextZ)))player.group.position.z=nextZ;
+    if(!activeInteriorNow){player.group.position.x=Math.max(-295,Math.min(295,player.group.position.x));player.group.position.z=Math.max(-295,Math.min(295,player.group.position.z));}
+    playerHeading=Math.atan2(dx,dz);player.group.rotation.y=playerHeading;player.move=sprint?'sprint_f':'walk_f';
    }
-   playerHeading=Math.atan2(dx,dz);
-   player.group.rotation.y=playerHeading;
-   player.move=sprint?'sprint_f':'walk_f';
   }else player.move='idle';
   const cp=Math.cos(playerCamPitch),desiredDist=playerCamRadius;
   const px=player.group.position.x,pz=player.group.position.z,py=player.group.position.y;
