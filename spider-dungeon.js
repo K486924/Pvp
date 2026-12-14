@@ -39,9 +39,6 @@ export function createSpiderDungeon(THREERef, scene, entrance) {
     const top=new T.Mesh(new T.ConeGeometry(.22+(i%3)*.1,h*.8,5),stone);
     top.position.set(x,5.6-h*.4,z);top.rotation.z=Math.PI;root.add(top);
   }
-  const glowA=new T.PointLight(0x6b8c69,1.35,26);glowA.position.set(cx-7,3,frontZ-19);root.add(glowA);
-  const glowB=new T.PointLight(0x7d7460,1.15,30);glowB.position.set(cx+7,3,frontZ-43);root.add(glowB);
-  const entranceLight=new T.PointLight(0x9b8b67,.65,18);entranceLight.position.set(cx,2.5,frontZ+1);root.add(entranceLight);
   scene.add(root);
 
   const bodyMat=new T.MeshStandardMaterial({color:0x29231f,roughness:.72});
