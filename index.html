@@ -30,7 +30,7 @@
 #attack-button span{font-size:29px;line-height:1}#attack-button small{font-size:9px;font-weight:800;letter-spacing:.12em}
 #attack-button:active{transform:scale(.94);background:#8a6039}
 @media(max-width:380px){#stick-base{width:122px;height:122px;left:14px}#run-toggle{left:150px}#attack-button{right:16px;width:72px;height:72px}}
-</style>
+#door-prompt{position:fixed;z-index:60;display:none;transform:translate(-50%,-50%);padding:10px 14px;border:1px solid #d9bd78;border-radius:6px;background:rgba(20,23,18,.94);color:#f2dfad;font:800 11px system-ui;letter-spacing:.1em;box-shadow:0 4px 18px #0009;pointer-events:auto;touch-action:manipulation}#door-prompt.visible{display:block}#door-prompt:active{background:#8a7044;color:#fff}</style>
 </head>
 <body>
 <!-- HUD removed: replaced by the in-game menu and mobile controls. -->
@@ -247,9 +247,10 @@ function loadVillageKit(){
    }
   });
   function addPart(group,name,x=0,y=0,z=0,rotation=0){
-   const part=parts.get(name);
-   if(!part){console.warn('House kit part missing:',name);return}
-   const clone=part.clone(true);clone.position.set(x,y,z);clone.rotation.y=rotation;clone.scale.set(1,1,1);clone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});group.add(clone);
+   const part=parts.get(name);if(!part){console.warn('House kit part missing:',name);return}
+   const clone=part.clone(true);clone.position.set(x,y,z);clone.rotation.y=rotation;clone.scale.set(1,1,1);clone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+   if(name.startsWith('door_')){clone.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(clone),size=bounds.getSize(new THREE.Vector3());const width=Math.max(.65,size.x),height=Math.max(1.5,size.y),pivot=new THREE.Group();pivot.position.set(x-width*.5,y,z);pivot.userData.openAngle=1.22;pivot.userData.progress=0;pivot.userData.target=0;pivot.userData.closedCollision=true;clone.position.set(x-bounds.min.x,y-bounds.min.y,z-bounds.min.z);pivot.add(clone);const handle=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),new THREE.MeshStandardMaterial({color:0xc49a43,metalness:.72,roughness:.3}));handle.position.set(width*.82,height*.48,Math.max(.12,size.z*.5+.055));handle.name='door-handle';pivot.add(handle);pivot.userData.handle=handle;group.add(pivot);interactiveDoors.push({group:group,pivot:pivot,handle:handle,width:width,height:height});}
+   else{group.add(clone);if(name.startsWith('body_'))group.userData.houseBody=clone;}
   }
   function fitHouseHeight(group){
    group.updateMatrixWorld(true);
@@ -290,7 +291,8 @@ function loadVillageKit(){
     addPart(group,'roof_gable_tile_jetty',0,5.0,0);addPart(group,'door_arched',0,0,1.98);
     addPart(group,'hanging_sign',1.45,2.2,2.0);
    }
-   fitHouseHeight(group);
+   fitHouseHeight(group);group.updateMatrixWorld(true);
+   const body=group.userData.houseBody;if(body){const bb=new THREE.Box3().setFromObject(body),center=bb.getCenter(new THREE.Vector3()),size=bb.getSize(new THREE.Vector3());group.worldToLocal(center);size.divideScalar(Math.max(.001,group.scale.x));houseColliders.push({group:group,center:center,size:size});}
    scene.add(group);
   }
   fallbackHouses.forEach(g=>scene.remove(g));
@@ -444,18 +446,8 @@ addVillagePath(25,19,58,6);addVillagePath(-34,11,2.1,8);addVillagePath(-49,15,17
  postMesh.instanceMatrix.needsUpdate=true;railMesh.instanceMatrix.needsUpdate=true;slatMesh.instanceMatrix.needsUpdate=true;
  postMesh.castShadow=true;railMesh.castShadow=true;slatMesh.castShadow=true;
  scene.add(postMesh,railMesh,slatMesh);
- const gate=new THREE.Group();gate.position.set(cx+radius,heightAt(cx+radius,cz),cz);
- const gatePostGeo=new THREE.BoxGeometry(.5,5,.5);
- for(const z of [-gateHalfWidth,gateHalfWidth]){const p=new THREE.Mesh(gatePostGeo,darkWood);p.position.set(0,2.5,z);gate.add(p)}
- const leafMat=wood;
- for(const side of [-1,1]){
-  const leaf=new THREE.Group();leaf.position.set(0,0,side*gateHalfWidth);
-  const panel=new THREE.Mesh(new THREE.BoxGeometry(.22,3.9,gateHalfWidth),leafMat);panel.position.set(0,2,side*gateHalfWidth/2);leaf.add(panel);
-  for(const y of [1.05,2.9]){const brace=new THREE.Mesh(new THREE.BoxGeometry(.28,.18,gateHalfWidth),darkWood);brace.position.set(0,y,side*gateHalfWidth/2);leaf.add(brace)}
-  const diagonal=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,Math.hypot(gateHalfWidth,3.9)),darkWood);diagonal.position.set(0,2,side*gateHalfWidth/2);diagonal.rotation.x=side*Math.atan(3.9/gateHalfWidth);leaf.add(diagonal);
-  gate.add(leaf);
- }
- scene.add(gate);
+ const gate=new THREE.Group();gate.position.set(cx+radius,heightAt(cx+radius,cz),cz);const gatePostGeo=new THREE.BoxGeometry(.5,5,.5);for(const z of [-gateHalfWidth,gateHalfWidth]){const p=new THREE.Mesh(gatePostGeo,darkWood);p.position.set(0,2.5,z);gate.add(p)}
+ for(const side of [-1,1]){const leaf=new THREE.Group();leaf.position.set(0,0,side*gateHalfWidth);const panel=new THREE.Mesh(new THREE.BoxGeometry(.22,3.9,gateHalfWidth),wood);panel.position.set(0,2,side*gateHalfWidth/2);leaf.add(panel);for(const y of [1.05,2.9]){const brace=new THREE.Mesh(new THREE.BoxGeometry(.28,.18,gateHalfWidth),darkWood);brace.position.set(0,y,side*gateHalfWidth/2);leaf.add(brace)}const diagonal=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,Math.hypot(gateHalfWidth,3.9)),darkWood);diagonal.position.set(0,2,side*gateHalfWidth/2);diagonal.rotation.x=side*Math.atan(3.9/gateHalfWidth);leaf.add(diagonal);leaf.userData.openAngle=side*.92;leaf.userData.progress=0;leaf.userData.target=0;leaf.userData.closedCollision=true;gate.add(leaf);interactiveDoors.push({group:gate,pivot:leaf,handle:null,width:gateHalfWidth,height:3.9,isGate:true});}scene.add(gate);
 })();
 
 gltfLoader.load('./assets/tree/t1.glb',gltf=>{
@@ -631,6 +623,11 @@ const playerInput={forward:false,back:false,left:false,right:false,sprint:false}
 let playerCamYaw=0,playerCamPitch=.20,playerCamRadius=7.2;
 let playerHeading=0;
 let playMode=true,playerSpeed=3.2;
+const doorPrompt=document.createElement('button');doorPrompt.id='door-prompt';doorPrompt.type='button';doorPrompt.textContent='E  OPEN DOOR';document.body.appendChild(doorPrompt);const doorRaycaster=new THREE.Raycaster(),doorPointer=new THREE.Vector2();let nearbyDoor=null;
+function doorWorldPosition(d){return d.pivot.getWorldPosition(new THREE.Vector3())}function toggleDoor(d){d.pivot.userData.target=d.pivot.userData.target?0:1;d.pivot.userData.closedCollision=d.pivot.userData.target===0}function useNearbyDoor(){if(nearbyDoor)toggleDoor(nearbyDoor)}doorPrompt.addEventListener('click',useNearbyDoor);
+function doorPointerAction(e){if(!gameStarted)return;const rect=renderer.domElement.getBoundingClientRect();doorPointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);doorRaycaster.setFromCamera(doorPointer,camera);const handles=interactiveDoors.map(d=>d.handle).filter(Boolean);const hit=doorRaycaster.intersectObjects(handles,false)[0];if(hit){const d=interactiveDoors.find(v=>v.handle===hit.object);if(d&&doorWorldPosition(d).distanceTo(player.group.position)<5.2)toggleDoor(d)}}renderer.domElement.addEventListener('pointerdown',doorPointerAction);
+function updateDoors(dt){let best=null,bestDist=5.2;for(const d of interactiveDoors){const p=doorWorldPosition(d),dist=p.distanceTo(player.group.position);if(dist<bestDist){best=d;bestDist=dist}const ud=d.pivot.userData;ud.progress=THREE.MathUtils.damp(ud.progress,ud.target?1:0,7,dt);d.pivot.rotation.y=(ud.openAngle||1.22)*ud.progress;}nearbyDoor=best;const show=!!best&&gameStarted;if(show){const p=doorWorldPosition(best);p.y+=best.height*.65;p.project(camera);const x=(p.x*.5+.5)*innerWidth,y=(-p.y*.5+.5)*innerHeight;doorPrompt.style.left=Math.max(12,Math.min(innerWidth-150,x-65))+'px';doorPrompt.style.top=Math.max(12,Math.min(innerHeight-58,y-24))+'px';doorPrompt.textContent=(best.pivot.userData.target?'E  CLOSE ':'E  OPEN ')+(best.isGate?'GATE':'DOOR');}doorPrompt.classList.toggle('visible',show);}
+function blockedByHouse(x,z){const radius=.48;for(const c of houseColliders){const local=new THREE.Vector3(x-c.group.position.x,0,z-c.group.position.z);local.applyAxisAngle(new THREE.Vector3(0,1,0),-c.group.rotation.y);const hx=c.size.x*c.group.scale.x*.5+radius,hz=c.size.z*c.group.scale.z*.5+radius;if(Math.abs(local.x-c.center.x*c.group.scale.x)<hx&&Math.abs(local.z-c.center.z*c.group.scale.z)<hz)return true;}for(const d of interactiveDoors){if(!d.pivot.userData.closedCollision)continue;const p=doorWorldPosition(d);if(Math.hypot(x-p.x,z-p.z)<Math.max(.65,d.width*.48))return true;}return false;}
 function setPlayerKey(code,down){
  if(code==='KeyW'||code==='ArrowUp')playerInput.forward=down;
  if(code==='KeyS'||code==='ArrowDown')playerInput.back=down;
@@ -638,7 +635,7 @@ function setPlayerKey(code,down){
  if(code==='KeyD'||code==='ArrowRight')playerInput.right=down;
  if(code==='ShiftLeft'||code==='ShiftRight')playerInput.sprint=down;
 }
-addEventListener('keydown',e=>{setPlayerKey(e.code,true);if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()},{passive:false});
+addEventListener('keydown',e=>{setPlayerKey(e.code,true);if(e.code==='KeyE'){useNearbyDoor();e.preventDefault()}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()},{passive:false});
 addEventListener('keyup',e=>setPlayerKey(e.code,false));
 addEventListener('blur',()=>{Object.keys(playerInput).forEach(k=>playerInput[k]=false)});
 const mobileHud=document.createElement('div');
@@ -742,6 +739,7 @@ function animate(now=0){
  topJet.position.y=5.85+Math.sin(fountainTime*4)*.035;
  const dt=Math.min(Math.max((now-playerFrameTime)/1000,0),.05);playerFrameTime=now||playerFrameTime;if(paused){renderer.render(scene,camera);return}
  player.update(dt);
+ updateDoors(dt);
  // Keep world-facing yaw outside the animation pose, which resets the rig's root rotation each update.
  player.group.rotation.y=playerHeading;
  // The character rig resolves its local foot clearance during update(); add the terrain elevation afterward.
@@ -758,8 +756,7 @@ function animate(now=0){
    const rx=Math.cos(playerCamYaw),rz=Math.sin(playerCamYaw);
    const dx=(rx*sx+fx*sz),dz=(rz*sx+fz*sz);
    const sprint=playerInput.sprint,speed=sprint?9.0:3.15;
-   player.group.position.x+=dx*speed*dt;
-   player.group.position.z+=dz*speed*dt;
+   const oldX=player.group.position.x,oldZ=player.group.position.z,nextX=oldX+dx*speed*dt,nextZ=oldZ+dz*speed*dt;if(!blockedByHouse(nextX,oldZ))player.group.position.x=nextX;if(!blockedByHouse(player.group.position.x,nextZ))player.group.position.z=nextZ;
    player.group.position.x=Math.max(-295,Math.min(295,player.group.position.x));
    player.group.position.z=Math.max(-295,Math.min(295,player.group.position.z));
    playerHeading=Math.atan2(dx,dz);
