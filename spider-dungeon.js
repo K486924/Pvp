@@ -139,6 +139,7 @@ export function createSpiderDungeon(THREERef, scene, entrance, onKill=()=>{}, on
       best.dead=true;best.respawnAt=performance.now()/1000+10;scene.remove(best.group);
       const room=getLevel(currentLevel).rooms[currentRoom-1];room.kills++;
       onKill(3,{level:currentLevel,room:currentRoom,big:best.big});
+      tell('SPIDER DEFEATED · +3 XP');
       dropAt(best.group.position.x,best.group.position.z);
       if(room.kills>=room.count){tell('ROOM '+currentRoom+' CLEARED · PASSAGE OPEN');if(currentRoom<3)getLevel(currentLevel).rooms[currentRoom].unlocked=true;else tell('LEVEL '+currentLevel+' EXIT UNLOCKED');}
       return {killed:true,xp:3,big:best.big};
