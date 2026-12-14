@@ -1,0 +1,23 @@
+{
+  "generator": "the3dai.com/impostor-generator",
+  "version": 1,
+  "name": "t2 (1).glb",
+  "mode": "full",
+  "frames": 16,
+  "atlasSize": 4096,
+  "cellSize": 256,
+  "padding": 5,
+  "center": [
+    0.73804,
+    3.845736,
+    0.271289
+  ],
+  "radius": 5.034874,
+  "depth": "dot(p - center, viewDir) / radius * 0.5 + 0.5, in normal_depth.png alpha and depth.png",
+  "normals": "object space, rgb = n * 0.5 + 0.5",
+  "albedo": "sRGB colour, straight (not premultiplied) alpha",
+  "source": {
+    "triangles": 36012,
+    "drawCalls": 2
+  }
+}
