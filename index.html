@@ -679,25 +679,6 @@ function leaveHouseAIfAtExit(){
  playerInput.forward=playerInput.back=playerInput.left=playerInput.right=playerInput.sprint=false;
  return true;
 }
-function enterHouseBIfReady(){
- if(houseB.active||houseBEntryCooldown>0||!gameStarted||!houseBExteriorDoor)return false;
- const d=houseBExteriorDoor,p=d.portal?.getWorldPosition(new THREE.Vector3());
- if(!p||!d.pivot.userData.target||d.pivot.userData.progress<.62)return false;
- if(Math.hypot(player.group.position.x-p.x,player.group.position.z-p.z)>1.45)return false;
- houseBExteriorState={position:player.group.position.clone(),heading:playerHeading,camYaw:playerCamYaw,camPitch:playerCamPitch,camRadius:playerCamRadius};
- houseB.enter();player.group.position.copy(houseB.spawn.position);playerHeading=houseB.spawn.heading;playerCamYaw=houseB.spawn.camYaw;
- playerCamPitch=.20;playerCamRadius=5.4;
- playerInput.forward=playerInput.back=playerInput.left=playerInput.right=playerInput.sprint=false;
- return true;
-}
-function leaveHouseBIfAtExit(){
- if(!houseB.active||!houseB.isAtExit(player.group.position))return false;
- houseB.leave();
- if(houseBExteriorState){player.group.position.copy(houseBExteriorState.position);playerHeading=houseBExteriorState.heading;playerCamYaw=houseBExteriorState.camYaw;playerCamPitch=houseBExteriorState.camPitch;playerCamRadius=houseBExteriorState.camRadius;}
- houseBExteriorState=null;houseBEntryCooldown=1.5;
- playerInput.forward=playerInput.back=playerInput.left=playerInput.right=playerInput.sprint=false;
- return true;
-}
 function blockedByHouse(x,z){
  const radius=.48;
  for(const c of houseColliders){
@@ -866,10 +847,8 @@ function animate(now=0){
   if(houseA.active){houseA.constrainCamera(camera,player.group.position);camera.lookAt(px,py+1.05,pz);}
  }
  if(houseAEntryCooldown>0)houseAEntryCooldown=Math.max(0,houseAEntryCooldown-dt);
- if(houseBEntryCooldown>0)houseBEntryCooldown=Math.max(0,houseBEntryCooldown-dt);
  if(houseA.active){houseA.update(dt,player.group.position,time,dayTime);leaveHouseAIfAtExit();}
- else if(houseB.active){houseB.update(dt,player.group.position,time,dayTime);leaveHouseBIfAtExit();}
- else if(!enterHouseAIfReady())enterHouseBIfReady();
+   else enterHouseAIfReady();
  for(const shader of grassShaders)shader.uniforms.uGrassTime.value=time;
  updateWorldChunks(player.group.position.x,player.group.position.z,now);
  if(chunkBuildQueue.length){const next=chunkBuildQueue.shift();if(next.cx>=0&&next.cz>=0&&next.cx<CHUNK_COUNT&&next.cz<CHUNK_COUNT)createWorldChunk(next.cx,next.cz);}
