@@ -106,7 +106,6 @@ export function initHouseB(scene, opts = {}) {
   // Open doorway in the bedroom partition.
   wall(-4.65, -1, 6.5, H, .28, plaster);
   wall(4.65, -1, 6.5, H, .28, plaster);
-  wall(0, -1, 6.5, H, .28, plaster, false);
   // Decorative ceiling beams; the ceiling itself is intentionally omitted for a clear mobile view.
   for (const x of [-7.5, -3.8, 0, 3.8, 7.5]) {
     addBox(root, "ceiling crossbeam", x, 4.18, 1, .18, .22, 18, timberLight);
@@ -193,8 +192,8 @@ export function initHouseB(scene, opts = {}) {
     addBox(root, "side window crossbar", -7.52, 2.45, z, .18, .1, 1.7, timber);
   }
 
-  const spawnLocal = new THREE.Vector3(0, 0, 7.2);
-  const exitLocal = new THREE.Vector3(0, 0, 9.0);
+  const spawnLocal = new THREE.Vector3(0, 0, 6.3);
+  const exitLocal = new THREE.Vector3(0, 0, 9.2);
   const toLocal = p => new THREE.Vector3((p.x - origin.x) / SC, (p.y - origin.y) / SC, (p.z - origin.z) / SC);
 
   function setDayTime(t) {
