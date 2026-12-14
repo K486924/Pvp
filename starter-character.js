@@ -1197,6 +1197,42 @@ export function createPeasant(opt = {}) {
             seqIdx++;
             if (seqIdx >= seq.length) seq = null;
           }
+        } else if (m === 'sit' || m === 'sitRelax' || m === 'sitLap') {
+          const relaxing = m === 'sitRelax';
+          const lap = m === 'sitLap';
+          Object.assign(T, {
+            y: [-0.27, 0, 0],
+            hips: [relaxing ? -0.12 : (lap ? 0.08 : 0), 0, 0],
+            torso: [relaxing ? -0.20 : (lap ? 0.16 : 0.025), 0, 0],
+            head: [lap ? -0.34 : (relaxing ? 0.04 : -0.015), lap ? 0 : 0, 0],
+            hipL: [-1.18, 0, 0.035],
+            knL: [1.42, 0, 0],
+            hipR: [-1.18, 0, -0.035],
+            knR: [1.42, 0, 0],
+            shR: [relaxing ? -0.95 : (lap ? -0.58 : -0.48), 0, -0.22],
+            elR: [relaxing ? -0.38 : -0.88, 0, 0],
+            shL: [relaxing ? -0.95 : (lap ? -0.58 : -0.48), 0, 0.22],
+            elL: [relaxing ? -0.38 : -0.88, 0, 0]
+          });
+          rate = 11;
+        } else if (m === 'benchLay') {
+          const breathe = Math.sin(clock * 1.8);
+          Object.assign(T, {
+            root: [-1.53, 0, 0],
+            y: [-0.78 + breathe * 0.006, 0, 0],
+            hips: [0, 0, 0],
+            torso: [0.02 + breathe * 0.008, 0, 0],
+            head: [-0.08, Math.sin(clock * 0.7) * 0.035, 0],
+            shR: [-2.18, -0.18, -0.42],
+            elR: [-0.48, 0, 0],
+            shL: [-2.18, 0.18, 0.42],
+            elL: [-0.48, 0, 0],
+            hipL: [-0.04, 0, 0.04],
+            knL: [0.08, 0, 0],
+            hipR: [-0.04, 0, -0.04],
+            knR: [0.08, 0, 0]
+          });
+          rate = 10;
         } else if (m === 'crouch') {
           const b = Math.sin(clock * 2.4);
           Object.assign(T, {
