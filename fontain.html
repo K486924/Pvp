@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Animated Marble Fountain with Water</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #888; }
+        #info {
+            position: absolute;
+            top: 10px;
+            width: 100%;
+            text-align: center;
+            color: white;
+            font-family: sans-serif;
+            text-shadow: 1px 1px 2px black;
+            pointer-events: none;
+        }
+    </style>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="info">Animated Fountain with Water<br>Drag to rotate, Scroll to zoom</div>
+    
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // --- 1. Scene Setup ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x555555);
+        scene.fog = new THREE.Fog(0x555555, 10, 50);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(6, 6, 10);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.target.set(0, 2, 0);
+
+        // --- 2. Lighting ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        dirLight.position.set(5, 10, 5);
+        dirLight.castShadow = true;
+        scene.add(dirLight);
+
+        // --- 3. Materials ---
+        const marbleMaterial = new THREE.MeshStandardMaterial({
+            color: 0xf0f0f0,
+            roughness: 0.4,
+            metalness: 0.1
+        });
+
+        const waterMaterial = new THREE.MeshPhongMaterial({
+            color: 0x00aaff,
+            transparent: true,
+            opacity: 0.7,
+            shininess: 100,
+            specular: 0xffffff,
+            side: THREE.DoubleSide
+        });
+
+        const particleMaterial = new THREE.PointsMaterial({
+            color: 0xaaddff,
+            size: 0.05,
+            transparent: true,
+            opacity: 0.8
+        });
+
+        // --- 4. Geometry Helpers ---
+        
+        function createBasin(radius, height, segments = 32) {
+            const points = [];
+            points.push(new THREE.Vector2(0, 0));
+            points.push(new THREE.Vector2(radius * 0.8, 0));
+            points.push(new THREE.Vector2(radius, height * 0.2));
+            points.push(new THREE.Vector2(radius * 1.1, height * 0.8));
+            points.push(new THREE.Vector2(radius * 0.9, height * 0.9));
+            points.push(new THREE.Vector2(radius * 0.4, height * 0.5));
+            points.push(new THREE.Vector2(0, height * 0.5));
+
+            const geometry = new THREE.LatheGeometry(points, segments);
+            const mesh = new THREE.Mesh(geometry, marbleMaterial);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            return mesh;
+        }
+
+        function createCherub(scale = 1) {
+            const group = new THREE.Group();
+            const bodyGeo = new THREE.CapsuleGeometry(0.15 * scale, 0.4 * scale, 4, 8);
+            const body = new THREE.Mesh(bodyGeo, marbleMaterial);
+            body.position.y = 0.3 * scale;
+            group.add(body);
+
+            const headGeo = new THREE.SphereGeometry(0.12 * scale, 16, 16);
+            const head = new THREE.Mesh(headGeo, marbleMaterial);
+            head.position.y = 0.65 * scale;
+            group.add(head);
+
+            const wingGeo = new THREE.SphereGeometry(0.2 * scale, 16, 16);
+            wingGeo.scale(1, 0.2, 0.5);
+            
+            const leftWing = new THREE.Mesh(wingGeo, marbleMaterial);
+            leftWing.position.set(-0.15 * scale, 0.4 * scale, -0.1 * scale);
+            leftWing.rotation.z = 0.5;
+            group.add(leftWing);
+
+            const rightWing = new THREE.Mesh(wingGeo, marbleMaterial);
+            rightWing.position.set(0.15 * scale, 0.4 * scale, -0.1 * scale);
+            rightWing.rotation.z = -0.5;
+            group.add(rightWing);
+
+            group.castShadow = true;
+            return group;
+        }
+
+        // Helper to create animated water surface
+        function createWaterSurface(radius, yPos) {
+            const geometry = new THREE.CircleGeometry(radius * 0.9, 32);
+            // Rotate to lie flat on XZ plane
+            geometry.rotateX(-Math.PI / 2);
+            
+            const mesh = new THREE.Mesh(geometry, waterMaterial);
+            mesh.position.y = yPos;
+            mesh.receiveShadow = true;
+            
+            // Store original positions for animation
+            const pos = geometry.attributes.position;
+            const originalZ = []; // In local space (before rotation), Z is the "up" axis of the circle
+            for (let i = 0; i < pos.count; i++) {
+                originalZ.push(pos.getZ(i));
+            }
+            mesh.userData = { originalZ: originalZ, radius: radius * 0.9 };
+            
+            return mesh;
+        }
+
+        // Helper to create falling water particles
+        function createWaterStream(startPos, endPos, count = 100) {
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(count * 3);
+            const velocities = [];
+            const lifetimes = [];
+
+            for (let i = 0; i < count; i++) {
+                // Start position
+                positions[i * 3] = startPos.x + (Math.random() - 0.5) * 0.1;
+                positions[i * 3 + 1] = startPos.y + (Math.random() - 0.5) * 0.1;
+                positions[i * 3 + 2] = startPos.z + (Math.random() - 0.5) * 0.1;
+
+                // Velocity (arc towards endPos)
+                const dx = endPos.x - startPos.x;
+                const dy = endPos.y - startPos.y;
+                const dz = endPos.z - startPos.z;
+                
+                velocities.push({
+                    x: dx * 0.02 + (Math.random() - 0.5) * 0.01,
+                    y: 0.05 + Math.random() * 0.02, // Initial upward kick
+                    z: dz * 0.02 + (Math.random() - 0.5) * 0.01
+                });
+                
+                lifetimes.push(Math.random()); // Random start life
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const points = new THREE.Points(geometry, particleMaterial);
+            
+            points.userData = {
+                velocities: velocities,
+                lifetimes: lifetimes,
+                startPos: startPos,
+                endPos: endPos,
+                count: count
+            };
+            
+            return points;
+        }
+
+        // --- 5. Building the Fountain ---
+        const fountainGroup = new THREE.Group();
+        const waterObjects = [];
+        const particleSystems = [];
+
+        // A. Base Pedestal
+        const basePoints = [
+            new THREE.Vector2(0, 0),
+            new THREE.Vector2(0.8, 0),
+            new THREE.Vector2(0.9, 0.2),
+            new THREE.Vector2(0.6, 0.8),
+            new THREE.Vector2(0.5, 1.0),
+            new THREE.Vector2(0, 1.0)
+        ];
+        const baseGeo = new THREE.LatheGeometry(basePoints, 32);
+        const baseMesh = new THREE.Mesh(baseGeo, marbleMaterial);
+        fountainGroup.add(baseMesh);
+
+        // B. Large Bottom Basin
+        const bottomBasinY = 1.0;
+        const bottomBasin = createBasin(1.5, 0.8);
+        bottomBasin.position.y = bottomBasinY;
+        fountainGroup.add(bottomBasin);
+
+        // Bottom Basin Water
+        const bottomWater = createWaterSurface(1.5, bottomBasinY + 0.6);
+        fountainGroup.add(bottomWater);
+        waterObjects.push(bottomWater);
+
+        // C. Middle Column
+        const midColY = bottomBasinY + 0.8;
+        const midColGeo = new THREE.CylinderGeometry(0.3, 0.4, 1.5, 16);
+        const midCol = new THREE.Mesh(midColGeo, marbleMaterial);
+        midCol.position.y = midColY + 0.75;
+        fountainGroup.add(midCol);
+
+        // D. Middle Basin
+        const midBasinY = midColY + 1.5;
+        const midBasin = createBasin(0.8, 0.5);
+        midBasin.position.y = midBasinY;
+        fountainGroup.add(midBasin);
+
+        // Middle Basin Water
+        const midWater = createWaterSurface(0.8, midBasinY + 0.35);
+        fountainGroup.add(midWater);
+        waterObjects.push(midWater);
+
+        // E. Middle Cherubs & Urns
+        const urnY = midBasinY + 0.4;
+        
+        // Cherub 1
+        const cherub1 = createCherub(0.8);
+        cherub1.position.set(0.6, midBasinY + 0.2, 0);
+        cherub1.rotation.y = -Math.PI / 2;
+        cherub1.rotation.z = 0.2;
+        fountainGroup.add(cherub1);
+
+        const urn1 = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.15, 0.2, 8), marbleMaterial);
+        urn1.position.set(0.6, urnY, 0);
+        fountainGroup.add(urn1);
+
+        // Cherub 2
+        const cherub2 = createCherub(0.8);
+        cherub2.position.set(-0.6, midBasinY + 0.2, 0);
+        cherub2.rotation.y = Math.PI / 2;
+        cherub2.rotation.z = -0.2;
+        fountainGroup.add(cherub2);
+
+        const urn2 = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.15, 0.2, 8), marbleMaterial);
+        urn2.position.set(-0.6, urnY, 0);
+        fountainGroup.add(urn2);
+
+        // Water Streams from Middle Urns to Bottom Basin
+        const stream1 = createWaterStream(
+            new THREE.Vector3(0.6, urnY, 0),
+            new THREE.Vector3(0.6, bottomBasinY + 0.6, 0.6),
+            150
+        );
+        fountainGroup.add(stream1);
+        particleSystems.push(stream1);
+
+        const stream2 = createWaterStream(
+            new THREE.Vector3(-0.6, urnY, 0),
+            new THREE.Vector3(-0.6, bottomBasinY + 0.6, -0.6),
+            150
+        );
+        fountainGroup.add(stream2);
+        particleSystems.push(stream2);
+
+
+        // F. Top Column
+        const topColY = urnY + 0.5;
+        const topColGeo = new THREE.CylinderGeometry(0.2, 0.3, 1.0, 16);
+        const topCol = new THREE.Mesh(topColGeo, marbleMaterial);
+        topCol.position.y = topColY + 0.5;
+        fountainGroup.add(topCol);
+
+        // G. Top Basin
+        const topBasinY = topColY + 1.0;
+        const topBasin = createBasin(0.4, 0.3);
+        topBasin.position.y = topBasinY;
+        fountainGroup.add(topBasin);
+
+        // H. Top Cherub & Shell
+        const topCherub = createCherub(0.7);
+        topCherub.position.set(0, topBasinY + 0.2, 0.3);
+        topCherub.rotation.x = -0.5;
+        fountainGroup.add(topCherub);
+
+        const shell = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 16, 0, Math.PI), marbleMaterial);
+        shell.position.set(0, topBasinY + 0.2, 0.4);
+        shell.rotation.x = -0.2;
+        fountainGroup.add(shell);
+
+        // Water Stream from Top to Middle Basin
+        const topStream = createWaterStream(
+            new THREE.Vector3(0, topBasinY + 0.1, 0.2),
+            new THREE.Vector3(0, midBasinY + 0.35, 0),
+            200
+        );
+        fountainGroup.add(topStream);
+        particleSystems.push(topStream);
+
+        scene.add(fountainGroup);
+
+        // Ground plane
+        const planeGeo = new THREE.PlaneGeometry(20, 20);
+        const planeMat = new THREE.MeshStandardMaterial({ color: 0x444444 });
+        const plane = new THREE.Mesh(planeGeo, planeMat);
+        plane.rotation.x = -Math.PI / 2;
+        plane.receiveShadow = true;
+        scene.add(plane);
+
+
+        // --- 6. Animation Loop ---
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = clock.getElapsedTime();
+
+            // Animate Water Surfaces (Ripples)
+            waterObjects.forEach(mesh => {
+                const pos = mesh.geometry.attributes.position;
+                const origZ = mesh.userData.originalZ;
+                const radius = mesh.userData.radius;
+
+                for (let i = 0; i < pos.count; i++) {
+                    const x = pos.getX(i);
+                    const y = pos.getY(i); // This is actually Z in world space before rotation, but local Y
+                    
+                    // Calculate distance from center
+                    const dist = Math.sqrt(x*x + y*y);
+                    
+                    // Wave formula
+                    const wave = Math.sin(dist * 5 - time * 3) * 0.02 * (1 - dist/radius);
+                    
+                    // Update Z attribute (which becomes Y in world space due to rotation)
+                    pos.setZ(i, origZ[i] + wave);
+                }
+                pos.needsUpdate = true;
+            });
+
+            // Animate Water Particles
+            particleSystems.forEach(points => {
+                const pos = points.geometry.attributes.position;
+                const vels = points.userData.velocities;
+                const lifes = points.userData.lifetimes;
+                const start = points.userData.startPos;
+                const end = points.userData.endPos;
+                const count = points.userData.count;
+
+                for (let i = 0; i < count; i++) {
+                    lifes[i] += 0.016; // Approx delta time
+
+                    if (lifes[i] > 1.0) {
+                        // Reset particle
+                        lifes[i] = 0;
+                        pos.setXYZ(i, 
+                            start.x + (Math.random() - 0.5) * 0.1,
+                            start.y + (Math.random() - 0.5) * 0.1,
+                            start.z + (Math.random() - 0.5) * 0.1
+                        );
+                        // Reset velocity roughly
+                        vels[i].y = 0.05 + Math.random() * 0.02;
+                    } else {
+                        // Update position
+                        let x = pos.getX(i);
+                        let y = pos.getY(i);
+                        let z = pos.getZ(i);
+
+                        x += vels[i].x;
+                        y += vels[i].y;
+                        z += vels[i].z;
+                        
+                        vels[i].y -= 0.003; // Gravity
+
+                        pos.setXYZ(i, x, y, z);
+                    }
+                }
+                pos.needsUpdate = true;
+            });
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
