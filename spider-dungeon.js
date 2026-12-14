@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 export function createSpiderDungeon(THREERef, scene, entrance, onKill=()=>{}, onPlayerHit=()=>{}) {
-  const T=THREERef||THREE, levels=[], spiders=[], drops=[];
+  const T=THREERef||THREE, levels=Array(5).fill(null), spiders=[], drops=[];
   const stone=new T.MeshStandardMaterial({color:0x171816,roughness:1,flatShading:true});
   const floorMat=new T.MeshStandardMaterial({color:0x10120f,roughness:1});
   const webMat=new T.MeshStandardMaterial({color:0x55584e,roughness:1,transparent:true,opacity:.16,side:T.DoubleSide});
@@ -68,7 +68,7 @@ export function createSpiderDungeon(THREERef, scene, entrance, onKill=()=>{}, on
     }
     return {root,cx,front,back,width,rooms};
   }
-  for(let l=1;l<=5;l++)levels.push(makeLevel(l));
+  function getLevel(level){if(!levels[level-1])levels[level-1]=makeLevel(level);return levels[level-1];}
   function cylinderBetween(a,b,r1,r2,material,parent){
     const d=new T.Vector3().subVectors(b,a),mesh=new T.Mesh(new T.CylinderGeometry(r2,r1,d.length(),5),material);
     mesh.position.copy(a).add(b).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());parent.add(mesh);return mesh;
@@ -104,12 +104,12 @@ export function createSpiderDungeon(THREERef, scene, entrance, onKill=()=>{}, on
     return {x:d.cx,y:0,z:currentRoom===1?42:currentRoom===2?8:-26,heading:Math.PI};
   }
   function leave(){active=false;returning=true;return {x:entrance.x,y:0,z:entrance.z+5,heading:Math.PI};}
-  function getRoom(){return levels[currentLevel-1].rooms[currentRoom-1];}
+  function getRoom(){return getLevel(currentLevel).rooms[currentRoom-1];}
   function getRoomCenter(){const d=levels[currentLevel-1];return {x:d.cx,z:currentRoom===1?34:currentRoom===2?0:-34};}
-  function isInside(x,z){if(!active)return false;const d=levels[currentLevel-1];return Math.abs(x-d.cx)<d.width+2&&z<d.front+2&&z>d.back-2;}
+  function isInside(x,z){if(!active)return false;const d=getLevel(currentLevel);return Math.abs(x-d.cx)<d.width+2&&z<d.front+2&&z>d.back-2;}
   function isBlocked(x,z){
     if(!active)return false;
-    const d=levels[currentLevel-1],localX=x-d.cx;
+    const d=getLevel(currentLevel),localX=x-d.cx;
     if(Math.abs(localX)>d.width-1.1)return true;
     if(z>d.front-1||z<d.back+1)return true;
     for(const gateZ of [17,-17]){
@@ -161,7 +161,7 @@ export function createSpiderDungeon(THREERef, scene, entrance, onKill=()=>{}, on
         const speed=s.big?5.5:7.2;p.x+=vx*speed*dt;p.z+=vz*speed*dt;s.lunge=Math.max(0,s.lunge-dt);
         if(s.lunge<.12&&!s.hitDone&&dist<1.65){s.hitDone=true;damage+=s.big?16:8;}
       }else if(dist<14){
-        if(dist>1.1){p.x+=vx*s.speed*dt;p.z+=vz*s.speed*dt;s.group.rotation.y=Math.atan2(vx,vz);}
+        if(dist>1.1){p.x+=vx*s.speed*dt;p.z+=vz*s.speed*dt;s.group.rotation.y=Math.atan2(vx,vz);}const roomMin=s.room===1?18:s.room===2?-16:-51,roomMax=s.room===1?51:s.room===2?16:-18;p.x=T.MathUtils.clamp(p.x,d.cx-14,d.cx+14);p.z=T.MathUtils.clamp(p.z,roomMin+1,roomMax-1);
         if(dist<5.5&&s.attackCooldown<=0){s.lunge=s.big?.42:.3;s.attackCooldown=s.big?2.6:1.9;s.hitDone=false;}
       }
       s.phase+=dt*(s.big?6:9);
@@ -177,11 +177,11 @@ export function createSpiderDungeon(THREERef, scene, entrance, onKill=()=>{}, on
     }
     return damage;
   }
-  function isLevelExit(x,z){if(!active)return false;const d=levels[currentLevel-1];return currentRoom===3&&getRoom().kills>=getRoom().count&&Math.abs(x-d.cx)<2.2&&z<d.back+5;}
-  function isRoomGate(x,z){if(!active)return 0;const d=levels[currentLevel-1];if(currentRoom===1&&getRoom().kills>=getRoom().count&&z<18&&z>14)return 2;if(currentRoom===2&&getRoom().kills>=getRoom().count&&z< -16&&z> -20)return 3;return 0;}
+  function isLevelExit(x,z){if(!active)return false;const d=getLevel(currentLevel);return currentRoom===3&&getRoom().kills>=getRoom().count&&Math.abs(x-d.cx)<2.2&&z<d.back+5;}
+  function isRoomGate(x,z){if(!active)return 0;const d=getLevel(currentLevel);if(currentRoom===1&&getRoom().kills>=getRoom().count&&z<14&&z>0)return 2;if(currentRoom===2&&getRoom().kills>=getRoom().count&&z< -20&&z> -40)return 3;return 0;}
   function advanceRoom(){
-    if(currentRoom<3){currentRoom++;const d=levels[currentLevel-1],r=getRoom();if(!r.spawned){r.spawned=true;spawnRoom(currentLevel,currentRoom);}tell('ROOM '+currentRoom+' · '+r.count+' SPIDERS');return {x:d.cx,y:0,z:currentRoom===2?12:-22,heading:Math.PI};}
-    if(currentLevel<5){currentLevel++;currentRoom=1;const d=levels[currentLevel-1],r=getRoom();if(!r.spawned){r.spawned=true;spawnRoom(currentLevel,currentRoom);}tell('LEVEL '+currentLevel+' · DESCENDING');return {x:d.cx,y:0,z:42,heading:Math.PI};}
+    if(currentRoom<3){currentRoom++;const d=getLevel(currentLevel),r=getRoom();if(!r.spawned){r.spawned=true;spawnRoom(currentLevel,currentRoom);}tell('ROOM '+currentRoom+' · '+r.count+' SPIDERS');return {x:d.cx,y:0,z:currentRoom===2?12:-22,heading:Math.PI};}
+    if(currentLevel<5){const oldLevel=currentLevel,old=getLevel(oldLevel);scene.remove(old.root);for(const spider of spiders)if(spider.level===oldLevel){scene.remove(spider.group);spider.dead=true;}for(let i=spiders.length-1;i>=0;i--)if(spiders[i].level===oldLevel)spiders.splice(i,1);for(let i=drops.length-1;i>=0;i--){const drop=drops[i];if(Math.abs(drop.mesh.position.x-old.cx)<old.width+3){scene.remove(drop.mesh);drops.splice(i,1);}}currentLevel++;currentRoom=1;const d=getLevel(currentLevel),r=getRoom();if(!r.spawned){r.spawned=true;spawnRoom(currentLevel,currentRoom);}tell('LEVEL '+currentLevel+' · DESCENDING');return {x:d.cx,y:0,z:42,heading:Math.PI};}
     active=false;tell('FIVE LEVELS COMPLETE');return null;
   }
   function returnToEntrance(){const p=leave();return p;}
