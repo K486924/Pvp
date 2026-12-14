@@ -56,7 +56,7 @@
   #character-customizer select{padding:7px!important;font-size:11px}
   #character-customizer input[type=color]{height:29px!important}
   #character-customizer>div{font-size:8px!important}
-  #download-game{margin-top:10px!important;min-width:164px!important;padding:9px 12px!important;font-size:9px!important}
+  #download-game,#download-map{margin-top:10px!important;min-width:164px!important;padding:9px 12px!important;font-size:9px!important}
   #download-status{margin-top:7px!important;width:min(260px,84vw)!important;font-size:9px!important;line-height:1.3!important}
   #game-menu>div[style*="height:5px"]{margin-top:5px!important;width:min(260px,84vw)!important;height:4px!important}
   #start-game{margin-top:14px;min-width:164px;padding:10px 18px;font-size:11px}
@@ -69,7 +69,7 @@
   .gender-label{margin-top:7px}
   .gender-picker{margin-top:6px}
   #customize-character{margin-top:7px!important}
-  #download-game{margin-top:7px!important}
+  #download-game,#download-map{margin-top:7px!important}
   #download-status{margin-top:5px!important}
   #start-game{margin-top:9px}
   .menu-foot{margin-top:7px}
@@ -81,7 +81,7 @@
   .gender-label{margin-top:5px}
   .gender-picker{margin-top:5px}
   #customize-character{margin-top:5px!important;padding:7px 10px!important}
-  #download-game{margin-top:5px!important;padding:7px 10px!important}
+  #download-game,#download-map{margin-top:5px!important;padding:7px 10px!important}
   #download-status{margin-top:4px!important}
   #start-game{margin-top:6px;padding:8px 14px}
   .menu-foot{margin-top:5px}
@@ -214,14 +214,18 @@ function villageGrassAllowed(x,z){
  }
  return false;
 }
-function grassCell(ix,iz){
+function grassCell(ix,iz,step=GRASS_STEP){
  const jx=(hash(ix+SEED,iz)-.5)*.52,jz=(hash(ix,iz-SEED)-.5)*.52;
- const x=-HALF+(ix+.5)*GRASS_STEP+jx,z=-HALF+(iz+.5)*GRASS_STEP+jz;
+ const x=-HALF+(ix+.5)*step+jx,z=-HALF+(iz+.5)*step+jz;
  return {x,z,y:heightAt(x,z),rotation:hash(ix+17,iz-31)*Math.PI*2,scale:.72+hash(ix-43,iz+79)*.62};
 }
 let grassTemplate=null,grassMaterialTemplate=null;
 const worldChunks=new Map(),chunkBuildQueue=[];
 let lastChunkUpdate=0;
+let fullMapMode=false,fullMapQueued=false,fullMapReady=false;
+let grassLoaded=false,forestLoaded=false,mapStatusElement=null;
+try{fullMapMode=localStorage.getItem('first-reach-full-map-v1')==='1'}catch(e){fullMapMode=false}
+const FULL_MAP_CHUNKS=CHUNK_COUNT*CHUNK_COUNT;
 function chunkKey(cx,cz){return cx+','+cz}
 function buildGrassChunk(group,cx,cz){
  if(!grassTemplate)return;
@@ -231,10 +235,13 @@ function buildGrassChunk(group,cx,cz){
  const ns=.78/Math.max(.001,size.y);
  const normalise=new THREE.Matrix4().makeTranslation(-centre.x*ns,-bounds.min.y*ns,-centre.z*ns).multiply(new THREE.Matrix4().makeScale(ns,ns,ns));
  const sources=[];root.traverse(o=>{if(o.isMesh&&o.geometry&&o.material)sources.push(o)});
- const minIx=Math.max(0,Math.floor(cx*CHUNK_SIZE/GRASS_STEP)),maxIx=Math.min(Math.ceil(SIZE/GRASS_STEP)-1,Math.ceil((cx+1)*CHUNK_SIZE/GRASS_STEP)-1);
- const minIz=Math.max(0,Math.floor(cz*CHUNK_SIZE/GRASS_STEP)),maxIz=Math.min(Math.ceil(SIZE/GRASS_STEP)-1,Math.ceil((cz+1)*CHUNK_SIZE/GRASS_STEP)-1);
+ const chunkCenterX=-HALF+(cx+.5)*CHUNK_SIZE,chunkCenterZ=-HALF+(cz+.5)*CHUNK_SIZE;
+ const playerDistance=Math.hypot(chunkCenterX-player.group.position.x,chunkCenterZ-player.group.position.z);
+ const grassStep=fullMapMode&&playerDistance>85?.82:GRASS_STEP;
+ const minIx=Math.max(0,Math.floor(cx*CHUNK_SIZE/grassStep)),maxIx=Math.min(Math.ceil(SIZE/grassStep)-1,Math.ceil((cx+1)*CHUNK_SIZE/grassStep)-1);
+ const minIz=Math.max(0,Math.floor(cz*CHUNK_SIZE/grassStep)),maxIz=Math.min(Math.ceil(SIZE/grassStep)-1,Math.ceil((cz+1)*CHUNK_SIZE/grassStep)-1);
  const cells=[];
- for(let iz=minIz;iz<=maxIz;iz++)for(let ix=minIx;ix<=maxIx;ix++){const p=grassCell(ix,iz);if(villageGrassAllowed(p.x,p.z))cells.push(p)}
+ for(let iz=minIz;iz<=maxIz;iz++)for(let ix=minIx;ix<=maxIx;ix++){const p=grassCell(ix,iz,grassStep);if(villageGrassAllowed(p.x,p.z))cells.push(p)}
  for(const source of sources){
   const mats=Array.isArray(source.material)?source.material.map(m=>m.clone()):source.material.clone();
   for(const material of (Array.isArray(mats)?mats:[mats])){
@@ -284,6 +291,13 @@ function queueWorldChunk(cx,cz){
 }
 function updateWorldChunks(px,pz,now){
  if(now-lastChunkUpdate<350)return;lastChunkUpdate=now;
+ if(fullMapMode){
+  if(!fullMapQueued){
+   for(let z=0;z<CHUNK_COUNT;z++)for(let x=0;x<CHUNK_COUNT;x++)queueWorldChunk(x,z);
+   fullMapQueued=true;
+  }
+  return;
+ }
  const pcx=Math.max(0,Math.min(CHUNK_COUNT-1,Math.floor((px+HALF)/CHUNK_SIZE)));
  const pcz=Math.max(0,Math.min(CHUNK_COUNT-1,Math.floor((pz+HALF)/CHUNK_SIZE)));
  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
@@ -301,7 +315,7 @@ function updateWorldChunks(px,pz,now){
 }
 function loadGrass(){
  gltfLoader.load('./assets/environment/ground/blade.glb',gltf=>{
-  grassTemplate=gltf.scene;
+  grassTemplate=gltf.scene;grassLoaded=true;
   for(const ch of worldChunks.values())buildGrassChunk(ch.group,ch.cx,ch.cz);
   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)queueWorldChunk(Math.floor((player.group.position.x+HALF)/CHUNK_SIZE)+dx,Math.floor((player.group.position.z+HALF)/CHUNK_SIZE)+dz);
  },undefined,error=>console.error('Grass blade model failed to load:',error));
@@ -309,7 +323,7 @@ function loadGrass(){
 
 loadGrass();
 loadImpostor('./assets/tree/',{light:{dir:[-.45,.8,.55],intensity:2,ambient:.8}}).then(tree=>{
- forestImpostorTemplate=tree;
+ forestImpostorTemplate=tree;forestLoaded=true;
  for(const ch of worldChunks.values())buildForestChunk(ch.group,ch.cx,ch.cz);
 }).catch(error=>console.error('T2 forest impostor failed to load:',error));
 const rockGeo=new THREE.DodecahedronGeometry(1,0),rockMat=new THREE.MeshStandardMaterial({color:0x77766b,roughness:1,flatShading:true});
@@ -940,7 +954,7 @@ const attackButton=document.getElementById('attack-button');attackButton.disable
 function attackWithEquippedWeapon(){if(!gameStarted||!hasWoodenSword||player.isBusy())return;if(player.triggerSkill('slash')){attackTimer=0;attackHitResolved=false;}}
 attackButton.addEventListener('pointerdown',e=>{e.preventDefault();attackWithEquippedWeapon()});
 const menu=document.createElement('div');menu.id='game-menu';
-menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><div class="gender-label">CHOOSE YOUR CHARACTER</div><div class="gender-picker"><button class="gender-option selected" id="gender-male" type="button" aria-pressed="true">MALE</button><button class="gender-option" id="gender-female" type="button" aria-pressed="false">FEMALE</button></div><button id="customize-character" type="button" style="margin-top:14px;min-width:190px;padding:12px 18px;border:1px solid #a9a58a88;background:#111b16b8;color:#e8d8b1;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">CUSTOMIZE CHARACTER</button><div id="character-customizer" style="display:none;width:min(340px,88vw);margin-top:12px;padding:14px;border:1px solid #d8b66a88;border-radius:7px;background:#101914ee;text-align:left"><div style="font:10px system-ui;letter-spacing:.16em;color:#e4c77f;margin-bottom:10px">APPEARANCE</div><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">HAIRSTYLE</label><select id="character-hair-style" style="width:100%;padding:9px;background:#202a22;color:#f1eee2;border:1px solid #8e896f;border-radius:4px"></select><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:10px 0 5px">HAIR COLOUR</label><input id="character-hair-color" type="color" style="width:100%;height:38px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:10px 0 5px">SKIN TONE</label><input id="character-skin-color" type="color" style="width:100%;height:38px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><div style="font:9px system-ui;color:#9d9a88;margin-top:8px">Changes save automatically on this device.</div></div><button id="download-game" style="margin-top:18px;min-width:190px;padding:13px 20px;border:1px solid #9da98b;background:#18251d;color:#dce8ce;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD / UPDATE GAME</button><div id="download-status" style="margin-top:12px;width:min(300px,80vw);font:10px/1.5 system-ui;color:#d8d2bd">Game files need to be downloaded before playing.</div><div style="width:min(300px,80vw);height:5px;background:#ffffff22;margin-top:7px;border-radius:9px;overflow:hidden"><div id="download-progress" style="height:100%;width:0;background:#d8b66a;transition:width .2s"></div></div><button id="start-game" disabled style="opacity:.45">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
+menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><div class="gender-label">CHOOSE YOUR CHARACTER</div><div class="gender-picker"><button class="gender-option selected" id="gender-male" type="button" aria-pressed="true">MALE</button><button class="gender-option" id="gender-female" type="button" aria-pressed="false">FEMALE</button></div><button id="customize-character" type="button" style="margin-top:14px;min-width:190px;padding:12px 18px;border:1px solid #a9a58a88;background:#111b16b8;color:#e8d8b1;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">CUSTOMIZE CHARACTER</button><div id="character-customizer" style="display:none;width:min(340px,88vw);margin-top:12px;padding:14px;border:1px solid #d8b66a88;border-radius:7px;background:#101914ee;text-align:left"><div style="font:10px system-ui;letter-spacing:.16em;color:#e4c77f;margin-bottom:10px">APPEARANCE</div><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">HAIRSTYLE</label><select id="character-hair-style" style="width:100%;padding:9px;background:#202a22;color:#f1eee2;border:1px solid #8e896f;border-radius:4px"></select><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:10px 0 5px">HAIR COLOUR</label><input id="character-hair-color" type="color" style="width:100%;height:38px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:10px 0 5px">SKIN TONE</label><input id="character-skin-color" type="color" style="width:100%;height:38px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><div style="font:9px system-ui;color:#9d9a88;margin-top:8px">Changes save automatically on this device.</div></div><button id="download-game" style="margin-top:18px;min-width:190px;padding:13px 20px;border:1px solid #9da98b;background:#18251d;color:#dce8ce;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD / UPDATE GAME</button><button id="download-map" type="button" style="margin-top:9px;min-width:190px;padding:13px 20px;border:1px solid #d8b66a;background:#302817;color:#f3dfaa;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD MAP</button><div id="download-status" style="margin-top:12px;width:min(300px,80vw);font:10px/1.5 system-ui;color:#d8d2bd">Game files need to be downloaded before playing.</div><div style="width:min(300px,80vw);height:5px;background:#ffffff22;margin-top:7px;border-radius:9px;overflow:hidden"><div id="download-progress" style="height:100%;width:0;background:#d8b66a;transition:width .2s"></div></div><button id="start-game" disabled style="opacity:.45">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
 document.body.appendChild(menu);
 let gameStarted=false;
 const GAME_CACHE='first-reach-assets-v29';
@@ -952,7 +966,9 @@ const GAME_FILES=[
  'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js',
  'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js'
 ];
-const downloadButton=document.getElementById('download-game'),downloadStatus=document.getElementById('download-status'),downloadProgress=document.getElementById('download-progress'),startButton=document.getElementById('start-game');
+const downloadButton=document.getElementById('download-game'),mapDownloadButton=document.getElementById('download-map'),downloadStatus=document.getElementById('download-status'),downloadProgress=document.getElementById('download-progress'),startButton=document.getElementById('start-game');
+mapStatusElement=downloadStatus;
+const MAP_FILES=['./assets/tree/impostor-three.js','./assets/tree/impostor.json','./assets/tree/albedo.png','./assets/tree/normal_depth.png','./assets/tree/t2.glb','./assets/environment/ground/blade.glb'];
 let gameAssetsReady=false;
 async function checkGameCache(){
  try{const cache=await caches.open(GAME_CACHE);let ready=true;for(const path of GAME_FILES){const url=new URL(path,location.href).href;if(!await cache.match(url)){ready=false;break}}return ready}catch(e){return false}
@@ -977,7 +993,38 @@ async function downloadGameAssets(){
  finally{downloadButton.disabled=false}
 }
 downloadButton.addEventListener('click',downloadGameAssets);
-(async()=>{if(await checkGameCache()){gameAssetsReady=true;downloadProgress.style.width='100%';downloadStatus.textContent='Game files already cached on this device.';startButton.disabled=false;startButton.style.opacity='1';downloadButton.textContent='CHECK / UPDATE GAME'}else{downloadStatus.textContent='Download the game files once to enable play.'}})();
+async function downloadMap(){
+ mapDownloadButton.disabled=true;downloadButton.disabled=true;startButton.disabled=true;gameAssetsReady=false;fullMapReady=false;
+ try{
+  if('serviceWorker'in navigator)await navigator.serviceWorker.register('./sw.js');
+  const cache=await caches.open(GAME_CACHE),files=[...new Set([...GAME_FILES,...MAP_FILES])];
+  let done=0;
+  for(const path of files){
+   const url=new URL(path,location.href).href;
+   downloadStatus.textContent='Preparing map assets '+(done+1)+' / '+files.length+' · '+path.split('/').pop();
+   const response=await fetch(url,{cache:'no-cache'});
+   if(!response.ok)throw new Error('Map asset download failed: '+path+' ('+response.status+')');
+   await cache.put(url,response.clone());done++;
+   downloadProgress.style.width=(done/files.length*100)+'%';
+  }
+  try{localStorage.setItem('first-reach-full-map-v1','1')}catch(e){}
+  fullMapMode=true;fullMapQueued=false;gameAssetsReady=true;
+  downloadStatus.textContent='Map assets saved. Building all '+FULL_MAP_CHUNKS+' world chunks...';
+  downloadButton.textContent='CHECK / UPDATE GAME';mapDownloadButton.textContent='MAP DOWNLOADED';
+  if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
+ }catch(error){
+  downloadStatus.textContent='Map download failed: '+(error.message||error);
+  startButton.disabled=true;startButton.style.opacity='.45';
+ }finally{downloadButton.disabled=false;mapDownloadButton.disabled=false}
+}
+mapDownloadButton.addEventListener('click',downloadMap);
+(async()=>{
+ if(await checkGameCache()){
+  gameAssetsReady=true;downloadProgress.style.width='100%';downloadButton.textContent='CHECK / UPDATE GAME';startButton.style.opacity='1';
+  if(fullMapMode){startButton.disabled=true;mapDownloadButton.textContent='MAP DOWNLOADED';downloadStatus.textContent='Full-map mode enabled. Preparing all world chunks...'}
+  else{downloadStatus.textContent='Game files already cached on this device.';startButton.disabled=false}
+ }else{downloadStatus.textContent='Download the game files once to enable play.';startButton.disabled=true}
+})();
 let selectedFemale=characterLook.female;
 const maleChoice=document.getElementById('gender-male'),femaleChoice=document.getElementById('gender-female');
 const customizeButton=document.getElementById('customize-character'),customizer=document.getElementById('character-customizer'),hairStyleSelect=document.getElementById('character-hair-style'),hairColorInput=document.getElementById('character-hair-color'),skinColorInput=document.getElementById('character-skin-color');
@@ -995,7 +1042,7 @@ maleChoice.addEventListener('click',()=>chooseGender(false));
 femaleChoice.addEventListener('click',()=>chooseGender(true));
 chooseGender(selectedFemale);
 startButton.addEventListener('click',()=>{
- if(!gameAssetsReady)return;
+ if(!gameAssetsReady||(fullMapMode&&!fullMapReady))return;
  const oldPlayer=player,position=oldPlayer.group.position.clone();
  scene.remove(oldPlayer.group);
  player=createPeasant(playerLookOptions(hasWoodenSword?'knight':'starter',hasWoodenSword?1:0));
@@ -1105,6 +1152,15 @@ function animate(now=0){
  for(const shader of grassShaders)shader.uniforms.uGrassTime.value=time;
  updateWorldChunks(player.group.position.x,player.group.position.z,now);
  if(chunkBuildQueue.length){const next=chunkBuildQueue.shift();if(next.cx>=0&&next.cz>=0&&next.cx<CHUNK_COUNT&&next.cz<CHUNK_COUNT)createWorldChunk(next.cx,next.cz);}
+ if(fullMapMode&&mapStatusElement){
+  const ready=worldChunks.size>=FULL_MAP_CHUNKS&&grassLoaded&&forestLoaded&&chunkBuildQueue.length===0;
+  if(ready&&!fullMapReady){
+   fullMapReady=true;mapStatusElement.textContent='Entire map loaded: terrain, grass and distant T2 forest are ready.';
+   if(gameAssetsReady){startButton.disabled=false;startButton.style.opacity='1'}
+  }else if(!fullMapReady){
+   mapStatusElement.textContent='Loading full map: '+worldChunks.size+' / '+FULL_MAP_CHUNKS+' chunks · grass '+(grassLoaded?'ready':'loading')+' · forest '+(forestLoaded?'ready':'loading');
+  }
+ }
   birds.forEach((b,i)=>{b.group.position.set(Math.sin(time*.12+b.phase)*110,65+Math.sin(time*.8+b.phase)*5,Math.cos(time*.1+b.phase)*120);b.group.rotation.y=time*.12+b.phase});
  clouds.forEach((c,i)=>{c.position.x+=.012;if(c.position.x>320)c.position.x=-320});
  smoke.forEach((p)=>{p.mesh.position.y=p.base.y+(time*1.6+p.phase)%9;p.mesh.position.x=p.base.x+Math.sin(time+p.phase)*.7;p.mesh.material.opacity=.2*(1-((p.mesh.position.y-p.base.y)/9))});
