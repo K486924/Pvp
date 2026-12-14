@@ -110,6 +110,7 @@ window.addEventListener('unhandledrejection',e=>{
 <script type="module">
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { loadImpostor } from "./assets/tree/impostor-three.js";
 import { createPeasant } from "./starter-character.js";
 import { initHouseA } from "./HouseA.js";
 import { initHouseB } from "./HouseB.js";
@@ -195,7 +196,7 @@ for(let z=0;z<CHUNK_COUNT;z++)for(let x=0;x<CHUNK_COUNT;x++)makeTerrainChunk(x,z
 let rng=SEED;function rand(){rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296}
 function inVillage(x,z){return Math.hypot(x+35,z-25)<100}
 // Compact village footprint matched to the aerial map.
-const GRASS_STEP=.48;
+const GRASS_STEP=.42;
 const villagePatches=[[-62,6,8,6],[-62,15,8,6],[-62,24,9,7],[-37,0,9,7],[-34,7,8,6],[-27,4,9,7],[-47,35,11,8],[-49,-12,8,6],[-13,1,8,6]];
 const PLAYER_HEIGHT_ESTIMATE=2.12;
 const HOUSE_TARGET_HEIGHT=PLAYER_HEIGHT_ESTIMATE*4;
@@ -252,11 +253,31 @@ function buildGrassChunk(group,cx,cz){
   mesh.instanceMatrix.needsUpdate=true;mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);mesh.computeBoundingSphere();group.add(mesh);
  }
 }
+let forestImpostorTemplate=null;
+function buildForestChunk(group,cx,cz){
+ if(!forestImpostorTemplate||group.userData.forestBuilt)return;
+ group.userData.forestBuilt=true;
+ // Stable per-chunk positions: trees do not shift when chunks unload and reload.
+ for(let i=0;i<16;i++){
+  const seedX=cx*97+i*13,seedZ=cz*89+i*17;
+  const x=-HALF+cx*CHUNK_SIZE+2+hash(seedX,seedZ)*36;
+  const z=-HALF+cz*CHUNK_SIZE+2+hash(seedX+41,seedZ-23)*36;
+  if(inVillage(x,z))continue;
+  const tree=forestImpostorTemplate.clone();
+  tree.name='T2_FOREST_IMPOSTOR';
+  tree.position.set(x,heightAt(x,z),z);
+  tree.rotation.y=hash(seedX-7,seedZ+31)*Math.PI*2;
+  tree.scale.setScalar(.88+hash(seedX+53,seedZ-61)*.28);
+  tree.frustumCulled=true;
+  group.add(tree);
+ }
+}
 function createWorldChunk(cx,cz){
  const key=chunkKey(cx,cz);if(worldChunks.has(key))return;
  const group=new THREE.Group();group.name='WORLD_CHUNK_'+key;group.userData={cx,cz,lastUsed:performance.now()};scene.add(group);
  const chunk={group,cx,cz};worldChunks.set(key,chunk);
  buildGrassChunk(group,cx,cz);
+ buildForestChunk(group,cx,cz);
  }
 function queueWorldChunk(cx,cz){
  const key=chunkKey(cx,cz);if(!worldChunks.has(key)&&!chunkBuildQueue.some(c=>c.key===key))chunkBuildQueue.push({cx,cz,key});
@@ -287,6 +308,10 @@ function loadGrass(){
 }
 
 loadGrass();
+loadImpostor('./assets/tree/',{light:{dir:[-.45,.8,.55],intensity:2,ambient:.8}}).then(tree=>{
+ forestImpostorTemplate=tree;
+ for(const ch of worldChunks.values())buildForestChunk(ch.group,ch.cx,ch.cz);
+}).catch(error=>console.error('T2 forest impostor failed to load:',error));
 const rockGeo=new THREE.DodecahedronGeometry(1,0),rockMat=new THREE.MeshStandardMaterial({color:0x77766b,roughness:1,flatShading:true});
 for(let i=0;i<230;i++){let x=rand()*580-290,z=rand()*580-290;if(inVillage(x,z))continue;let s=.35+rand()*1.3;const m=new THREE.Mesh(rockGeo,rockMat);m.position.set(x,heightAt(x,z)+s*.35,z);m.scale.set(s,s*.7,s*.8);m.rotation.set(rand(),rand()*3,rand());m.castShadow=true;scene.add(m)}
 // Six village plots. Temporary boxes remain only until the modular GLB kit finishes loading.
@@ -918,7 +943,7 @@ const menu=document.createElement('div');menu.id='game-menu';
 menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><div class="gender-label">CHOOSE YOUR CHARACTER</div><div class="gender-picker"><button class="gender-option selected" id="gender-male" type="button" aria-pressed="true">MALE</button><button class="gender-option" id="gender-female" type="button" aria-pressed="false">FEMALE</button></div><button id="customize-character" type="button" style="margin-top:14px;min-width:190px;padding:12px 18px;border:1px solid #a9a58a88;background:#111b16b8;color:#e8d8b1;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">CUSTOMIZE CHARACTER</button><div id="character-customizer" style="display:none;width:min(340px,88vw);margin-top:12px;padding:14px;border:1px solid #d8b66a88;border-radius:7px;background:#101914ee;text-align:left"><div style="font:10px system-ui;letter-spacing:.16em;color:#e4c77f;margin-bottom:10px">APPEARANCE</div><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">HAIRSTYLE</label><select id="character-hair-style" style="width:100%;padding:9px;background:#202a22;color:#f1eee2;border:1px solid #8e896f;border-radius:4px"></select><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:10px 0 5px">HAIR COLOUR</label><input id="character-hair-color" type="color" style="width:100%;height:38px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:10px 0 5px">SKIN TONE</label><input id="character-skin-color" type="color" style="width:100%;height:38px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><div style="font:9px system-ui;color:#9d9a88;margin-top:8px">Changes save automatically on this device.</div></div><button id="download-game" style="margin-top:18px;min-width:190px;padding:13px 20px;border:1px solid #9da98b;background:#18251d;color:#dce8ce;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD / UPDATE GAME</button><div id="download-status" style="margin-top:12px;width:min(300px,80vw);font:10px/1.5 system-ui;color:#d8d2bd">Game files need to be downloaded before playing.</div><div style="width:min(300px,80vw);height:5px;background:#ffffff22;margin-top:7px;border-radius:9px;overflow:hidden"><div id="download-progress" style="height:100%;width:0;background:#d8b66a;transition:width .2s"></div></div><button id="start-game" disabled style="opacity:.45">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
 document.body.appendChild(menu);
 let gameStarted=false;
-const GAME_CACHE='first-reach-assets-v28';
+const GAME_CACHE='first-reach-assets-v29';
 const GAME_FILES=[
  './','./index.html','./starter-character.js','./npc-character.js','./HouseA.js','./HouseB.js','./HouseC.js','./HouseD.js','./HouseE.js','./HouseF.js',
   './assets/tree/t1.glb','./assets/environment/ground/blade.glb','./assets/environment/ground/village_house_kit.glb',
