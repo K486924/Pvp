@@ -878,8 +878,10 @@ function animate(now=0){
    const dx=(rx*sx+fx*sz),dz=(rz*sx+fz*sz);
    const sprint=playerInput.sprint,speed=sprint?9.0:3.15;
    const oldX=player.group.position.x,oldZ=player.group.position.z,nextX=oldX+dx*speed*dt,nextZ=oldZ+dz*speed*dt;const activeInteriorNow=activeInterior();if(!(activeInteriorNow?activeInteriorNow.isBlocked(nextX,oldZ):blockedByHouse(nextX,oldZ)))player.group.position.x=nextX;if(!(activeInteriorNow?activeInteriorNow.isBlocked(player.group.position.x,nextZ):blockedByHouse(player.group.position.x,nextZ)))player.group.position.z=nextZ;
-   player.group.position.x=Math.max(-295,Math.min(295,player.group.position.x));
-   player.group.position.z=Math.max(-295,Math.min(295,player.group.position.z));
+   if(!activeInteriorNow){
+    player.group.position.x=Math.max(-295,Math.min(295,player.group.position.x));
+    player.group.position.z=Math.max(-295,Math.min(295,player.group.position.z));
+   }
    playerHeading=Math.atan2(dx,dz);
    player.group.rotation.y=playerHeading;
    player.move=sprint?'sprint_f':'walk_f';
