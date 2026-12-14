@@ -407,8 +407,19 @@ const villageNPCs=[];
 function addVillageNPC(name,homeX,homeZ,roamRadius,options={}){
  const preset=NPC_PRESETS[name]||{};
  const look={...NPC_DEFAULT_LOOK,...preset,acc:[...(preset.acc||[])]};
- const actor=createNPCCharacter({female:!!look.female,cls:'starter',tier:0,hairColor:look.hairColor,look});
+ const actor=createNPCCharacter({female:!!look.female,cls:options.cls||'starter',tier:options.tier||0,hairColor:look.hairColor,look});
  actor.hair(look.hairStyle);
+ if(options.guard){
+  actor.group.traverse(o=>{if(o.isMesh&&o.material&&o.material.metalness>.55){o.material=o.material.clone();o.material.color.setHex(0xc7cbd0);o.material.metalness=.62;o.material.roughness=.48}});
+  const wood=new THREE.MeshStandardMaterial({color:0x76502f,roughness:.92}),iron=new THREE.MeshStandardMaterial({color:0x35383b,roughness:.7});
+  const shieldShape=new THREE.Shape();shieldShape.moveTo(-.25,.38);shieldShape.lineTo(.25,.38);shieldShape.lineTo(.22,-.12);shieldShape.quadraticCurveTo(0,-.48,-.22,-.12);shieldShape.closePath();
+  const shield=new THREE.Mesh(new THREE.ShapeGeometry(shieldShape),wood);shield.position.set(-.48,.84,.18);shield.rotation.y=.08;actor.group.add(shield);
+  const boss=new THREE.Mesh(new THREE.CircleGeometry(.045,8),iron);boss.position.set(-.48,.84,.19);actor.group.add(boss);
+  const emblem=new THREE.Group();emblem.position.set(0,.92,-.34);emblem.rotation.y=Math.PI;actor.group.add(emblem);
+  const shaft=new THREE.Mesh(new THREE.BoxGeometry(.035,.32,.018),iron);shaft.position.y=.02;emblem.add(shaft);
+  const beam=new THREE.Mesh(new THREE.BoxGeometry(.25,.035,.02),iron);beam.position.set(0,.11,0);emblem.add(beam);
+  const blade=new THREE.Mesh(new THREE.BoxGeometry(.18,.055,.025),iron);blade.position.set(.08,-.12,0);blade.rotation.z=-.55;emblem.add(blade);
+ }
  actor.group.scale.setScalar(look.body==='child'?.64:look.body==='tall'?1.08:1);
  actor.group.position.set(homeX,heightAt(homeX,homeZ),homeZ);
  actor.group.name='VILLAGE_NPC_'+name.toUpperCase().replace(/[^A-Z0-9]+/g,'_');
@@ -484,14 +495,20 @@ function createSmithyWorkstation(x,z){
  scene.add(group);
 }
 createSmithyWorkstation(-62,27.2);
+const waterBucket=new THREE.Group();waterBucket.position.set(-59.4,heightAt(-59.4,28.2),28.2);
+const bucketMetal=new THREE.MeshStandardMaterial({color:0x78828a,metalness:.72,roughness:.38});
+const bucketBody=new THREE.Mesh(new THREE.CylinderGeometry(.19,.14,.28,12,1,true),bucketMetal);bucketBody.position.y=.14;waterBucket.add(bucketBody);
+const bucketBase=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.035,12),bucketMetal);bucketBase.position.y=.02;waterBucket.add(bucketBase);
+const bucketRim=new THREE.Mesh(new THREE.TorusGeometry(.19,.018,6,12),bucketMetal);bucketRim.rotation.x=Math.PI/2;bucketRim.position.y=.28;waterBucket.add(bucketRim);
+const bucketWater=new THREE.Mesh(new THREE.CircleGeometry(.155,12),new THREE.MeshStandardMaterial({color:0x719eae,roughness:.2,metalness:.15}));bucketWater.rotation.x=-Math.PI/2;bucketWater.position.y=.235;waterBucket.add(bucketWater);scene.add(waterBucket);
 addVillageNPC('A Villager',-63.5,8,2.2,{heading:Math.PI/2});
 addVillageNPC('Village Elder',-60,4.5,2,{heading:0});addVillageNPC('Amer',-64,5.2,2,{heading:Math.PI});
 addVillageNPC('B Husband',-63,16,2,{heading:Math.PI/2});addVillageNPC('B Wife',-60.5,16,2,{heading:-Math.PI/2});
 addVillageNPC('Mara',-63.2,27.5,2,{role:'smith',workX:-63.2,workZ:27.5,heading:0,startWorking:true});addVillageNPC('Pep',-59.5,26,1.8,{heading:Math.PI});
 addVillageNPC('Haraf',-38.5,2.5,2.4,{heading:0});addVillageNPC('Mira',-35,2.2,2.2,{heading:Math.PI});
 addVillageNPC('Mila',-39,5,2,{heading:0});addVillageNPC('Mul',-34,5,2,{heading:Math.PI});
-addVillageNPC('Granny Mao',-28.5,6,1.8,{heading:0});addVillageNPC('Epik',-25,6,2.2,{heading:Math.PI});
-addVillageNPC('Kara',-29,1.5,2,{heading:0});addVillageNPC('Ismael',-25,1.5,2,{heading:Math.PI});
+addVillageNPC('Granny Mao',-28.5,6,1.8,{heading:0});addVillageNPC('Epik',-25,6,2.2,{heading:Math.PI,cls:'knight',tier:4,guard:true});
+addVillageNPC('Kara',-29,1.5,2,{heading:0,cls:'knight',tier:4,guard:true});addVillageNPC('Ismael',-25,1.5,2,{heading:Math.PI,cls:'knight',tier:4,guard:true});
 const playerInput={forward:false,back:false,left:false,right:false,sprint:false};
 let playerCamYaw=0,playerCamPitch=.20,playerCamRadius=7.2;
 let playerHeading=0;
