@@ -329,7 +329,7 @@ function loadVillageKit(){
    scene.add(group);if(group.userData.houseInteriorId)houseExteriorDoors[group.userData.houseInteriorId]=interactiveDoors.find(d=>d.group===group)||null;
   }
   fallbackHouses.forEach(g=>scene.remove(g));
-  assembleHouse(-62,6,Math.PI/2,'cottage');assembleHouse(-62,15,Math.PI/2,'cottage');assembleHouse(-62,24,Math.PI/2,'smithy');
+  assembleHouse(-62,6,Math.PI/2,'cottage');assembleHouse(-62,15,Math.PI/2,'cottage');assembleHouse(-62,24,0,'smithy');
   assembleHouse(-8,4,Math.PI/2,'farm');assembleHouse(-8,25,Math.PI/2,'storage');assembleHouse(-8,46,Math.PI/2,'npc_manor');
   console.info('Compact village loaded: six assigned houses assembled.');
  },undefined,error=>console.error('Village house kit failed to load; keeping blockout houses:',error));
@@ -653,7 +653,7 @@ addVillageNPC('Epik',-11,45,2.2,{heading:Math.PI,cls:'knight',tier:4,guard:true,
 addVillageNPC('Kara',-5,47,2,{heading:0,cls:'knight',tier:4,guard:true,guardPost:'patrol'});
 addVillageNPC('Ismael',-11,48,2,{heading:Math.PI,cls:'knight',tier:4,guard:true,guardPost:'gate'});
 const playerInput={forward:false,back:false,left:false,right:false,sprint:false};
-let playerCamYaw=0,playerCamPitch=.20,playerCamRadius=7.2;
+let playerCamYaw=0,playerCamPitch=.20,playerCamRadius=5.8;
 let playerHeading=0;
 let playMode=true,playerSpeed=3.2;
 const doorPrompt=document.createElement('button');doorPrompt.id='door-prompt';doorPrompt.type='button';doorPrompt.textContent='E  OPEN DOOR';document.body.appendChild(doorPrompt);const doorRaycaster=new THREE.Raycaster(),doorPointer=new THREE.Vector2();let nearbyDoor=null;
@@ -822,10 +822,10 @@ function placeCamera(){const cp=Math.cos(pitch);camera.position.set(target.x+Mat
 placeCamera();
 let pointers=new Map(),last=null,lastPinch=0;
 renderer.domElement.addEventListener('pointerdown',e=>{renderer.domElement.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});last={x:e.clientX,y:e.clientY}});
-renderer.domElement.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1&&last){if(playMode){playerCamYaw+=(e.clientX-last.x)*.005;playerCamPitch=Math.max(.06,Math.min(.72,playerCamPitch+(e.clientY-last.y)*.004))}else{yaw-=(e.clientX-last.x)*.005;pitch=Math.max(.18,Math.min(1.35,pitch+(e.clientY-last.y)*.004));placeCamera()}}else if(pointers.size===2){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);if(lastPinch){if(playMode)playerCamRadius=Math.max(4.2,Math.min(12,playerCamRadius-(dist-lastPinch)*.025));else{radius=Math.max(95,Math.min(850,radius-(dist-lastPinch)*.8));placeCamera()}}lastPinch=dist}last={x:e.clientX,y:e.clientY}});
+renderer.domElement.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1&&last){if(playMode){playerCamYaw+=(e.clientX-last.x)*.005;playerCamPitch=Math.max(.06,Math.min(.72,playerCamPitch+(e.clientY-last.y)*.004))}else{yaw-=(e.clientX-last.x)*.005;pitch=Math.max(.18,Math.min(1.35,pitch+(e.clientY-last.y)*.004));placeCamera()}}else if(pointers.size===2){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);if(lastPinch){if(playMode)playerCamRadius=Math.max(4.0,Math.min(8.0,playerCamRadius-(dist-lastPinch)*.025));else{radius=Math.max(95,Math.min(850,radius-(dist-lastPinch)*.8));placeCamera()}}lastPinch=dist}last={x:e.clientX,y:e.clientY}});
 function endPointer(e){pointers.delete(e.pointerId);last=null;if(pointers.size<2)lastPinch=0}
 renderer.domElement.addEventListener('pointerup',endPointer);renderer.domElement.addEventListener('pointercancel',endPointer);
-renderer.domElement.addEventListener('wheel',e=>{if(playMode)playerCamRadius=Math.max(4.2,Math.min(12,playerCamRadius+e.deltaY*.008));else{radius=Math.max(95,Math.min(850,radius+e.deltaY*.35));placeCamera()}},{passive:true});
+renderer.domElement.addEventListener('wheel',e=>{if(playMode)playerCamRadius=Math.max(4.0,Math.min(8.0,playerCamRadius+e.deltaY*.008));else{radius=Math.max(95,Math.min(850,radius+e.deltaY*.35));placeCamera()}},{passive:true});
 let playerFrameTime=performance.now();
 function animate(now=0){
  requestAnimationFrame(animate);
