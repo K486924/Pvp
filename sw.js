@@ -1,6 +1,6 @@
 const SW_CACHE_PREFIX = 'first-reach-sw-';
-const SW_CACHE_NAME = 'first-reach-sw-v22';
-const LEGACY_GAME_CACHE = 'first-reach-assets-v17';
+const SW_CACHE_NAME = 'first-reach-sw-v23';
+const LEGACY_GAME_CACHE = 'first-reach-assets-v18';
 
 self.addEventListener('install', event => {
   // Activate the updated worker without waiting for every old tab to close.
