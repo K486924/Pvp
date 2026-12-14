@@ -941,7 +941,58 @@ function leaveHouseIfAtExit(){
  playerInput.forward=playerInput.back=playerInput.left=playerInput.right=playerInput.sprint=false;
  return true;
 }
+function createDungeonEntrance(){
+ const root=new THREE.Group();root.name='NORTH_DUNGEON_ENTRANCE';
+ const cx=-48,cz=-107;
+ root.position.set(cx,heightAt(cx,cz),cz);
+ const stone=new THREE.MeshStandardMaterial({color:0x55534c,roughness:1,flatShading:true});
+ const darkStone=new THREE.MeshStandardMaterial({color:0x242521,roughness:1,side:THREE.DoubleSide});
+ const inner=new THREE.MeshStandardMaterial({color:0x111512,roughness:1,side:THREE.DoubleSide});
+ const rockGeo=new THREE.IcosahedronGeometry(1,1);
+ function boulder(x,y,z,sx,sy,sz,seed){
+  const mesh=new THREE.Mesh(rockGeo,stone);
+  mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);
+  mesh.rotation.set(seed*.7,seed*1.3,seed*.37);
+  mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);
+ }
+ // Dark opening and a short shadowed throat, facing south toward the village.
+ const mouthShape=new THREE.Shape();mouthShape.absellipse(0,2.35,2.05,2.45,0,Math.PI*2,false,0);
+ const mouth=new THREE.Mesh(new THREE.ShapeGeometry(mouthShape,20),inner);
+ mouth.position.set(0,0,-1.15);root.add(mouth);
+ const throat=new THREE.Mesh(new THREE.CylinderGeometry(2.0,2.15,13,14,1,true),darkStone);
+ throat.rotation.x=Math.PI/2;throat.position.set(0,2.25,-7.1);root.add(throat);
+ // Broken natural stone arch; leave a clear central passage.
+ boulder(-2.45,1.25,0,1.35,1.8,1.35,.4);
+ boulder(-2.9,2.65,-.1,1.15,1.5,1.25,1.1);
+ boulder(-2.2,3.65,-.35,1.25,1.1,1.2,2.1);
+ boulder(2.45,1.2,0,1.35,1.75,1.35,1.7);
+ boulder(2.9,2.65,-.1,1.15,1.5,1.25,2.8);
+ boulder(2.15,3.65,-.35,1.25,1.1,1.2,3.3);
+ boulder(-.15,4.45,-.55,1.65,.85,1.25,4.2);
+ boulder(1.15,4.2,-.45,1.35,.85,1.2,5.1);
+ // Scatter smaller broken rock around the shoulders of the entrance.
+ for(let i=0;i<12;i++){
+  const side=i%2?-1:1,step=Math.floor(i/2);
+  boulder(side*(3.2+((step*7)%3)*.35),.35+(step%3)*.35,.5+(step%4)*.65,.55+(step%2)*.25,.45+(step%3)*.16,.55,step*.71+i*.13);
+ }
+ const apron=new THREE.Mesh(new THREE.CircleGeometry(4.4,20),new THREE.MeshStandardMaterial({color:0x4b4b42,roughness:1}));
+ apron.rotation.x=-Math.PI/2;apron.position.set(0,.035,1.25);root.add(apron);
+ const pathMat=new THREE.MeshStandardMaterial({color:0x77715f,roughness:1});
+ const path=new THREE.Mesh(new THREE.PlaneGeometry(3.4,17),pathMat);
+ path.rotation.x=-Math.PI/2;path.position.set(0,.025,9.5);root.add(path);
+ for(let i=0;i<18;i++){
+  const x=((i*17)%11-5)*.43,z=3+(i*13)%14;
+  const pebble=new THREE.Mesh(rockGeo,stone);
+  pebble.position.set(x,.08,z);pebble.scale.set(.18+(i%3)*.09,.08,.22+(i%4)*.07);pebble.rotation.y=i*.73;root.add(pebble);
+ }
+ scene.add(root);
+ return {root,x:cx,z:cz};
+}
+const dungeonEntrance=createDungeonEntrance();
 function blockedByHouse(x,z){
+ // The rock shoulders are solid; the central cave mouth remains passable.
+ const dx=x-dungeonEntrance.x,dz=z-dungeonEntrance.z;
+ if(Math.abs(dx)<3.65&&Math.abs(dz)<2.2&&!(Math.abs(dx)<1.55&&dz>-.8))return true;
  const radius=.48;
  for(const c of houseColliders){
   const local=new THREE.Vector3(x-c.group.position.x,0,z-c.group.position.z);
