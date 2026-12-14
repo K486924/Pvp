@@ -29,6 +29,11 @@
 #attack-button{position:absolute;right:25px;bottom:calc(35px + env(safe-area-inset-bottom));width:82px;height:82px;border:1px solid #e8c77c;border-radius:50%;background:radial-gradient(circle at 35% 25%,#765b3d,#241c16 72%);color:#f4dfaa;box-shadow:0 5px 20px #0008;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:auto;touch-action:none}
 #attack-button span{font-size:29px;line-height:1}#attack-button small{font-size:9px;font-weight:800;letter-spacing:.12em}
 #attack-button:active{transform:scale(.94);background:#8a6039}
+#take-prompt{position:fixed;z-index:65;display:none;min-width:150px;padding:10px 14px;border:1px solid #d8b66a;border-radius:8px;background:rgba(20,18,14,.94);color:#f4dfaa;font:800 11px system-ui;letter-spacing:.12em;box-shadow:0 5px 18px #0009;touch-action:none;user-select:none;-webkit-user-select:none}
+#take-prompt.visible{display:block}
+#take-prompt:after{content:'';position:absolute;left:7px;right:7px;bottom:4px;height:3px;border-radius:4px;background:linear-gradient(90deg,#d8b66a var(--take-progress,0%),#ffffff28 var(--take-progress,0%))}
+#inventory-badge{position:fixed;z-index:42;top:calc(12px + env(safe-area-inset-top));left:12px;padding:8px 11px;border:1px solid #d8b66a88;border-radius:7px;background:#111b16dc;color:#e8d8b1;font:800 9px system-ui;letter-spacing:.1em;display:none;pointer-events:none}
+#inventory-badge.visible{display:block}
 @media(max-width:380px){#stick-base{width:122px;height:122px;left:14px}#run-toggle{left:150px}#attack-button{right:16px;width:72px;height:72px}}
 #fullscreen-button{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:90;padding:10px 13px;border:1px solid #e5d3a2aa;border-radius:7px;background:rgba(17,27,22,.9);color:#f0dfb3;font:800 10px system-ui;letter-spacing:.12em;box-shadow:0 3px 14px #0008;display:none;touch-action:manipulation}#fullscreen-button.visible{display:block}#fullscreen-button:active{background:#8a7044;color:#fff}
 #door-prompt{position:fixed;z-index:60;display:none;transform:translate(-50%,-50%);padding:10px 14px;border:1px solid #d9bd78;border-radius:6px;background:rgba(20,23,18,.94);color:#f2dfad;font:800 11px system-ui;letter-spacing:.1em;box-shadow:0 4px 18px #0009;pointer-events:auto;touch-action:manipulation}#door-prompt.visible{display:block}#door-prompt:active{background:#8a7044;color:#fff}</style>
@@ -518,6 +523,30 @@ function updateDayNight(t){
 
 
 const spawn=new THREE.Group();spawn.position.set(-48,heightAt(-48,43)+.25,43);scene.add(spawn);
+// Battle aftermath wreck, set off the village's left side beside the player's starting area.
+const battleWreck=new THREE.Group();battleWreck.name='BATTLE_AFTERMATH_WRECK';
+const wreckWood=new THREE.MeshStandardMaterial({color:0x493526,roughness:1}),wreckAsh=new THREE.MeshStandardMaterial({color:0x282724,roughness:1}),wreckIron=new THREE.MeshStandardMaterial({color:0x34383a,metalness:.55,roughness:.7}),wreckCloth=new THREE.MeshStandardMaterial({color:0x713b32,roughness:1,side:THREE.DoubleSide});
+function wreckPart(geo,mat,x,y,z,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;battleWreck.add(m);return m;}
+wreckPart(new THREE.BoxGeometry(5.8,.16,.22),wreckWood,-1,.12,-.8,0,0,.18);
+wreckPart(new THREE.BoxGeometry(4.8,.16,.22),wreckWood,1.2,.13,.9,0,.3,-.22);
+wreckPart(new THREE.BoxGeometry(2.6,.14,.18),wreckAsh,2.8,.11,-.1,0,.4,.5);
+for(const [x,z,rot] of [[-2.6,-1.2,.2],[2.4,1.25,-.3]]){const wheel=wreckPart(new THREE.TorusGeometry(.72,.09,7,14),wreckIron,x,.72,z,Math.PI/2,rot,0);wheel.scale.set(1,.9,1);}
+const brokenBanner=wreckPart(new THREE.PlaneGeometry(1.5,1.8),wreckCloth,-3.1,1.4,.5,.15,.25,.4);brokenBanner.position.y=1.2;
+// The fallen supply crate is the one-time wooden-sword pickup.
+const fallenCrate=new THREE.Group();fallenCrate.name='FALLEN_SWORD_CRATE';fallenCrate.position.set(0,.28,0);fallenCrate.rotation.set(.12,.34,.18);battleWreck.add(fallenCrate);
+const crateWood=new THREE.MeshStandardMaterial({color:0x765033,roughness:.95}),crateDark=new THREE.MeshStandardMaterial({color:0x392a1d,roughness:1}),crateIron=new THREE.MeshStandardMaterial({color:0x4c5050,metalness:.55,roughness:.72});
+function crateBox(w,h,d,mat,x,y,z,rx=0,ry=0,rz=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;fallenCrate.add(m);return m;}
+crateBox(1.35,.18,.95,crateWood,0,0,0,.12,0,.16);crateBox(1.35,.12,.95,crateDark,0,.48,0,.12,0,.16);
+for(const x of [-.58,.58])for(const y of [.12,.36])crateBox(.12,.18,1.02,crateWood,x,y,0,0,0,.16);
+for(const z of [-.39,.39])for(const y of [.12,.36])crateBox(1.28,.18,.12,crateWood,0,y,z,.12,0,0);
+for(const x of [-.57,.57])crateBox(.08,.08,1.04,crateIron,x,.25,0,0,0,.16);
+// A small wooden sword rests visibly across the broken lid until collected.
+const lootSword=new THREE.Group();lootSword.position.set(.05,.62,.02);lootSword.rotation.set(.18,.1,-.5);fallenCrate.add(lootSword);
+const lootBlade=new THREE.Mesh(new THREE.BoxGeometry(.075,.72,.035),new THREE.MeshStandardMaterial({color:0x96734e,roughness:.92}));lootBlade.position.y=.42;lootSword.add(lootBlade);
+const lootGuard=new THREE.Mesh(new THREE.BoxGeometry(.34,.055,.075),crateDark);lootGuard.position.y=.08;lootSword.add(lootGuard);
+const lootGrip=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.2,7),crateDark);lootGrip.position.y=-.07;lootSword.add(lootGrip);
+const lootGlow=new THREE.PointLight(0xe3b86b,.45,3);lootGlow.position.set(0,.85,0);fallenCrate.add(lootGlow);
+battleWreck.add(fallenCrate);battleWreck.position.set(-79,heightAt(-79,43),43);scene.add(battleWreck);
 // Starter Villager player character, taken directly from the class advancement lab.
 let player=createPeasant({cls:'starter',tier:0,female:false});
 player.hair(0);
@@ -685,12 +714,31 @@ addVillageNPC('Epik',-11,45,2.2,{heading:Math.PI,cls:'knight',tier:4,guard:true,
 addVillageNPC('Kara',-5,47,2,{heading:0,cls:'knight',tier:4,guard:true,guardPost:'patrol'});
 addVillageNPC('Ismael',-11,48,2,{heading:Math.PI,cls:'knight',tier:4,guard:true,guardPost:'gate'});
 const playerInput={forward:false,back:false,left:false,right:false,sprint:false};
+const INVENTORY_KEY='first-reach-player-inventory-v1';
+let playerInventory=[];try{const saved=JSON.parse(localStorage.getItem(INVENTORY_KEY)||'[]');if(Array.isArray(saved))playerInventory=saved.filter(v=>typeof v==='string');}catch{}
+let hasWoodenSword=playerInventory.includes('wooden_sword');
+function saveInventory(){try{localStorage.setItem(INVENTORY_KEY,JSON.stringify(playerInventory));}catch(error){console.warn('Inventory save failed:',error)}}
 let playerCamYaw=0,playerCamPitch=.20,playerCamRadius=5.8;
 let playerHeading=0;
 let playMode=true,playerSpeed=3.2;
 const doorPrompt=document.createElement('button');doorPrompt.id='door-prompt';doorPrompt.type='button';doorPrompt.textContent='E  OPEN DOOR';document.body.appendChild(doorPrompt);const doorRaycaster=new THREE.Raycaster(),doorPointer=new THREE.Vector2();let nearbyDoor=null;
+const takePrompt=document.createElement('button');takePrompt.id='take-prompt';takePrompt.type='button';takePrompt.textContent='HOLD TO TAKE';document.body.appendChild(takePrompt);
+const inventoryBadge=document.createElement('div');inventoryBadge.id='inventory-badge';inventoryBadge.textContent=hasWoodenSword?'INVENTORY · WOODEN SWORD':'INVENTORY · EMPTY';document.body.appendChild(inventoryBadge);
+let nearbyCrate=false,takeHeld=false,takeProgress=0,crateCollected=hasWoodenSword,attackTimer=0,attackHitResolved=false;
+function beginTake(e){if(!gameStarted||!nearbyCrate||crateCollected)return;e?.preventDefault?.();takeHeld=true;}
+function endTake(){takeHeld=false;takeProgress=0;takePrompt.style.setProperty('--take-progress','0%');}
+takePrompt.addEventListener('pointerdown',beginTake);takePrompt.addEventListener('pointerup',endTake);takePrompt.addEventListener('pointercancel',endTake);takePrompt.addEventListener('lostpointercapture',endTake);
 function doorWorldPosition(d){return d.pivot.getWorldPosition(new THREE.Vector3())}function toggleDoor(d){const ud=d.pivot.userData;ud.target=ud.target?0:1;ud.manual=true;ud.closedCollision=ud.target===0}function activeInterior(){return houseInteriors.find(h=>h.active)||null}
 function useNearbyDoor(){const interior=activeInterior();if(interior){interior.interact(player.group.position);return}if(nearbyDoor)toggleDoor(nearbyDoor)}doorPrompt.addEventListener('click',useNearbyDoor);
+function updateTakePrompt(dt){
+ const p=fallenCrate.getWorldPosition(new THREE.Vector3()),dist=Math.hypot(player.group.position.x-p.x,player.group.position.z-p.z);
+ nearbyCrate=gameStarted&&!crateCollected&&!activeInterior()&&dist<3.1;
+ if(nearbyCrate){const anchor=p.clone();anchor.y+=1.5;anchor.project(camera);takePrompt.style.left=Math.max(12,Math.min(innerWidth-170,(anchor.x*.5+.5)*innerWidth-75))+'px';takePrompt.style.top=Math.max(70,Math.min(innerHeight-100,(-anchor.y*.5+.5)*innerHeight-22))+'px';}
+ takePrompt.classList.toggle('visible',nearbyCrate);
+ if(!nearbyCrate){endTake();return;}
+ if(takeHeld){takeProgress=Math.min(1,takeProgress+dt/2);takePrompt.style.setProperty('--take-progress',(takeProgress*100)+'%');takePrompt.textContent='TAKING… '+Math.round(takeProgress*100)+'%';if(takeProgress>=1){crateCollected=true;takeHeld=false;lootSword.visible=false;lootGlow.visible=false;playerInventory.push('wooden_sword');hasWoodenSword=true;saveInventory();inventoryBadge.textContent='INVENTORY · WOODEN SWORD';inventoryBadge.classList.add('visible');const pos=player.group.position.clone(),heading=playerHeading,old=player;scene.remove(old.group);player=createPeasant({cls:'knight',tier:1,female:selectedFemale});const update=player.update.bind(player);player.update=function(delta){update(delta);if(activeInterior())player.group.position.y-=100;};player.hair(0);player.group.position.copy(pos);player.group.rotation.y=heading;player.group.name='PLAYER_KNIGHT_SWORDSMAN';scene.add(player.group);player.move='idle';takePrompt.textContent='SWORD ACQUIRED';takePrompt.classList.remove('visible');takeProgress=0;}}
+ else{takePrompt.textContent='HOLD TO TAKE';takePrompt.style.setProperty('--take-progress','0%');}
+}
 function doorPointerAction(e){if(!gameStarted)return;const rect=renderer.domElement.getBoundingClientRect();doorPointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);doorRaycaster.setFromCamera(doorPointer,camera);const handles=interactiveDoors.map(d=>d.handle).filter(Boolean);const hit=doorRaycaster.intersectObjects(handles,false)[0];if(hit){const d=interactiveDoors.find(v=>v.handle===hit.object);if(d&&doorWorldPosition(d).distanceTo(player.group.position)<5.2)toggleDoor(d)}}renderer.domElement.addEventListener('pointerdown',doorPointerAction);
 function updateDoors(dt){
  let best=null,bestDist=5.2;
@@ -764,8 +812,8 @@ function setPlayerKey(code,down){
  if(code==='KeyD'||code==='ArrowRight')playerInput.right=down;
  if(code==='ShiftLeft'||code==='ShiftRight')playerInput.sprint=down;
 }
-addEventListener('keydown',e=>{setPlayerKey(e.code,true);if(e.code==='KeyE'){useNearbyDoor();e.preventDefault()}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()},{passive:false});
-addEventListener('keyup',e=>setPlayerKey(e.code,false));
+addEventListener('keydown',e=>{setPlayerKey(e.code,true);if(e.code==='KeyE'){if(nearbyCrate)beginTake(e);else useNearbyDoor();e.preventDefault()}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()},{passive:false});
+addEventListener('keyup',e=>{setPlayerKey(e.code,false);if(e.code==='KeyE')endTake()});
 addEventListener('blur',()=>{Object.keys(playerInput).forEach(k=>playerInput[k]=false)});
 const mobileHud=document.createElement('div');
 mobileHud.id='mobile-hud';
@@ -805,12 +853,14 @@ stickBase.addEventListener('pointerup',e=>{if(e.pointerId===stickPointer)resetSt
 stickBase.addEventListener('pointercancel',resetStick);
 const runButton=document.getElementById('run-toggle');
 runButton.addEventListener('click',()=>{runEnabled=!runEnabled;playerInput.sprint=runEnabled;runButton.classList.toggle('active',runEnabled);runButton.setAttribute('aria-pressed',String(runEnabled))});
-document.getElementById('attack-button').addEventListener('pointerdown',e=>{if(!gameStarted)return;e.preventDefault();if(!player.isBusy())player.triggerSkill('knife')});
+const attackButton=document.getElementById('attack-button');
+function attackWithEquippedWeapon(){if(!gameStarted||!hasWoodenSword||player.isBusy())return;if(player.triggerSkill('slash')){attackTimer=0;attackHitResolved=false;}}
+attackButton.addEventListener('pointerdown',e=>{e.preventDefault();attackWithEquippedWeapon()});
 const menu=document.createElement('div');menu.id='game-menu';
 menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><div class="gender-label">CHOOSE YOUR CHARACTER</div><div class="gender-picker"><button class="gender-option selected" id="gender-male" type="button" aria-pressed="true">MALE</button><button class="gender-option" id="gender-female" type="button" aria-pressed="false">FEMALE</button></div><button id="download-game" style="margin-top:18px;min-width:190px;padding:13px 20px;border:1px solid #9da98b;background:#18251d;color:#dce8ce;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD / UPDATE GAME</button><div id="download-status" style="margin-top:12px;width:min(300px,80vw);font:10px/1.5 system-ui;color:#d8d2bd">Game files need to be downloaded before playing.</div><div style="width:min(300px,80vw);height:5px;background:#ffffff22;margin-top:7px;border-radius:9px;overflow:hidden"><div id="download-progress" style="height:100%;width:0;background:#d8b66a;transition:width .2s"></div></div><button id="start-game" disabled style="opacity:.45">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
 document.body.appendChild(menu);
 let gameStarted=false;
-const GAME_CACHE='first-reach-assets-v22';
+const GAME_CACHE='first-reach-assets-v23';
 const GAME_FILES=[
  './','./index.html','./starter-character.js','./npc-character.js','./HouseA.js','./HouseB.js','./HouseC.js','./HouseD.js','./HouseE.js','./HouseF.js',
   './assets/tree/t1.glb','./assets/environment/ground/blade.glb','./assets/environment/ground/village_house_kit.glb',
@@ -862,7 +912,7 @@ startButton.addEventListener('click',()=>{
  const updatePlayerOnGround=player.update.bind(player);player.update=function(dt){updatePlayerOnGround(dt);if(activeInterior())player.group.position.y-=100;};
  player.hair(0);player.group.position.copy(position);player.group.rotation.y=playerHeading;
  player.group.name='PLAYER_STARTER_VILLAGER';scene.add(player.group);
- gameStarted=true;menu.classList.add('hidden');mobileHud.classList.add('visible');syncFullscreenButton();
+ gameStarted=true;menu.classList.add('hidden');mobileHud.classList.add('visible');if(hasWoodenSword)inventoryBadge.classList.add('visible');syncFullscreenButton();
 });
 
 
@@ -892,6 +942,8 @@ function animate(now=0){
  const dt=Math.min(Math.max((now-playerFrameTime)/1000,0),.05);playerFrameTime=now||playerFrameTime;if(paused){renderer.render(scene,camera);return}
  player.update(dt);
  updateDoors(dt);
+ updateTakePrompt(dt);
+ if(attackTimer<.72){attackTimer+=dt;if(!attackHitResolved&&attackTimer>=.24&&attackTimer<=.52){attackHitResolved=true;const fx=-Math.sin(playerHeading),fz=-Math.cos(playerHeading);for(const brain of villageNPCs){if(!brain.options?.guard)continue;const target=brain.actor.group.position,dx=target.x-player.group.position.x,dz=target.z-player.group.position.z,dist=Math.hypot(dx,dz),dot=dist>0?(dx*fx+dz*fz)/dist:0;if(dist<1.85&&dot>.35){brain.actor.stagger?.();break;}}}}
  // Keep world-facing yaw outside the animation pose, which resets the rig's root rotation each update.
  player.group.rotation.y=playerHeading;
  // The character rig resolves its local foot clearance during update(); add the terrain elevation afterward.
