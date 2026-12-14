@@ -859,7 +859,7 @@ const chatMessages=chatPanel.querySelector('#chat-messages'),chatInput=chatPanel
 function addChatMessage(name,message){const row=document.createElement('div');row.className='chat-line';const who=document.createElement('b');who.textContent=String(name||'Player').slice(0,16)+': ';row.append(who,document.createTextNode(String(message||'').slice(0,180)));chatMessages.appendChild(row);while(chatMessages.children.length>100)chatMessages.firstChild.remove();chatMessages.scrollTop=chatMessages.scrollHeight;}
 function sendRoomPacket(packet){if(networkState.host){for(const conn of networkState.connections.values())if(conn.open)conn.send(packet);}else if(networkState.hostConn?.open)networkState.hostConn.send(packet);}
 function relayChat(name,message){if(!networkState.peer)return;const packet={type:'chat',name:String(name).slice(0,16),message:String(message).slice(0,180)};if(networkState.host){addChatMessage(packet.name,packet.message);sendRoomPacket(packet);}else if(networkState.hostConn?.open){networkState.hostConn.send(packet);}}
-function cleanNetworkLook(look){const v=look&&typeof look==='object'?look:{};const hex=(n,fallback)=>Number.isFinite(Number(n))?Math.max(0,Math.min(0xffffff,Number(n)|0)):fallback;return {female:!!v.female,hairStyle:Math.max(0,Math.min(9,Number(v.hairStyle)||0)),hairColor:hex(v.hairColor,0x563d28),skinColor:hex(v.skinColor,0xdfa986),topColor:hex(v.topColor,0xd7ccb6),bottomColor:hex(v.bottomColor,0xb6a078),accentColor:hex(v.accentColor,0x4a3221)};}function localNetworkLook(){return cleanNetworkLook(characterLook);}function localNetworkProfile(){return {look:localNetworkLook(),classId:player.group.name.includes('KNIGHT')?'knight':'starter',level:Math.max(1,Number(playerLevel)||1),health:Math.max(0,Number(playerHealth)||0),maxHealth:Math.max(1,Number(playerMaxHealth)||80),inventory:Array.isArray(playerInventory)?playerInventory.filter(v=>typeof v==='string').slice(0,80):[],quest:typeof spiderQuest==='string'?spiderQuest:'not_started'};}function makeRemotePlayer(id,name,look,classId){let actor=networkState.remotePlayers.get(id);const safeLook=cleanNetworkLook(look||actor?.netLook),safeClass=classId==='knight'?'knight':'starter',signature=JSON.stringify([safeLook,safeClass]);if(actor&&actor.netLookSignature!==signature){const position=actor.group.position.clone(),heading=actor.group.rotation.y,move=actor.move;scene.remove(actor.group);actor=createPeasant({cls:safeClass,tier:safeClass==='knight'?1:0,female:safeLook.female,hairStyle:safeLook.hairStyle,hairColor:safeLook.hairColor,skinColor:safeLook.skinColor,clothingColors:{top:safeLook.topColor,bottom:safeLook.bottomColor,accent:safeLook.accentColor}});actor.group.position.copy(position);actor.group.rotation.y=heading;actor.move=move;actor.group.name='REMOTE_PLAYER_'+id;actor.group.userData.cameraCollision=false;scene.add(actor.group);networkState.remotePlayers.set(id,actor);}if(!actor){actor=createPeasant({cls:safeClass,tier:safeClass==='knight'?1:0,female:safeLook.female,hairStyle:safeLook.hairStyle,hairColor:safeLook.hairColor,skinColor:safeLook.skinColor,clothingColors:{top:safeLook.topColor,bottom:safeLook.bottomColor,accent:safeLook.accentColor}});actor.group.name='REMOTE_PLAYER_'+id;actor.group.userData.cameraCollision=false;scene.add(actor.group);networkState.remotePlayers.set(id,actor);}actor.netLook=safeLook;actor.netClass=safeClass;actor.netLookSignature=signature;actor.remoteName=name||actor.remoteName||'Player';return actor;}
+function cleanNetworkLook(look){const v=look&&typeof look==='object'?look:{};const hex=(n,fallback)=>Number.isFinite(Number(n))?Math.max(0,Math.min(0xffffff,Number(n)|0)):fallback;return {female:!!v.female,hairStyle:Math.max(0,Math.min(9,Number(v.hairStyle)||0)),hairColor:hex(v.hairColor,0x563d28),skinColor:hex(v.skinColor,0xdfa986),topColor:hex(v.topColor,0xd7ccb6),bottomColor:hex(v.bottomColor,0xb6a078),accentColor:hex(v.accentColor,0x4a3221)};}function localNetworkLook(){return cleanNetworkLook(characterLook);}function localNetworkProfile(){return {look:localNetworkLook(),classId:player.group.name.includes('KNIGHT')?'knight':'starter',level:Math.max(1,Number(playerLevel)||1),health:Math.max(0,Number(playerHealth)||0),maxHealth:Math.max(1,Number(playerMaxHealth)||80),inventory:Array.isArray(playerInventory)?playerInventory.filter(v=>typeof v==='string').slice(0,80):[],quest:typeof spiderQuest==='string'?spiderQuest:'not_started',xp:playerXP};}function makeRemotePlayer(id,name,look,classId){let actor=networkState.remotePlayers.get(id);const safeLook=cleanNetworkLook(look||actor?.netLook),safeClass=classId==='knight'?'knight':'starter',signature=JSON.stringify([safeLook,safeClass]);if(actor&&actor.netLookSignature!==signature){const position=actor.group.position.clone(),heading=actor.group.rotation.y,move=actor.move;scene.remove(actor.group);actor=createPeasant({cls:safeClass,tier:safeClass==='knight'?1:0,female:safeLook.female,hairStyle:safeLook.hairStyle,hairColor:safeLook.hairColor,skinColor:safeLook.skinColor,clothingColors:{top:safeLook.topColor,bottom:safeLook.bottomColor,accent:safeLook.accentColor}});actor.group.position.copy(position);actor.group.rotation.y=heading;actor.move=move;actor.group.name='REMOTE_PLAYER_'+id;actor.group.userData.cameraCollision=false;scene.add(actor.group);networkState.remotePlayers.set(id,actor);}if(!actor){actor=createPeasant({cls:safeClass,tier:safeClass==='knight'?1:0,female:safeLook.female,hairStyle:safeLook.hairStyle,hairColor:safeLook.hairColor,skinColor:safeLook.skinColor,clothingColors:{top:safeLook.topColor,bottom:safeLook.bottomColor,accent:safeLook.accentColor}});actor.group.name='REMOTE_PLAYER_'+id;actor.group.userData.cameraCollision=false;scene.add(actor.group);networkState.remotePlayers.set(id,actor);}actor.netLook=safeLook;actor.netClass=safeClass;actor.netLookSignature=signature;actor.remoteName=name||actor.remoteName||'Player';return actor;}
 function removeRemotePlayer(id){const actor=networkState.remotePlayers.get(id);if(!actor)return;scene.remove(actor.group);networkState.remotePlayers.delete(id);}
 function setNetworkStatus(s){mpStatus.textContent=s;}
 function handleHostConnection(conn){
@@ -884,7 +884,7 @@ lootSword.visible=!hasWoodenSword;lootGlow.visible=!hasWoodenSword;
 function saveInventory(){try{localStorage.setItem(INVENTORY_KEY,JSON.stringify(playerInventory));}catch(error){console.warn('Inventory save failed:',error)};refreshInventoryBadge();}
 function refreshInventoryBadge(){const counts={};for(const id of playerInventory)counts[id]=(counts[id]||0)+1;const labels=[];if(hasWoodenSword)labels.push('WOODEN SWORD');if(playerInventory.includes('torch'))labels.push('TORCH');if(counts.spider_fluid)labels.push('SPIDER FLUID ×'+counts.spider_fluid);if(counts.spider_eye)labels.push('SPIDER EYE ×'+counts.spider_eye);inventoryBadge.textContent='INVENTORY · '+(labels.join(' · ')||'EMPTY');}
 let playerCamYaw=0,playerCamPitch=.32,playerCamRadius=5.8;
-let playerLevel=1,playerMaxHealth=80,playerHealth=80;
+let playerLevel=1,playerMaxHealth=80,playerHealth=80;const XP_KEY='first-reach-player-xp-v1';let playerXP=0;try{playerXP=Math.max(0,Number(localStorage.getItem(XP_KEY))||0)}catch{}
 let playerHeading=0;
 let playMode=true,playerSpeed=3.2;
 const doorPrompt=document.createElement('button');doorPrompt.id='door-prompt';doorPrompt.type='button';doorPrompt.textContent='E  OPEN DOOR';document.body.appendChild(doorPrompt);const doorRaycaster=new THREE.Raycaster(),doorPointer=new THREE.Vector2();let nearbyDoor=null;
@@ -1010,58 +1010,26 @@ function leaveHouseIfAtExit(){
 }
 function createDungeonEntrance(){
  const root=new THREE.Group();root.name='NORTH_DUNGEON_ENTRANCE';
- const cx=-48,cz=-107;
- root.position.set(cx,heightAt(cx,cz),cz);
+ const cx=-48,cz=-107;root.position.set(cx,heightAt(cx,cz),cz);
  const stone=new THREE.MeshStandardMaterial({color:0x55534c,roughness:1,flatShading:true});
- const darkStone=new THREE.MeshStandardMaterial({color:0x242521,roughness:1,side:THREE.DoubleSide});
- const inner=new THREE.MeshStandardMaterial({color:0x111512,roughness:1,side:THREE.DoubleSide});
+ const inner=new THREE.MeshStandardMaterial({color:0x080a08,roughness:1,side:THREE.DoubleSide});
  const rockGeo=new THREE.IcosahedronGeometry(1,1);
- function boulder(x,y,z,sx,sy,sz,seed){
-  const mesh=new THREE.Mesh(rockGeo,stone);
-  mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);
-  mesh.rotation.set(seed*.7,seed*1.3,seed*.37);
-  mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);
- }
- // Dark opening and a short shadowed throat, facing south toward the village.
- const mouthShape=new THREE.Shape();mouthShape.absellipse(0,2.35,2.05,2.45,0,Math.PI*2,false,0);
- const mouth=new THREE.Mesh(new THREE.ShapeGeometry(mouthShape,20),inner);
- mouth.position.set(0,0,-1.15);root.add(mouth);
- const throat=new THREE.Mesh(new THREE.CylinderGeometry(2.0,2.15,13,14,1,true),darkStone);
- throat.rotation.x=Math.PI/2;throat.position.set(0,2.25,-7.1);root.add(throat);
- // Broken natural stone arch; leave a clear central passage.
- boulder(-2.45,1.25,0,1.35,1.8,1.35,.4);
- boulder(-2.9,2.65,-.1,1.15,1.5,1.25,1.1);
- boulder(-2.2,3.65,-.35,1.25,1.1,1.2,2.1);
- boulder(2.45,1.2,0,1.35,1.75,1.35,1.7);
- boulder(2.9,2.65,-.1,1.15,1.5,1.25,2.8);
- boulder(2.15,3.65,-.35,1.25,1.1,1.2,3.3);
- boulder(-.15,4.45,-.55,1.65,.85,1.25,4.2);
- boulder(1.15,4.2,-.45,1.35,.85,1.2,5.1);
- // Scatter smaller broken rock around the shoulders of the entrance.
- for(let i=0;i<12;i++){
-  const side=i%2?-1:1,step=Math.floor(i/2);
-  boulder(side*(3.2+((step*7)%3)*.35),.35+(step%3)*.35,.5+(step%4)*.65,.55+(step%2)*.25,.45+(step%3)*.16,.55,step*.71+i*.13);
- }
- const apron=new THREE.Mesh(new THREE.CircleGeometry(4.4,20),new THREE.MeshStandardMaterial({color:0x4b4b42,roughness:1}));
- apron.rotation.x=-Math.PI/2;apron.position.set(0,.035,1.25);root.add(apron);
- const pathMat=new THREE.MeshStandardMaterial({color:0x77715f,roughness:1});
- const path=new THREE.Mesh(new THREE.PlaneGeometry(3.4,17),pathMat);
- path.rotation.x=-Math.PI/2;path.position.set(0,.025,9.5);root.add(path);
- for(let i=0;i<18;i++){
-  const x=((i*17)%11-5)*.43,z=3+(i*13)%14;
-  const pebble=new THREE.Mesh(rockGeo,stone);
-  pebble.position.set(x,.08,z);pebble.scale.set(.18+(i%3)*.09,.08,.22+(i%4)*.07);pebble.rotation.y=i*.73;root.add(pebble);
- }
- scene.add(root);
- return {root,x:cx,z:cz};
+ function boulder(x,y,z,sx,sy,sz,seed){const mesh=new THREE.Mesh(rockGeo,stone);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);mesh.rotation.set(seed*.7,seed*1.3,seed*.37);mesh.castShadow=true;root.add(mesh);}
+ const mouthShape=new THREE.Shape();mouthShape.absellipse(0,1.55,1.25,1.55,0,Math.PI*2,false,0);
+ const mouth=new THREE.Mesh(new THREE.ShapeGeometry(mouthShape,18),inner);mouth.position.set(0,0,-.7);root.add(mouth);
+ boulder(-1.55,.8,0,.78,1.15,.9,.4);boulder(-1.8,1.8,-.1,.75,1,.85,1.1);boulder(-1.25,2.65,-.25,.85,.55,.8,2.1);
+ boulder(1.55,.8,0,.78,1.15,.9,1.7);boulder(1.8,1.8,-.1,.75,1,.85,2.8);boulder(1.25,2.65,-.25,.85,.55,.8,3.3);boulder(-.1,3.05,-.35,1.1,.45,.85,4.2);
+ for(let i=0;i<8;i++){const side=i%2?-1:1,step=Math.floor(i/2);boulder(side*(2+(step%2)*.25),.22+(step%2)*.18,.4+(step%3)*.45,.38,.3,.42,step*.71+i*.13);}
+ const apron=new THREE.Mesh(new THREE.CircleGeometry(2.8,18),new THREE.MeshStandardMaterial({color:0x4b4b42,roughness:1}));apron.rotation.x=-Math.PI/2;apron.position.set(0,.025,1.1);root.add(apron);
+ scene.add(root);return {root,x:cx,z:cz};
 }
 const dungeonEntrance=createDungeonEntrance();
-const spiderDungeon=createSpiderDungeon(THREE,scene,{x:dungeonEntrance.x,z:dungeonEntrance.z-14});
+const spiderDungeon=createSpiderDungeon(THREE,scene,{x:dungeonEntrance.x,z:dungeonEntrance.z});
 function blockedByHouse(x,z){
   if(spiderDungeon.isBlocked(x,z))return true;
  // The rock shoulders are solid; the central cave mouth remains passable.
  const dx=x-dungeonEntrance.x,dz=z-dungeonEntrance.z;
- if(Math.abs(dx)<3.65&&Math.abs(dz)<2.2&&Math.abs(dx)>1.55)return true;
+ if(Math.abs(dx)<2.15&&Math.abs(dz)<1.5&&Math.abs(dx)>1.15)return true;
  if(Math.abs(dx)<1.55&&dz< -12&&dz> -14)return true;
  const radius=.48;
  for(const c of houseColliders){
@@ -1087,7 +1055,7 @@ function blockedByHouse(x,z){
  }
  return false;
 }
-function setPlayerKey(code,down){
+let dungeonTransitionCooldown=0;function teleportPlayer(x,y,z,heading=0){player.group.position.set(x,y,z);playerHeading=heading;player.group.rotation.y=heading;playerCamYaw=0;playerCamPitch=.32;playerCamRadius=5.8;cameraCurrentDistance=playerCamRadius;playerInput.forward=playerInput.back=playerInput.left=playerInput.right=playerInput.sprint=false;}function updateDungeonTransition(dt){dungeonTransitionCooldown=Math.max(0,dungeonTransitionCooldown-dt);const p=player.group.position;if(!spiderDungeon.active){const dx=p.x-dungeonEntrance.x,dz=p.z-dungeonEntrance.z;if(dungeonTransitionCooldown<=0&&Math.abs(dx)<1.45&&dz<-.45&&dz>-3.8){const spawn=spiderDungeon.enter(1,1);teleportPlayer(spawn.x,spawn.y,spawn.z,spawn.heading);torchLit=true;playerTorch?.userData.setLit(true);torchButton.textContent='TORCH · ON';torchButton.style.background='#624321';dungeonTransitionCooldown=1.5;}}else if(dungeonTransitionCooldown<=0){if(spiderDungeon.isRoomGate(p.x,p.z)){const spawn=spiderDungeon.advanceRoom();if(spawn)teleportPlayer(spawn.x,spawn.y,spawn.z,spawn.heading);dungeonTransitionCooldown=1.5;}else if(spiderDungeon.isLevelExit(p.x,p.z)){if(spiderDungeon.level<5){const spawn=spiderDungeon.advanceRoom();if(spawn)teleportPlayer(spawn.x,spawn.y,spawn.z,spawn.heading);}else{const spawn=spiderDungeon.leave();teleportPlayer(spawn.x,spawn.y,spawn.z,spawn.heading);dungeonTransitionCooldown=1.5;}}}}function setPlayerKey(code,down){
  if(code==='KeyW'||code==='ArrowUp')playerInput.forward=down;
  if(code==='KeyS'||code==='ArrowDown')playerInput.back=down;
  if(code==='KeyA'||code==='ArrowLeft')playerInput.left=down;
@@ -1277,13 +1245,13 @@ function animate(now=0){
  updateMultiplayer(dt,now);
  updateDoors(dt);
  updateTakePrompt(dt);
- if(attackTimer>=0&&attackTimer<.72){attackTimer+=dt;if(!attackHitResolved&&attackTimer>=.24&&attackTimer<=.52){attackHitResolved=true;spiderDungeon.hitInFront(player.group.position,playerHeading,playerInventory);const fx=Math.sin(playerHeading),fz=Math.cos(playerHeading);for(const brain of villageNPCs){if(!brain.isGuard)continue;const target=brain.actor.group.position,dx=target.x-player.group.position.x,dz=target.z-player.group.position.z,dist=Math.hypot(dx,dz),dot=dist>0?(dx*fx+dz*fz)/dist:0;if(dist<1.85&&dot>.35){brain.actor.stagger?.();break;}}}if(attackTimer>=.72)attackTimer=-1;}
+ if(attackTimer>=0&&attackTimer<.72){attackTimer+=dt;if(!attackHitResolved&&attackTimer>=.24&&attackTimer<=.52){attackHitResolved=true;const kill=spiderDungeon.hitInFront(player.group.position,playerHeading,playerInventory);if(kill?.xp){playerXP+=kill.xp;try{localStorage.setItem(XP_KEY,String(playerXP))}catch{}}const fx=Math.sin(playerHeading),fz=Math.cos(playerHeading);for(const brain of villageNPCs){if(!brain.isGuard)continue;const target=brain.actor.group.position,dx=target.x-player.group.position.x,dz=target.z-player.group.position.z,dist=Math.hypot(dx,dz),dot=dist>0?(dx*fx+dz*fz)/dist:0;if(dist<1.85&&dot>.35){brain.actor.stagger?.();break;}}}if(attackTimer>=.72)attackTimer=-1;}
  // Keep world-facing yaw outside the animation pose, which resets the rig's root rotation each update.
  player.group.rotation.y=playerHeading;
  // The character rig resolves its local foot clearance during update(); add the terrain elevation afterward.
  player.group.position.y+=heightAt(player.group.position.x,player.group.position.z);
  updateVillageNPCs(dt);if(networkState.peer&&!networkState.host)updateRemoteVillageNPCs(dt);
- spiderDungeon.update(dt,player.group.position,now*.001,playerInventory,saveInventory);
+ spiderDungeon.update(dt,player.group.position,now*.001,playerInventory,saveInventory);updateDungeonTransition(dt);
  for(let i=0;i<stableHorses.length;i++){
   const item=stableHorses[i],following=activeLeadHorse===i&&!activeInterior();
   const inputMag=Math.hypot((playerInput.left?1:0)-(playerInput.right?1:0),(playerInput.forward?1:0)-(playerInput.back?1:0));
@@ -1389,7 +1357,7 @@ function animate(now=0){
   birds.forEach((b,i)=>{b.group.position.set(Math.sin(time*.12+b.phase)*110,65+Math.sin(time*.8+b.phase)*5,Math.cos(time*.1+b.phase)*120);b.group.rotation.y=time*.12+b.phase});
  clouds.forEach((c,i)=>{c.position.x+=.012;if(c.position.x>320)c.position.x=-320});
  smoke.forEach((p)=>{p.mesh.position.y=p.base.y+(time*1.6+p.phase)%9;p.mesh.position.x=p.base.x+Math.sin(time+p.phase)*.7;p.mesh.material.opacity=.2*(1-((p.mesh.position.y-p.base.y)/9))});
- updateDayNight(dayTime);const caveDark=spiderDungeon.isInside(player.group.position.x,player.group.position.z);sun.intensity=caveDark?0:sun.intensity;fill.intensity=caveDark?0:fill.intensity;worldHemi.intensity=caveDark ? 0.025 : 1.55;renderer.render(scene,camera);// Development coordinate readout removed.
+ updateDayNight(dayTime);const caveDark=spiderDungeon.active;sun.intensity=caveDark?0:sun.intensity;fill.intensity=caveDark?0:fill.intensity;worldHemi.intensity=caveDark ? 0.025 : 1.55;renderer.render(scene,camera);// Development coordinate readout removed.
 }
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25))});
