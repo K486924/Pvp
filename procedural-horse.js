@@ -209,5 +209,5 @@ function createHorse(v){
 export function createStableHorse(variantIndex=0){
  const v=VARS[Math.max(0,Math.min(VARS.length-1,variantIndex|0))];
  const horse=createHorse(v);
- return {root:horse.root,hair:horse.hair,update:horse.update,name:v.name};
+ return {root:horse.root,hair:horse.hair,update:horse.update,name:v.name,mountPoint:()=>horse.root.localToWorld(V(.3,2.25,0))};
 }
