@@ -120,39 +120,8 @@ function makeTerrainChunk(cx,cz){
  mesh.receiveShadow=true;mesh.frustumCulled=true;mesh.name='TERRAIN_CHUNK_'+cx+'_'+cz;scene.add(mesh);terrainChunks.push(mesh);
 }
 for(let z=0;z<CHUNK_COUNT;z++)for(let x=0;x<CHUNK_COUNT;x++)makeTerrainChunk(x,z);
-const treeData=[];
 let rng=SEED;function rand(){rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296}
 function inVillage(x,z){return Math.hypot(x+35,z-25)<100}
-function addInstancedModel(root,entries,targetHeight,scaleFactor=1,parent=scene){
- root.updateMatrixWorld(true);
- const bounds=new THREE.Box3().setFromObject(root);
- const size=bounds.getSize(new THREE.Vector3());
- const centre=bounds.getCenter(new THREE.Vector3());
- const normalScale=targetHeight/Math.max(.001,size.y);
- const normalise=new THREE.Matrix4().makeTranslation(-centre.x*normalScale,-bounds.min.y*normalScale,-centre.z*normalScale)
-  .multiply(new THREE.Matrix4().makeScale(normalScale,normalScale,normalScale));
- const sources=[];
- root.traverse(obj=>{if(obj.isMesh&&obj.geometry&&obj.material)sources.push(obj)});
- for(const source of sources){
-  const geometry=source.geometry.clone();
-  const mesh=new THREE.InstancedMesh(geometry,source.material,entries.length);
-  mesh.name='GLB_INSTANCED_'+(root.name||'asset');
-  const sourceMatrix=normalise.clone().multiply(source.matrixWorld);
-  const base=new THREE.Matrix4(),rotation=new THREE.Matrix4(),scaling=new THREE.Matrix4(),world=new THREE.Matrix4();
-  const dummy=new THREE.Object3D();
-  for(let i=0;i<entries.length;i++){
-   const e=entries[i];
-   dummy.position.set(e.x,e.y,e.z);dummy.rotation.set(0,e.rotation||0,0);
-   const sc=(e.scale||1)*scaleFactor;
-   dummy.scale.setScalar(sc);dummy.updateMatrix();
-   world.multiplyMatrices(dummy.matrix,sourceMatrix);
-   mesh.setMatrixAt(i,world);
-  }
-  mesh.instanceMatrix.needsUpdate=true;mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-  mesh.frustumCulled=true;mesh.castShadow=false;mesh.receiveShadow=true;
-  mesh.computeBoundingSphere();parent.add(mesh);
- }
-}
 // Tree placement and tree GLB loading removed: this world is now tree-free.
 // Dense, edge-to-edge blade placement. Village grass is restricted to irregular yard patches.
 const GRASS_STEP=.48;
@@ -400,7 +369,7 @@ fallbackHouse(68,22,10,8,5,2.2);
 
 
 
-// Farm windmill removed with the farmland.
+// Farm machinery removed with the farmland.
 
 // Ambient birds, smoke and clouds remain; farm animals removed.
 const birds=[],smoke=[],clouds=[];
