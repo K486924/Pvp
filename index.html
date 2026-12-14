@@ -685,7 +685,7 @@ function enterHouseAIfReady(){
   const state={position:player.group.position.clone(),heading:playerHeading,camYaw:playerCamYaw,camPitch:playerCamPitch,camRadius:playerCamRadius};
   houseExteriorStates[which]=state;
   interior.enter();player.group.position.copy(interior.spawn.position);playerHeading=interior.spawn.heading;playerCamYaw=interior.spawn.camYaw;
-  playerCamPitch=.20;playerCamRadius=5.4;
+  playerCamPitch=.20;playerCamRadius=5.4;cameraCurrentDistance=playerCamRadius;
   playerInput.forward=playerInput.back=playerInput.left=playerInput.right=playerInput.sprint=false;
   return true;
  }
@@ -695,7 +695,7 @@ function leaveHouseIfAtExit(){
  const interior=activeInterior();if(!interior||!interior.isAtExit(player.group.position))return false;
  interior.leave();
  const which=interior.id.slice(-1).toUpperCase(),state=houseExteriorStates[which];
- if(state){player.group.position.copy(state.position);playerHeading=state.heading;playerCamYaw=state.camYaw;playerCamPitch=state.camPitch;playerCamRadius=state.camRadius;}
+ if(state){player.group.position.copy(state.position);playerHeading=state.heading;playerCamYaw=state.camYaw;playerCamPitch=state.camPitch;playerCamRadius=state.camRadius;cameraCurrentDistance=playerCamRadius;}
  houseExteriorStates[which]=null;
  houseEntryCooldown=1.5;
  playerInput.forward=playerInput.back=playerInput.left=playerInput.right=playerInput.sprint=false;
@@ -890,7 +890,8 @@ function animate(now=0){
   cameraDirection.set(Math.sin(playerCamYaw)*cp,Math.sin(playerCamPitch),-Math.cos(playerCamYaw)*cp).normalize();
   cameraRaycaster.set(cameraTarget,cameraDirection);
   cameraRaycaster.near=.22;cameraRaycaster.far=desiredDist;
-  const cameraHits=cameraRaycaster.intersectObjects(scene.children,true);
+  const interiorForCamera=activeInterior();
+  const cameraHits=cameraRaycaster.intersectObjects(interiorForCamera?[interiorForCamera.group]:scene.children,true);
   let safeDist=desiredDist;
   for(const hit of cameraHits){
    let node=hit.object,ignore=false;
@@ -901,6 +902,7 @@ function animate(now=0){
   const cameraEase=safeDist<cameraCurrentDistance?18:5;
   cameraCurrentDistance=THREE.MathUtils.damp(cameraCurrentDistance,safeDist,cameraEase,dt);
   camera.position.copy(cameraTarget).addScaledVector(cameraDirection,cameraCurrentDistance);
+  if(interiorForCamera)interiorForCamera.constrainCamera(camera,cameraTarget);
   camera.lookAt(cameraTarget);
  }
  if(houseEntryCooldown>0)houseEntryCooldown=Math.max(0,houseEntryCooldown-dt);
