@@ -157,7 +157,7 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.12;
 document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe5f0d8,0x66745a,1.55));
+const worldHemi=new THREE.HemisphereLight(0xe5f0d8,0x66745a,1.55);scene.add(worldHemi);
 const sun=new THREE.DirectionalLight(0xffedcf,2.15);
 sun.position.set(-170,260,130);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
@@ -846,9 +846,10 @@ const playerInput={forward:false,back:false,left:false,right:false,sprint:false}
 const INVENTORY_KEY='first-reach-player-inventory-v1';
 let playerInventory=[];try{const saved=JSON.parse(localStorage.getItem(INVENTORY_KEY)||'[]');if(Array.isArray(saved))playerInventory=saved.filter(v=>typeof v==='string');}catch{}
 let hasWoodenSword=playerInventory.includes('wooden_sword');
+const QUEST_KEY='first-reach-spider-quest-v1';let spiderQuest='not_started';try{const q=localStorage.getItem(QUEST_KEY);if(q==='active'||q==='complete')spiderQuest=q;}catch{}
 lootSword.visible=!hasWoodenSword;lootGlow.visible=!hasWoodenSword;
 function saveInventory(){try{localStorage.setItem(INVENTORY_KEY,JSON.stringify(playerInventory));}catch(error){console.warn('Inventory save failed:',error)};refreshInventoryBadge();}
-function refreshInventoryBadge(){const counts={};for(const id of playerInventory)counts[id]=(counts[id]||0)+1;const labels=[];if(hasWoodenSword)labels.push('WOODEN SWORD');if(counts.spider_fluid)labels.push('SPIDER FLUID ×'+counts.spider_fluid);if(counts.spider_eye)labels.push('SPIDER EYE ×'+counts.spider_eye);inventoryBadge.textContent='INVENTORY · '+(labels.join(' · ')||'EMPTY');}
+function refreshInventoryBadge(){const counts={};for(const id of playerInventory)counts[id]=(counts[id]||0)+1;const labels=[];if(hasWoodenSword)labels.push('WOODEN SWORD');if(playerInventory.includes('torch'))labels.push('TORCH');if(counts.spider_fluid)labels.push('SPIDER FLUID ×'+counts.spider_fluid);if(counts.spider_eye)labels.push('SPIDER EYE ×'+counts.spider_eye);inventoryBadge.textContent='INVENTORY · '+(labels.join(' · ')||'EMPTY');}
 let playerCamYaw=0,playerCamPitch=.32,playerCamRadius=5.8;
 let playerLevel=1,playerMaxHealth=80,playerHealth=80;
 let playerHeading=0;
@@ -888,6 +889,25 @@ function updateStableInteraction(){
 
 const inventoryBadge=document.createElement('div');inventoryBadge.id='inventory-badge';inventoryBadge.textContent=hasWoodenSword?'INVENTORY · WOODEN SWORD':'INVENTORY · EMPTY';document.body.appendChild(inventoryBadge);
 refreshInventoryBadge();
+// The elder's first-journey quest and the player's reusable starter torch.
+const elderBrain=villageNPCs.find(v=>v.actor.group.name==='VILLAGE_NPC_VILLAGE_ELDER');
+const questHud=document.createElement('div');questHud.style.cssText='position:fixed;z-index:43;top:calc(54px + env(safe-area-inset-top));left:12px;max-width:min(245px,72vw);padding:9px 11px;border:1px solid #d8b66a77;border-radius:7px;background:#111b16e8;color:#e8d8b1;font:800 9px/1.5 system-ui;letter-spacing:.07em;display:none;pointer-events:none';document.body.appendChild(questHud);
+function updateQuestHud(){if(spiderQuest!=='active'){questHud.style.display='none';return;}const eyes=playerInventory.filter(v=>v==='spider_eye').length,fluid=playerInventory.filter(v=>v==='spider_fluid').length;questHud.innerHTML='ELDER\'S REQUEST<br>SPIDER EYES · '+Math.min(3,eyes)+' / 3<br>SPIDER FLUID · '+Math.min(5,fluid)+' / 5';questHud.style.display='block';}
+const elderPrompt=document.createElement('button');elderPrompt.id='elder-talk-prompt';elderPrompt.type='button';elderPrompt.textContent='SPEAK TO THE ELDER';elderPrompt.style.cssText='position:fixed;z-index:64;display:none;transform:translate(-50%,-50%);padding:10px 14px;border:1px solid #d9bd78;border-radius:7px;background:#171c16ed;color:#f2dfad;font:800 10px system-ui;letter-spacing:.08em';document.body.appendChild(elderPrompt);
+const elderDialog=document.createElement('div');elderDialog.id='elder-dialog';elderDialog.style.cssText='position:fixed;z-index:95;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,90vw);padding:17px;border:1px solid #c7a967;border-radius:9px;background:#111914f5;color:#eee5d0;box-shadow:0 12px 40px #000b;display:none;font:12px/1.55 system-ui';elderDialog.innerHTML='<div style="font:800 10px system-ui;letter-spacing:.16em;color:#e4c77f;margin-bottom:10px">VILLAGE ELDER</div><div id="elder-dialog-text"></div><div id="elder-dialog-actions" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"></div>';document.body.appendChild(elderDialog);
+const elderText=elderDialog.querySelector('#elder-dialog-text'),elderActions=elderDialog.querySelector('#elder-dialog-actions');
+function saveQuest(){try{localStorage.setItem(QUEST_KEY,spiderQuest);}catch{}updateQuestHud();}
+function elderMessage(text,buttons){elderText.textContent=text;elderActions.replaceChildren();for(const [label,fn] of buttons){const b=document.createElement('button');b.textContent=label;b.style.cssText='flex:1;min-width:110px;padding:10px;border:1px solid #a58b58;border-radius:6px;background:#293328;color:#f6e8c8;font:700 10px system-ui';b.onclick=fn;elderActions.appendChild(b);}elderDialog.style.display='block';}
+function elderClose(){elderDialog.style.display='none';}
+function openElderDialogue(){if(spiderQuest==='not_started'){elderMessage('The old tunnels beneath the northern hills have become a nest. Take this torch; its flame will guide you where daylight cannot reach. Bring me three spider eyes and five measures of spider fluid. The eyes are for my alchemist, and the fluid will be used to weave strong fibre.',[['ACCEPT QUEST',()=>{spiderQuest='active';saveQuest();elderClose();}],['LATER',elderClose]]);}else if(spiderQuest==='active'){const eyes=playerInventory.filter(v=>v==='spider_eye').length,fluid=playerInventory.filter(v=>v==='spider_fluid').length;if(eyes>=3&&fluid>=5){elderMessage('You have returned with everything I asked for. The village is in your debt. The alchemist and weavers will put these materials to good use.',[['COMPLETE QUEST',()=>{for(let i=0;i<3;i++)playerInventory.splice(playerInventory.indexOf('spider_eye'),1);for(let i=0;i<5;i++)playerInventory.splice(playerInventory.indexOf('spider_fluid'),1);spiderQuest='complete';saveInventory();saveQuest();elderClose();}]]);}else elderMessage('The cave still needs clearing. Bring me three spider eyes and five spider fluids. You have '+eyes+'/3 eyes and '+fluid+'/5 fluids.',[['UNDERSTOOD',elderClose]]);}else elderMessage('You have done well. The village remembers your help.',[['CLOSE',elderClose]]);}
+elderPrompt.addEventListener('click',openElderDialogue);
+function updateElderInteraction(){if(!gameStarted||activeInterior()||!elderBrain){elderPrompt.style.display='none';return;}const p=elderBrain.actor.group.position,dist=Math.hypot(p.x-player.group.position.x,p.z-player.group.position.z),show=elderBrain.actor.group.visible&&dist<3.3;if(show){const a=new THREE.Vector3(p.x,p.y+2.25,p.z).project(camera);elderPrompt.style.left=Math.max(80,Math.min(innerWidth-80,(a.x*.5+.5)*innerWidth))+'px';elderPrompt.style.top=Math.max(55,Math.min(innerHeight-85,(-a.y*.5+.5)*innerHeight))+'px';}elderPrompt.style.display=show?'block':'none';}
+function createPlayerTorch(){const holder=new THREE.Group();holder.name='PLAYER_TORCH';const wood=new THREE.Mesh(new THREE.CylinderGeometry(.045,.065,.72,7),new THREE.MeshStandardMaterial({color:0x684326,roughness:.9}));wood.rotation.x=-.12;wood.position.set(.37,1.02,.16);holder.add(wood);const wrap=new THREE.Mesh(new THREE.CylinderGeometry(.075,.065,.18,7),new THREE.MeshStandardMaterial({color:0x9a8a62,roughness:1}));wrap.rotation.x=-.12;wrap.position.set(.37,1.35,.16);holder.add(wrap);const flame=new THREE.Mesh(new THREE.SphereGeometry(.11,7,6),new THREE.MeshBasicMaterial({color:0xffa33a}));flame.scale.set(.72,1.65,.72);flame.position.set(.37,1.49,.16);holder.add(flame);const glow=new THREE.PointLight(0xffa64a,0,18,1.65);glow.position.set(.37,1.55,.16);holder.add(glow);const inner=new THREE.PointLight(0xffd18a,0,5,2);inner.position.copy(glow.position);holder.add(inner);holder.userData.setLit=lit=>{glow.intensity=lit?4.2:0;inner.intensity=lit?1.2:0;flame.visible=lit;};holder.userData.setLit(false);player.group.add(holder);return holder;}
+let playerTorch=null,torchLit=false;function attachPlayerTorch(){if(playerTorch?.parent)playerTorch.parent.remove(playerTorch);playerTorch=createPlayerTorch();playerTorch.userData.setLit(torchLit);}
+if(!playerInventory.includes('torch')){playerInventory.push('torch');saveInventory();}attachPlayerTorch();
+const torchButton=document.createElement('button');torchButton.type='button';torchButton.textContent='TORCH · OFF';torchButton.style.cssText='position:fixed;z-index:55;right:25px;bottom:calc(130px + env(safe-area-inset-bottom));padding:11px 13px;border:1px solid #d6a75d;border-radius:8px;background:#211b13e8;color:#f4d69a;font:800 10px system-ui;letter-spacing:.08em;display:none;pointer-events:auto';document.body.appendChild(torchButton);
+torchButton.addEventListener('click',()=>{torchLit=!torchLit;playerTorch?.userData.setLit(torchLit);torchButton.textContent='TORCH · '+(torchLit?'ON':'OFF');torchButton.style.background=torchLit?'#624321':'#211b13e8';});
+updateQuestHud();
 let nearbyCrate=false,takeHeld=false,takeProgress=0,crateCollected=hasWoodenSword,attackTimer=-1,attackHitResolved=false;
 function beginTake(e){if(!gameStarted||!nearbyCrate||crateCollected)return;e?.preventDefault?.();if(e?.pointerId!==undefined&&e.currentTarget?.setPointerCapture){try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}}takeHeld=true;}
 function endTake(){takeHeld=false;takeProgress=0;takePrompt.style.setProperty('--take-progress','0%');}
@@ -900,7 +920,7 @@ function updateTakePrompt(dt){
  if(nearbyCrate){const anchor=p.clone();anchor.y+=1.5;anchor.project(camera);takePrompt.style.left=Math.max(12,Math.min(innerWidth-170,(anchor.x*.5+.5)*innerWidth-75))+'px';takePrompt.style.top=Math.max(70,Math.min(innerHeight-100,(-anchor.y*.5+.5)*innerHeight-22))+'px';}
  takePrompt.classList.toggle('visible',nearbyCrate);
  if(!nearbyCrate){endTake();return;}
- if(takeHeld){takeProgress=Math.min(1,takeProgress+dt/2);takePrompt.style.setProperty('--take-progress',(takeProgress*100)+'%');takePrompt.textContent='TAKING… '+Math.round(takeProgress*100)+'%';if(takeProgress>=1){crateCollected=true;takeHeld=false;lootSword.visible=false;lootGlow.visible=false;playerInventory.push('wooden_sword');hasWoodenSword=true;saveInventory();refreshInventoryBadge();inventoryBadge.classList.add('visible');attackButton.disabled=false;const pos=player.group.position.clone(),heading=playerHeading,old=player;scene.remove(old.group);player=createPeasant(playerLookOptions('knight',1));const update=player.update.bind(player);player.update=function(delta){update(delta);if(activeInterior())player.group.position.y-=100;};player.group.position.copy(pos);player.group.rotation.y=heading;player.group.name='PLAYER_KNIGHT_SWORDSMAN';scene.add(player.group);player.move='idle';takePrompt.textContent='SWORD ACQUIRED';takePrompt.classList.remove('visible');takeProgress=0;}}
+ if(takeHeld){takeProgress=Math.min(1,takeProgress+dt/2);takePrompt.style.setProperty('--take-progress',(takeProgress*100)+'%');takePrompt.textContent='TAKING… '+Math.round(takeProgress*100)+'%';if(takeProgress>=1){crateCollected=true;takeHeld=false;lootSword.visible=false;lootGlow.visible=false;playerInventory.push('wooden_sword');hasWoodenSword=true;saveInventory();refreshInventoryBadge();inventoryBadge.classList.add('visible');attackButton.disabled=false;const pos=player.group.position.clone(),heading=playerHeading,old=player;scene.remove(old.group);player=createPeasant(playerLookOptions('knight',1));const update=player.update.bind(player);player.update=function(delta){update(delta);if(activeInterior())player.group.position.y-=100;};player.group.position.copy(pos);player.group.rotation.y=heading;player.group.name='PLAYER_KNIGHT_SWORDSMAN';scene.add(player.group);attachPlayerTorch();player.move='idle';takePrompt.textContent='SWORD ACQUIRED';takePrompt.classList.remove('visible');takeProgress=0;}}
  else{takePrompt.textContent='HOLD TO TAKE';takePrompt.style.setProperty('--take-progress','0%');}
 }
 function doorPointerAction(e){if(!gameStarted)return;const rect=renderer.domElement.getBoundingClientRect();doorPointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);doorRaycaster.setFromCamera(doorPointer,camera);const handles=interactiveDoors.map(d=>d.handle).filter(Boolean);const hit=doorRaycaster.intersectObjects(handles,false)[0];if(hit){const d=interactiveDoors.find(v=>v.handle===hit.object);if(d&&doorWorldPosition(d).distanceTo(player.group.position)<5.2)toggleDoor(d)}}renderer.domElement.addEventListener('pointerdown',doorPointerAction);
@@ -1172,8 +1192,8 @@ startButton.addEventListener('click',()=>{
  player=createPeasant(playerLookOptions(hasWoodenSword?'knight':'starter',hasWoodenSword?1:0));
  const updatePlayerOnGround=player.update.bind(player);player.update=function(dt){updatePlayerOnGround(dt);if(activeInterior())player.group.position.y-=100;};
  player.group.position.copy(position);player.group.rotation.y=playerHeading;
- player.group.name='PLAYER_STARTER_VILLAGER';scene.add(player.group);
- gameStarted=true;menu.classList.add('hidden');mobileHud.classList.add('visible');if(hasWoodenSword)inventoryBadge.classList.add('visible');syncFullscreenButton();
+ player.group.name='PLAYER_STARTER_VILLAGER';scene.add(player.group);attachPlayerTorch();
+ gameStarted=true;menu.classList.add('hidden');mobileHud.classList.add('visible');if(hasWoodenSword)inventoryBadge.classList.add('visible');torchButton.style.display='block';syncFullscreenButton();
 });
 
 
@@ -1220,7 +1240,7 @@ function animate(now=0){
  updateVillageNPCs(dt);
  spiderDungeon.update(dt,player.group.position,now*.001,playerInventory,saveInventory);
  for(const item of stableHorses)item.horse.update(now*.001,dt,0,camera.position);
- updateStableInteraction();
+ updateStableInteraction();updateElderInteraction();updateQuestHud();
  for(const brain of villageNPCs){
   const p=brain.actor.group.position,dx=p.x-player.group.position.x,dz=p.z-player.group.position.z;
   const tag=brain.actor.group.getObjectByName('NPC_NAME_TAG');
@@ -1289,7 +1309,7 @@ function animate(now=0){
   birds.forEach((b,i)=>{b.group.position.set(Math.sin(time*.12+b.phase)*110,65+Math.sin(time*.8+b.phase)*5,Math.cos(time*.1+b.phase)*120);b.group.rotation.y=time*.12+b.phase});
  clouds.forEach((c,i)=>{c.position.x+=.012;if(c.position.x>320)c.position.x=-320});
  smoke.forEach((p)=>{p.mesh.position.y=p.base.y+(time*1.6+p.phase)%9;p.mesh.position.x=p.base.x+Math.sin(time+p.phase)*.7;p.mesh.material.opacity=.2*(1-((p.mesh.position.y-p.base.y)/9))});
- updateDayNight(dayTime);renderer.render(scene,camera);// Development coordinate readout removed.
+ updateDayNight(dayTime);const caveDark=spiderDungeon.isInside(player.group.position.x,player.group.position.z);sun.intensity=caveDark?0:sun.intensity;fill.intensity=caveDark?0:fill.intensity;worldHemi.intensity=caveDark?.025:1.55;renderer.render(scene,camera);// Development coordinate readout removed.
 }
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25))});
