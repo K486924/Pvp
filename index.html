@@ -717,6 +717,7 @@ const playerInput={forward:false,back:false,left:false,right:false,sprint:false}
 const INVENTORY_KEY='first-reach-player-inventory-v1';
 let playerInventory=[];try{const saved=JSON.parse(localStorage.getItem(INVENTORY_KEY)||'[]');if(Array.isArray(saved))playerInventory=saved.filter(v=>typeof v==='string');}catch{}
 let hasWoodenSword=playerInventory.includes('wooden_sword');
+lootSword.visible=!hasWoodenSword;lootGlow.visible=!hasWoodenSword;
 function saveInventory(){try{localStorage.setItem(INVENTORY_KEY,JSON.stringify(playerInventory));}catch(error){console.warn('Inventory save failed:',error)}}
 let playerCamYaw=0,playerCamPitch=.20,playerCamRadius=5.8;
 let playerHeading=0;
