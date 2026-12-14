@@ -500,7 +500,7 @@ function chooseNPCWalk(brain,returnToWork=false){
 }
 function updateVillageNPCs(dt){
  dayTime=(dayTime+dt/360)%1;
- const sunHeight=Math.sin(dayTime*Math.PI*2-Math.PI/2),isNight=sunHeight<.12,isEvening=sunHeight<.48;
+ const sunHeight=Math.sin(dayTime*Math.PI*2-Math.PI/2),isNight=sunHeight<.12,isEvening=sunHeight<.05;
  for(const brain of villageNPCs){
   const actor=brain.actor,pos=actor.group.position;
   if(brain.isGuard){
