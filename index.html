@@ -605,7 +605,7 @@ function animate(now=0){
  // The character rig resolves its local foot clearance during update(); add the terrain elevation afterward.
  player.group.position.y+=heightAt(player.group.position.x,player.group.position.z);
  updateVillageNPCs(dt);
- const time=now*.001;ring.rotation.z+=.008;hub.rotation.z+=.55/60;
+ const time=now*.001;ring.rotation.z+=.008;
  if(playMode){
   const ix=(playerInput.left?1:0)-(playerInput.right?1:0),iz=(playerInput.forward?1:0)-(playerInput.back?1:0);
   const mag=Math.hypot(ix,iz);
