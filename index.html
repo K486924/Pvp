@@ -859,6 +859,7 @@ const takePrompt=document.createElement('button');takePrompt.id='take-prompt';ta
 const stableStyle=document.createElement('style');stableStyle.textContent=`
 #stable-talk-prompt{position:fixed;z-index:72;display:none;transform:translate(-50%,-50%);padding:11px 15px;border:1px solid #d8b66a;border-radius:7px;background:#171b16f2;color:#f4dfaa;font:800 11px system-ui;letter-spacing:.1em;box-shadow:0 5px 18px #0009}
 #stable-talk-prompt.visible{display:block}
+#horse-ride-prompt{position:fixed;z-index:74;right:25px;bottom:calc(190px + env(safe-area-inset-bottom));display:none;padding:13px 22px;border:1px solid #e6c879;border-radius:9px;background:#302719ed;color:#ffe5a6;font:900 12px system-ui;letter-spacing:.16em;box-shadow:0 5px 18px #0009;pointer-events:auto}
 #stable-dialog{position:fixed;z-index:90;left:50%;bottom:calc(105px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:none;width:min(390px,calc(100vw - 28px));padding:16px;border:1px solid #c8a65d;border-radius:10px;background:rgba(20,24,19,.97);color:#f2ead7;box-shadow:0 10px 35px #000b;font:13px/1.45 system-ui}
 #stable-dialog.visible{display:block}
 #stable-dialog-title{color:#e7c77c;font:800 10px system-ui;letter-spacing:.16em;margin-bottom:8px}
@@ -874,11 +875,20 @@ function showStableMessage(message,seconds=4){stableDialogText.textContent=messa
 function openStableDialogue(){if(!gameStarted||activeInterior()||stablehandBrain.rideTask)return;stableDialogText.textContent='Joan: Would you like a ride? Choose a horse and I will bring you its lead.';stableChoiceRow.replaceChildren();stableHorses.forEach((item,index)=>{const b=document.createElement('button');b.className='stable-choice';b.textContent=item.name+' HORSE';b.onclick=()=>requestStableRide(index);stableChoiceRow.appendChild(b);});const cancel=document.createElement('button');cancel.className='stable-choice secondary';cancel.textContent='NOT NOW';cancel.onclick=()=>stableDialog.classList.remove('visible');stableChoiceRow.appendChild(cancel);stableDialog.classList.add('visible');}
 function requestStableRide(index){if(!stableHorses[index]||stablehandBrain.rideTask)return;stableDialog.classList.remove('visible');stablehandBrain.rideTask={horseIndex:index,phase:'toHorse'};activeLeadHorse=-1;}
 stableTalkPrompt.addEventListener('click',openStableDialogue);
+const ridePrompt=document.createElement('button');ridePrompt.type='button';ridePrompt.id='horse-ride-prompt';ridePrompt.textContent='RIDE';document.body.appendChild(ridePrompt);
+ridePrompt.addEventListener('click',()=>{if(nearbyRideHorse>=0)showStableMessage('The horse is ready. Riding controls have not been connected yet.',3);});
+let nearbyRideHorse=-1;
 function updateStableInteraction(){
  const p=stablehandBrain.actor.group.position,dx=p.x-player.group.position.x,dz=p.z-player.group.position.z,dist=Math.hypot(dx,dz);
  const show=gameStarted&&!activeInterior()&&stablehandBrain.actor.group.visible&&!stablehandBrain.rideTask&&dist<3.2;
  if(show){const anchor=new THREE.Vector3(p.x,p.y+2.25,p.z).project(camera);stableTalkPrompt.style.left=Math.max(70,Math.min(innerWidth-70,(anchor.x*.5+.5)*innerWidth))+'px';stableTalkPrompt.style.top=Math.max(55,Math.min(innerHeight-90,(-anchor.y*.5+.5)*innerHeight))+'px';}
  stableTalkPrompt.classList.toggle('visible',show);
+ nearbyRideHorse=-1;
+ if(gameStarted&&!activeInterior()&&activeLeadHorse>=0){
+  const horse=stableHorses[activeLeadHorse],d=Math.hypot(horse.horse.root.position.x-player.group.position.x,horse.horse.root.position.z-player.group.position.z);
+  if(d<3)nearbyRideHorse=activeLeadHorse;
+ }
+ ridePrompt.style.display=nearbyRideHorse>=0?'block':'none';
  const task=stablehandBrain.rideTask,leashIndex=activeLeadHorse>=0?activeLeadHorse:(task?.phase==='toPlayer'?task.horseIndex:-1);
  if(leashIndex>=0&&stableHorses[leashIndex]){
   const item=stableHorses[leashIndex],horseHead=item.horse.root.localToWorld(new THREE.Vector3(2.62,2.1,0));
@@ -1239,7 +1249,23 @@ function animate(now=0){
  player.group.position.y+=heightAt(player.group.position.x,player.group.position.z);
  updateVillageNPCs(dt);
  spiderDungeon.update(dt,player.group.position,now*.001,playerInventory,saveInventory);
- for(const item of stableHorses)item.horse.update(now*.001,dt,0,camera.position);
+ for(let i=0;i<stableHorses.length;i++){
+  const item=stableHorses[i],following=activeLeadHorse===i&&!activeInterior();
+  let horseSpeed=0;
+  if(following){
+   const hp=item.horse.root.position,dx=player.group.position.x-hp.x,dz=player.group.position.z-hp.z,dist=Math.hypot(dx,dz);
+   if(dist>2.15){
+    horseSpeed=3.7;
+    const step=Math.min(dist-2.0,horseSpeed*dt),nx=hp.x+dx/dist*step,nz=hp.z+dz/dist*step;
+    if(!blockedByHouse(nx,hp.z))hp.x=nx;
+    if(!blockedByHouse(hp.x,nz))hp.z=nz;
+    item.horse.root.rotation.y=Math.atan2(dx,dz)-Math.PI/2;
+   }
+   hp.y=heightAt(hp.x,hp.z);
+   item.horse.hair.position.x=hp.x;item.horse.hair.position.y=hp.y;item.horse.hair.position.z=hp.z;
+  }
+  item.horse.update(now*.001,dt,horseSpeed,camera.position);
+ }
  updateStableInteraction();updateElderInteraction();updateQuestHud();
  for(const brain of villageNPCs){
   const p=brain.actor.group.position,dx=p.x-player.group.position.x,dz=p.z-player.group.position.z;
