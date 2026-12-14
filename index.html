@@ -679,16 +679,16 @@ function addVillageNPC(name,homeX,homeZ,roamRadius,options={}){
  actor.group.scale.setScalar(look.body==='child'?.64:look.body==='tall'?1.08:1);
  actor.group.position.set(homeX,heightAt(homeX,homeZ),homeZ);
  actor.group.name='VILLAGE_NPC_'+name.toUpperCase().replace(/[^A-Z0-9]+/g,'_');
- const nameCanvas=document.createElement('canvas');nameCanvas.width=512;nameCanvas.height=128;
+ const nameCanvas=document.createElement('canvas');nameCanvas.width=1024;nameCanvas.height=256;
  const nameCtx=nameCanvas.getContext('2d');
- nameCtx.clearRect(0,0,512,128);
- nameCtx.fillStyle='rgba(18,18,18,.82)';
- nameCtx.beginPath();nameCtx.roundRect(12,12,488,104,22);nameCtx.fill();
- nameCtx.strokeStyle='rgba(224,211,181,.9)';nameCtx.lineWidth=4;nameCtx.stroke();
- nameCtx.fillStyle='#f4eee2';nameCtx.font='600 48px Georgia,serif';nameCtx.textAlign='center';nameCtx.textBaseline='middle';nameCtx.fillText(name,256,65,450);
- const nameTexture=new THREE.CanvasTexture(nameCanvas);nameTexture.colorSpace=THREE.SRGBColorSpace;
- const nameTag=new THREE.Sprite(new THREE.SpriteMaterial({map:nameTexture,transparent:true,depthTest:true,depthWrite:false}));
- nameTag.name='NPC_NAME_TAG';nameTag.position.set(0,2.05,0);nameTag.scale.set(1.35,.34,1);nameTag.visible=false;
+ nameCtx.clearRect(0,0,1024,256);
+ nameCtx.fillStyle='rgba(18,18,18,.9)';
+ nameCtx.beginPath();nameCtx.roundRect(18,18,988,220,38);nameCtx.fill();
+ nameCtx.strokeStyle='rgba(224,211,181,.95)';nameCtx.lineWidth=7;nameCtx.stroke();
+ nameCtx.fillStyle='#fffaf0';nameCtx.font='700 104px Arial,sans-serif';nameCtx.textAlign='center';nameCtx.textBaseline='middle';nameCtx.shadowColor='rgba(0,0,0,.55)';nameCtx.shadowBlur=8;nameCtx.fillText(name,512,130,920);nameCtx.shadowBlur=0;
+ const nameTexture=new THREE.CanvasTexture(nameCanvas);nameTexture.colorSpace=THREE.SRGBColorSpace;nameTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+ const nameTag=new THREE.Sprite(new THREE.SpriteMaterial({map:nameTexture,transparent:true,depthTest:false,depthWrite:false}));
+ nameTag.name='NPC_NAME_TAG';nameTag.position.set(0,2.55,0);nameTag.scale.set(2.25,.56,1);nameTag.renderOrder=1000;nameTag.visible=false;
  actor.group.add(nameTag);
  scene.add(actor.group);
  const brain={
@@ -968,7 +968,7 @@ const menu=document.createElement('div');menu.id='game-menu';
 menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><div class="gender-label">CHOOSE YOUR CHARACTER</div><div class="gender-picker"><button class="gender-option selected" id="gender-male" type="button" aria-pressed="true">MALE</button><button class="gender-option" id="gender-female" type="button" aria-pressed="false">FEMALE</button></div><button id="customize-character" type="button" style="margin-top:14px;min-width:190px;padding:12px 18px;border:1px solid #a9a58a88;background:#111b16b8;color:#e8d8b1;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">CUSTOMIZE CHARACTER</button><div id="character-customizer" style="display:none;width:min(340px,88vw);margin-top:12px;padding:14px;border:1px solid #d8b66a88;border-radius:7px;background:#101914ee;text-align:left"><div style="font:10px system-ui;letter-spacing:.16em;color:#e4c77f;margin-bottom:10px">APPEARANCE</div><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">HAIRSTYLE</label><select id="character-hair-style" style="width:100%;padding:9px;background:#202a22;color:#f1eee2;border:1px solid #8e896f;border-radius:4px"></select><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:10px 0 5px">HAIR COLOUR</label><input id="character-hair-color" type="color" style="width:100%;height:38px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:10px 0 5px">SKIN TONE</label><input id="character-skin-color" type="color" style="width:100%;height:38px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><div style="height:1px;background:#d8b66a44;margin:12px 0 8px"></div><div style="font:10px system-ui;letter-spacing:.14em;color:#e4c77f;margin:4px 0 2px">PEASANT CLOTHING</div><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">TOP COLOUR</label><input id="character-top-color" type="color" style="width:100%;height:34px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">BOTTOM COLOUR</label><input id="character-bottom-color" type="color" style="width:100%;height:34px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">ACCENT COLOUR</label><input id="character-accent-color" type="color" style="width:100%;height:34px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><div style="font:9px system-ui;color:#9d9a88;margin-top:8px">Changes save automatically on this device.</div></div><button id="download-game" style="margin-top:18px;min-width:190px;padding:13px 20px;border:1px solid #9da98b;background:#18251d;color:#dce8ce;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD / UPDATE GAME</button><button id="download-map" type="button" style="margin-top:9px;min-width:190px;padding:13px 20px;border:1px solid #d8b66a;background:#302817;color:#f3dfaa;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD MAP</button><div id="download-status" style="margin-top:12px;width:min(300px,80vw);font:10px/1.5 system-ui;color:#d8d2bd">Game files need to be downloaded before playing.</div><div style="width:min(300px,80vw);height:5px;background:#ffffff22;margin-top:7px;border-radius:9px;overflow:hidden"><div id="download-progress" style="height:100%;width:0;background:#d8b66a;transition:width .2s"></div></div><button id="start-game" disabled style="opacity:.45">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
 document.body.appendChild(menu);
 let gameStarted=false;
-const GAME_CACHE='first-reach-assets-v30';
+const GAME_CACHE='first-reach-assets-v31';
 const GAME_FILES=[
  './','./index.html','./starter-character.js','./npc-character.js','./HouseA.js','./HouseB.js','./HouseC.js','./HouseD.js','./HouseE.js','./HouseF.js',
   './assets/tree/t1.glb','./assets/environment/ground/blade.glb','./assets/environment/ground/village_house_kit.glb',
