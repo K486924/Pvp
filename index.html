@@ -124,6 +124,7 @@ import { initHouseD } from "./HouseD.js";
 import { initHouseE } from "./HouseE.js";
 import { initHouseF } from "./HouseF.js";
 import { createNPCCharacter, NPC_DEFAULT_LOOK, NPC_PRESETS } from "./npc-character.js";
+import { createStableHorse } from "./procedural-horse.js";
 (() => {
 'use strict';
 const gltfLoader=new GLTFLoader();
@@ -719,6 +720,14 @@ function updateVillageNPCs(dt){
  const sunHeight=Math.sin(dayTime*Math.PI*2-Math.PI/2),isNight=sunHeight<.12,isEvening=sunHeight<.05;
  for(const brain of villageNPCs){
   const actor=brain.actor,pos=actor.group.position;
+  if(brain.rideTask){
+   const task=brain.rideTask,item=stableHorses[task.horseIndex],target=task.phase==='toHorse'?new THREE.Vector3(item.x,item.horse.root.position.y,item.z+2.55):player.group.position;
+   const dx=target.x-pos.x,dz=target.z-pos.z,dist=Math.hypot(dx,dz);
+   if(dist>.48){const step=Math.min(dist,1.35*dt);pos.x+=dx/dist*step;pos.z+=dz/dist*step;brain.heading=Math.atan2(dx,dz);actor.move='walk_f';}
+   else if(task.phase==='toHorse'){task.phase='toPlayer';}
+   else{activeLeadHorse=task.horseIndex;brain.rideTask=null;brain.mode='work';brain.timer=7;showStableMessage('Joan: Here you are. Keep a firm hold of the lead.',5);}
+   actor.update(dt);actor.group.rotation.y=brain.heading;actor.group.position.y+=heightAt(pos.x,pos.z);continue;
+  }
   if(brain.isGuard){
    if(!isEvening){brain.mode='guardSleep';actor.group.visible=false;actor.update(dt);continue}
    actor.group.visible=true;
@@ -806,7 +815,23 @@ for(const x of [-2.1,2.1])stableBeam(.14,1.35,5.8,x,.68,0,stableWood);
 for(let i=0;i<3;i++){const bale=new THREE.Mesh(new THREE.BoxGeometry(.9,.65,.75),stableHay);bale.position.set(-3.25+i*1.05,.38,-2.1);bale.rotation.y=(i%2)*.12;bale.castShadow=true;stableGroup.add(bale);}
 const stableSign=new THREE.Mesh(new THREE.BoxGeometry(1.55,.48,.08),stableDarkWood);stableSign.position.set(0,2.25,3.25);stableGroup.add(stableSign);
 scene.add(stableGroup);
-addVillageNPC('Joan',-62,-4.6,2.6,{role:'stablehand',workX:-62,workZ:-4.6,heading:Math.PI,startWorking:true,homeDoorX:-60,homeDoorZ:10.1,homeRoute:[[-53.2,-4.6],[-53.2,13.2],[-60,13.2],[-60,10.1]]});
+const stablehandBrain=addVillageNPC('Joan',-62,-4.6,2.6,{role:'stablehand',workX:-62,workZ:-4.6,heading:Math.PI,startWorking:true,homeDoorX:-60,homeDoorZ:10.1,homeRoute:[[-53.2,-4.6],[-53.2,13.2],[-60,13.2],[-60,10.1]]});
+// Two reusable procedural horses, kept inside House G's open-front stalls.
+const stableHorses=[
+ {name:'Bay',horse:createStableHorse(0),x:-65,z:-9.2},
+ {name:'Palomino',horse:createStableHorse(2),x:-59,z:-9.2}
+];
+for(const item of stableHorses){
+ item.horse.root.position.set(item.x,heightAt(item.x,item.z),item.z);
+ item.horse.root.rotation.y=-Math.PI/2;
+ item.horse.root.name='STABLE_HORSE_'+item.name.toUpperCase();
+ scene.add(item.horse.root,item.horse.hair);
+}
+const stableLeashGeometry=new THREE.BufferGeometry();
+stableLeashGeometry.setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
+const stableLeash=new THREE.Line(stableLeashGeometry,new THREE.LineBasicMaterial({color:0x8a6037,transparent:true,opacity:.95}));
+stableLeash.visible=false;stableLeash.renderOrder=4;scene.add(stableLeash);
+let activeLeadHorse=-1,stableMessageUntil=0;
 addVillageNPC('Village Elder',-60,10.1,3.8,{heading:0,homeDoorZ:10.1});
 addVillageNPC('B Husband',-63,19.1,3.5,{heading:Math.PI/2,homeDoorZ:19.1});addVillageNPC('B Wife',-60.5,19.2,3.5,{heading:-Math.PI/2,homeDoorZ:19.2});
 addVillageNPC('Mara',-63.2,28.4,3.2,{role:'smith',workX:-63.2,workZ:27.5,heading:0,startWorking:true,homeDoorZ:28.4});addVillageNPC('Pep',-59.5,28.2,3.2,{heading:Math.PI,homeDoorZ:28.2});
@@ -828,6 +853,35 @@ let playerHeading=0;
 let playMode=true,playerSpeed=3.2;
 const doorPrompt=document.createElement('button');doorPrompt.id='door-prompt';doorPrompt.type='button';doorPrompt.textContent='E  OPEN DOOR';document.body.appendChild(doorPrompt);const doorRaycaster=new THREE.Raycaster(),doorPointer=new THREE.Vector2();let nearbyDoor=null;
 const takePrompt=document.createElement('button');takePrompt.id='take-prompt';takePrompt.type='button';takePrompt.textContent='HOLD TO TAKE';document.body.appendChild(takePrompt);
+const stableStyle=document.createElement('style');stableStyle.textContent=`
+#stable-talk-prompt{position:fixed;z-index:72;display:none;transform:translate(-50%,-50%);padding:11px 15px;border:1px solid #d8b66a;border-radius:7px;background:#171b16f2;color:#f4dfaa;font:800 11px system-ui;letter-spacing:.1em;box-shadow:0 5px 18px #0009}
+#stable-talk-prompt.visible{display:block}
+#stable-dialog{position:fixed;z-index:90;left:50%;bottom:calc(105px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:none;width:min(390px,calc(100vw - 28px));padding:16px;border:1px solid #c8a65d;border-radius:10px;background:rgba(20,24,19,.97);color:#f2ead7;box-shadow:0 10px 35px #000b;font:13px/1.45 system-ui}
+#stable-dialog.visible{display:block}
+#stable-dialog-title{color:#e7c77c;font:800 10px system-ui;letter-spacing:.16em;margin-bottom:8px}
+#stable-dialog-text{font:14px/1.5 Georgia,serif;margin-bottom:12px}
+.stable-choice-row{display:flex;gap:8px;flex-wrap:wrap}
+.stable-choice{flex:1;min-width:110px;padding:11px 9px;border:1px solid #a58b58;border-radius:6px;background:#293328;color:#f6e8c8;font:700 11px system-ui}
+.stable-choice.secondary{background:#171c17;border-color:#59634f}
+`;document.head.appendChild(stableStyle);
+const stableTalkPrompt=document.createElement('button');stableTalkPrompt.id='stable-talk-prompt';stableTalkPrompt.type='button';stableTalkPrompt.textContent='TALK TO JOAN';document.body.appendChild(stableTalkPrompt);
+const stableDialog=document.createElement('div');stableDialog.id='stable-dialog';stableDialog.innerHTML='<div id="stable-dialog-title">HOUSE G · STABLE</div><div id="stable-dialog-text"></div><div class="stable-choice-row" id="stable-choice-row"></div>';document.body.appendChild(stableDialog);
+const stableDialogText=stableDialog.querySelector('#stable-dialog-text'),stableChoiceRow=stableDialog.querySelector('#stable-choice-row');
+function showStableMessage(message,seconds=4){stableDialogText.textContent=message;stableChoiceRow.replaceChildren();const close=document.createElement('button');close.className='stable-choice secondary';close.textContent='CLOSE';close.onclick=()=>stableDialog.classList.remove('visible');stableChoiceRow.appendChild(close);stableDialog.classList.add('visible');stableMessageUntil=performance.now()+seconds*1000;}
+function openStableDialogue(){if(!gameStarted||activeInterior()||stablehandBrain.rideTask)return;stableDialogText.textContent='Joan: Would you like a ride? Choose a horse and I will bring you its lead.';stableChoiceRow.replaceChildren();stableHorses.forEach((item,index)=>{const b=document.createElement('button');b.className='stable-choice';b.textContent=item.name+' HORSE';b.onclick=()=>requestStableRide(index);stableChoiceRow.appendChild(b);});const cancel=document.createElement('button');cancel.className='stable-choice secondary';cancel.textContent='NOT NOW';cancel.onclick=()=>stableDialog.classList.remove('visible');stableChoiceRow.appendChild(cancel);stableDialog.classList.add('visible');}
+function requestStableRide(index){if(!stableHorses[index]||stablehandBrain.rideTask)return;stableDialog.classList.remove('visible');stablehandBrain.rideTask={horseIndex:index,phase:'toHorse'};activeLeadHorse=-1;}
+stableTalkPrompt.addEventListener('click',openStableDialogue);
+function updateStableInteraction(){
+ const p=stablehandBrain.actor.group.position,dx=p.x-player.group.position.x,dz=p.z-player.group.position.z,dist=Math.hypot(dx,dz);
+ const show=gameStarted&&!activeInterior()&&stablehandBrain.actor.group.visible&&!stablehandBrain.rideTask&&dist<3.2;
+ if(show){const anchor=new THREE.Vector3(p.x,p.y+2.25,p.z).project(camera);stableTalkPrompt.style.left=Math.max(70,Math.min(innerWidth-70,(anchor.x*.5+.5)*innerWidth))+'px';stableTalkPrompt.style.top=Math.max(55,Math.min(innerHeight-90,(-anchor.y*.5+.5)*innerHeight))+'px';}
+ stableTalkPrompt.classList.toggle('visible',show);
+ if(activeLeadHorse>=0&&stableHorses[activeLeadHorse]){
+  const item=stableHorses[activeLeadHorse],horseHead=item.horse.root.localToWorld(new THREE.Vector3(2.62,2.1,0)),playerHand=player.group.localToWorld(new THREE.Vector3(.38,1.08,.16));
+  const attr=stableLeash.geometry.attributes.position;attr.setXYZ(0,horseHead.x,horseHead.y,horseHead.z);attr.setXYZ(1,playerHand.x,playerHand.y,playerHand.z);attr.needsUpdate=true;stableLeash.geometry.computeBoundingSphere();stableLeash.visible=true;
+ }else if(!stablehandBrain.rideTask)stableLeash.visible=false;
+}
+
 const inventoryBadge=document.createElement('div');inventoryBadge.id='inventory-badge';inventoryBadge.textContent=hasWoodenSword?'INVENTORY · WOODEN SWORD':'INVENTORY · EMPTY';document.body.appendChild(inventoryBadge);
 let nearbyCrate=false,takeHeld=false,takeProgress=0,crateCollected=hasWoodenSword,attackTimer=-1,attackHitResolved=false;
 function beginTake(e){if(!gameStarted||!nearbyCrate||crateCollected)return;e?.preventDefault?.();if(e?.pointerId!==undefined&&e.currentTarget?.setPointerCapture){try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}}takeHeld=true;}
@@ -917,7 +971,7 @@ function setPlayerKey(code,down){
  if(code==='KeyD'||code==='ArrowRight')playerInput.right=down;
  if(code==='ShiftLeft'||code==='ShiftRight')playerInput.sprint=down;
 }
-addEventListener('keydown',e=>{setPlayerKey(e.code,true);if(e.code==='KeyE'){if(nearbyCrate)beginTake(e);else useNearbyDoor();e.preventDefault()}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()},{passive:false});
+addEventListener('keydown',e=>{setPlayerKey(e.code,true);if(e.code==='KeyE'){if(nearbyCrate)beginTake(e);else if(stableTalkPrompt.classList.contains('visible'))openStableDialogue();else useNearbyDoor();e.preventDefault()}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()},{passive:false});
 addEventListener('keyup',e=>{setPlayerKey(e.code,false);if(e.code==='KeyE')endTake()});
 addEventListener('blur',()=>{Object.keys(playerInput).forEach(k=>playerInput[k]=false)});
 const mobileHud=document.createElement('div');
@@ -968,9 +1022,9 @@ const menu=document.createElement('div');menu.id='game-menu';
 menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><div class="gender-label">CHOOSE YOUR CHARACTER</div><div class="gender-picker"><button class="gender-option selected" id="gender-male" type="button" aria-pressed="true">MALE</button><button class="gender-option" id="gender-female" type="button" aria-pressed="false">FEMALE</button></div><button id="customize-character" type="button" style="margin-top:14px;min-width:190px;padding:12px 18px;border:1px solid #a9a58a88;background:#111b16b8;color:#e8d8b1;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">CUSTOMIZE CHARACTER</button><div id="character-customizer" style="display:none;width:min(340px,88vw);margin-top:12px;padding:14px;border:1px solid #d8b66a88;border-radius:7px;background:#101914ee;text-align:left"><div style="font:10px system-ui;letter-spacing:.16em;color:#e4c77f;margin-bottom:10px">APPEARANCE</div><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">HAIRSTYLE</label><select id="character-hair-style" style="width:100%;padding:9px;background:#202a22;color:#f1eee2;border:1px solid #8e896f;border-radius:4px"></select><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:10px 0 5px">HAIR COLOUR</label><input id="character-hair-color" type="color" style="width:100%;height:38px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:10px 0 5px">SKIN TONE</label><input id="character-skin-color" type="color" style="width:100%;height:38px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><div style="height:1px;background:#d8b66a44;margin:12px 0 8px"></div><div style="font:10px system-ui;letter-spacing:.14em;color:#e4c77f;margin:4px 0 2px">PEASANT CLOTHING</div><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">TOP COLOUR</label><input id="character-top-color" type="color" style="width:100%;height:34px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">BOTTOM COLOUR</label><input id="character-bottom-color" type="color" style="width:100%;height:34px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">ACCENT COLOUR</label><input id="character-accent-color" type="color" style="width:100%;height:34px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><div style="font:9px system-ui;color:#9d9a88;margin-top:8px">Changes save automatically on this device.</div></div><button id="download-game" style="margin-top:18px;min-width:190px;padding:13px 20px;border:1px solid #9da98b;background:#18251d;color:#dce8ce;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD / UPDATE GAME</button><button id="download-map" type="button" style="margin-top:9px;min-width:190px;padding:13px 20px;border:1px solid #d8b66a;background:#302817;color:#f3dfaa;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD MAP</button><div id="download-status" style="margin-top:12px;width:min(300px,80vw);font:10px/1.5 system-ui;color:#d8d2bd">Game files need to be downloaded before playing.</div><div style="width:min(300px,80vw);height:5px;background:#ffffff22;margin-top:7px;border-radius:9px;overflow:hidden"><div id="download-progress" style="height:100%;width:0;background:#d8b66a;transition:width .2s"></div></div><button id="start-game" disabled style="opacity:.45">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
 document.body.appendChild(menu);
 let gameStarted=false;
-const GAME_CACHE='first-reach-assets-v31';
+const GAME_CACHE='first-reach-assets-v32';
 const GAME_FILES=[
- './','./index.html','./starter-character.js','./npc-character.js','./HouseA.js','./HouseB.js','./HouseC.js','./HouseD.js','./HouseE.js','./HouseF.js',
+ './','./index.html','./starter-character.js','./npc-character.js','./procedural-horse.js','./HouseA.js','./HouseB.js','./HouseC.js','./HouseD.js','./HouseE.js','./HouseF.js',
   './assets/tree/t1.glb','./assets/environment/ground/blade.glb','./assets/environment/ground/village_house_kit.glb',
  ...['barrel','bench','campfire','cart','crate','fence_section','hay_bale','lamp_post','signpost','street_lantern_hanging','torch','well'].map(n=>'./assets/environment/ground/'+n+'.glb'),
  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
@@ -1105,6 +1159,8 @@ function animate(now=0){
  // The character rig resolves its local foot clearance during update(); add the terrain elevation afterward.
  player.group.position.y+=heightAt(player.group.position.x,player.group.position.z);
  updateVillageNPCs(dt);
+ for(const item of stableHorses)item.horse.update(now*.001,dt,0,camera.position);
+ updateStableInteraction();
  for(const brain of villageNPCs){
   const p=brain.actor.group.position,dx=p.x-player.group.position.x,dz=p.z-player.group.position.z;
   const tag=brain.actor.group.getObjectByName('NPC_NAME_TAG');
