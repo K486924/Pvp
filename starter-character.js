@@ -78,9 +78,10 @@ export function createPeasant(opt = {}) {
     box(hips, 0.06, 0.075, 0.03, brass, 0, 0.065, F ? 0.165 : 0.188);
     box(hips, 0.075, 0.1, 0.055, leatherLt, -0.2, 0.01, 0.04).rotation.z = -0.1;
 
+    let skirtDouble = null;
     if (F) {
       const skirtGeo = new THREE.CylinderGeometry(0.195, 0.31, 0.36, 10, 1, true, Math.PI * 0.22, Math.PI * 1.56);
-      const skirtDouble = skirtMat.clone();
+      skirtDouble = skirtMat.clone();
       skirtDouble.side = THREE.DoubleSide;
       const skirt = mesh(hips, skirtGeo, skirtDouble, 0, -0.13, 0);
       skirt.scale.z = 0.86;
@@ -1127,6 +1128,20 @@ export function createPeasant(opt = {}) {
         skin.color.setHex(hex);
         skinShade.color.setHex(hex).multiplyScalar(0.86);
       },
+      setClothingColors(colors = {}) {
+        const top = Number.isFinite(Number(colors.top)) ? Number(colors.top) : (F ? 0xe4dac6 : 0xd7ccb6);
+        const bottom = Number.isFinite(Number(colors.bottom)) ? Number(colors.bottom) : 0xb6a078;
+        const accent = Number.isFinite(Number(colors.accent)) ? Number(colors.accent) : 0x4a3221;
+        tunicMat.color.setHex(top);
+        bodiceMat.color.setHex(top).multiplyScalar(0.62);
+        khaki.color.setHex(bottom);
+        khakiDark.color.setHex(bottom).multiplyScalar(0.78);
+        skirtMat.color.setHex(bottom);
+        if (skirtDouble) skirtDouble.color.setHex(bottom);
+        leather.color.setHex(accent);
+        leatherLt.color.setHex(accent).multiplyScalar(1.22);
+        brass.color.setHex(accent);
+      },
       setHitboxesVisible(v) {
         hitboxGroup.visible = !!v;
       },
@@ -1438,6 +1453,7 @@ export function createPeasant(opt = {}) {
       }
     };
 
+    api.setClothingColors(opt.clothingColors || {});
     return api;
   }
 
