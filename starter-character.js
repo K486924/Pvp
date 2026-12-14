@@ -1113,8 +1113,13 @@ export function createPeasant(opt = {}) {
       return hdEff;
     }
 
+    let benchPoseOverride = null;
     const api = {
       group: root,
+      setBenchPose(pose) {
+        benchPoseOverride = pose || null;
+        api.move = pose || 'idle';
+      },
       colliders,
       move: 'idle',
       onCombatFX: null,
@@ -1182,7 +1187,7 @@ export function createPeasant(opt = {}) {
         clock += dt;
         const T = JSON.parse(JSON.stringify(base));
         let rate = 13;
-        const m = api.move || 'idle';
+        const m = benchPoseOverride || api.move || 'idle';
         let stringPull = 0;
 
         if (isDead) {
