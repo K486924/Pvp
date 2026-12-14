@@ -249,7 +249,25 @@ function loadVillageKit(){
   function addPart(group,name,x=0,y=0,z=0,rotation=0){
    const part=parts.get(name);if(!part){console.warn('House kit part missing:',name);return}
    const clone=part.clone(true);clone.position.set(x,y,z);clone.rotation.y=rotation;clone.scale.set(1,1,1);clone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-   if(name.startsWith('door_')){clone.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(clone),size=bounds.getSize(new THREE.Vector3());const width=Math.max(.65,size.x),height=Math.max(1.5,size.y),pivot=new THREE.Group();pivot.position.set(x-width*.5,y,z);pivot.userData.openAngle=1.22;pivot.userData.progress=0;pivot.userData.target=0;pivot.userData.closedCollision=true;clone.position.set(x-bounds.min.x,y-bounds.min.y,z-bounds.min.z);pivot.add(clone);const handle=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),new THREE.MeshStandardMaterial({color:0xc49a43,metalness:.72,roughness:.3}));handle.position.set(width*.82,height*.48,Math.max(.12,size.z*.5+.055));handle.name='door-handle';pivot.add(handle);pivot.userData.handle=handle;group.add(pivot);if(!group.userData.houseDoors)group.userData.houseDoors=[];group.userData.houseDoors.push({pivot,width,height});interactiveDoors.push({group:group,pivot:pivot,handle:handle,width:width,height:height});}
+   if(name.startsWith('door_')){clone.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(clone),size=bounds.getSize(new THREE.Vector3());const width=Math.max(.65,size.x),height=Math.max(1.5,size.y),pivot=new THREE.Group();pivot.position.set(x-width*.5,y,z);pivot.userData.openAngle=1.22;pivot.userData.progress=0;pivot.userData.target=0;pivot.userData.closedCollision=true;clone.position.set(x-bounds.min.x,y-bounds.min.y,z-bounds.min.z);pivot.add(clone);const handle=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),new THREE.MeshStandardMaterial({color:0xc49a43,metalness:.72,roughness:.3}));handle.position.set(width*.82,height*.48,Math.max(.12,size.z*.5+.055));handle.name='door-handle';pivot.add(handle);pivot.userData.handle=handle;group.add(pivot);
+    // Fixed white light-frame around the doorway; it stays in place while the door swings.
+    const frame=new THREE.Group();
+    const frameCore=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:.85,roughness:.28,metalness:0,transparent:true,opacity:.94,depthWrite:false});
+    const frameHalo=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.13,depthWrite:false});
+    const fw=width+.16,fh=height+.16,ft=.065,fd=.12,fz=pivot.position.z+Math.max(.13,size.z*.5+.075);
+    const addFrameBar=(w,h,d,x0,y0,mat)=>{const bar=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);bar.position.set(x0,y0,0);bar.renderOrder=3;frame.add(bar)};
+    for(const side of [-1,1]){
+     addFrameBar(ft+.12,fh+.12,fd+.05,side*(fw*.5),fh*.5,frameHalo);
+     addFrameBar(ft,fh,fd,side*(fw*.5),fh*.5,frameCore);
+    }
+    addFrameBar(fw+.12,ft+.12,fd+.05,0,fh,frameHalo);
+    addFrameBar(fw,ft,fd,0,fh,frameCore);
+    addFrameBar(fw+.12,.045,fd+.05,0,.025,frameHalo);
+    addFrameBar(fw,.025,fd,0,.025,frameCore);
+    frame.position.set(pivot.position.x+width*.5,pivot.position.y,fz);
+    group.add(frame);
+    const doorwayLight=new THREE.PointLight(0xffffff,.8,5,2);doorwayLight.position.set(pivot.position.x+width*.5,pivot.position.y+Math.min(height*.55,1.5),fz+.35);doorwayLight.castShadow=false;group.add(doorwayLight);
+    if(!group.userData.houseDoors)group.userData.houseDoors=[];group.userData.houseDoors.push({pivot,width,height});interactiveDoors.push({group:group,pivot:pivot,handle:handle,width:width,height:height,frame:frame,light:doorwayLight});}
    else{group.add(clone);if(name.startsWith('body_'))group.userData.houseBody=clone;}
   }
   function fitHouseHeight(group){
