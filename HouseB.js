@@ -225,7 +225,7 @@ export function initHouseB(scene, opts = {}) {
     return true;
   }
   function constrainCamera(cam, target) {
-    const t = toLocal(target), c = toLocal(cam);
+    const t = toLocal(target), c = toLocal(cam.position);
     const lim = [[-7.35, 7.35], [.35, H - .3], [-7.55, 9.55]];
     const tv = [Math.max(lim[0][0], Math.min(lim[0][1], t.x)), t.y, Math.max(lim[2][0], Math.min(lim[2][1], t.z))];
     const cv = [c.x, c.y, c.z];
@@ -237,7 +237,7 @@ export function initHouseB(scene, opts = {}) {
       else if (cv[i] < lim[i][0]) f = Math.min(f, (lim[i][0] - tv[i]) / d);
     }
     f = Math.max(.15, f);
-    cam.set(origin.x + (tv[0] + (cv[0] - tv[0]) * f) * SC,
+    cam.position.set(origin.x + (tv[0] + (cv[0] - tv[0]) * f) * SC,
       origin.y + (tv[1] + (cv[1] - tv[1]) * f) * SC,
       origin.z + (tv[2] + (cv[2] - tv[2]) * f) * SC);
     return cam;
