@@ -1193,7 +1193,7 @@ startButton.addEventListener('click',()=>{
  const updatePlayerOnGround=player.update.bind(player);player.update=function(dt){updatePlayerOnGround(dt);if(activeInterior())player.group.position.y-=100;};
  player.group.position.copy(position);player.group.rotation.y=playerHeading;
  player.group.name='PLAYER_STARTER_VILLAGER';scene.add(player.group);attachPlayerTorch();
- gameStarted=true;menu.classList.add('hidden');mobileHud.classList.add('visible');if(hasWoodenSword)inventoryBadge.classList.add('visible');torchButton.style.display='block';syncFullscreenButton();
+ gameStarted=true;menu.classList.add('hidden');mobileHud.classList.add('visible');inventoryBadge.classList.add('visible');torchButton.style.display='block';syncFullscreenButton();
 });
 
 
@@ -1309,7 +1309,7 @@ function animate(now=0){
   birds.forEach((b,i)=>{b.group.position.set(Math.sin(time*.12+b.phase)*110,65+Math.sin(time*.8+b.phase)*5,Math.cos(time*.1+b.phase)*120);b.group.rotation.y=time*.12+b.phase});
  clouds.forEach((c,i)=>{c.position.x+=.012;if(c.position.x>320)c.position.x=-320});
  smoke.forEach((p)=>{p.mesh.position.y=p.base.y+(time*1.6+p.phase)%9;p.mesh.position.x=p.base.x+Math.sin(time+p.phase)*.7;p.mesh.material.opacity=.2*(1-((p.mesh.position.y-p.base.y)/9))});
- updateDayNight(dayTime);const caveDark=spiderDungeon.isInside(player.group.position.x,player.group.position.z);sun.intensity=caveDark?0:sun.intensity;fill.intensity=caveDark?0:fill.intensity;worldHemi.intensity=caveDark?.025:1.55;renderer.render(scene,camera);// Development coordinate readout removed.
+ updateDayNight(dayTime);const caveDark=spiderDungeon.isInside(player.group.position.x,player.group.position.z);sun.intensity=caveDark?0:sun.intensity;fill.intensity=caveDark?0:fill.intensity;worldHemi.intensity=caveDark ? 0.025 : 1.55;renderer.render(scene,camera);// Development coordinate readout removed.
 }
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25))});
