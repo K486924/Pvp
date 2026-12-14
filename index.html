@@ -837,6 +837,8 @@ startButton.addEventListener('click',()=>{
 
 const ring=new THREE.Mesh(new THREE.RingGeometry(2.1,2.55,48),new THREE.MeshBasicMaterial({color:0xe5bd65,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;spawn.add(ring);
 const pin=new THREE.Mesh(new THREE.ConeGeometry(.8,2.5,6),new THREE.MeshBasicMaterial({color:0xe5bd65}));pin.position.y=4;spawn.add(pin);
+// Collision-aware player camera: raycast from the player toward the desired camera position.
+const cameraRaycaster=new THREE.Raycaster(),cameraTarget=new THREE.Vector3(),cameraDirection=new THREE.Vector3();let cameraCurrentDistance=5.8;
 // Camera orbit controls: no dependency on a control addon.
 let target=new THREE.Vector3(0,0,0),yaw=.68,pitch=.78,radius=410;
 function placeCamera(){const cp=Math.cos(pitch);camera.position.set(target.x+Math.sin(yaw)*cp*radius,target.y+Math.sin(pitch)*radius,target.z+Math.cos(yaw)*cp*radius);camera.lookAt(target)}
@@ -882,11 +884,24 @@ function animate(now=0){
    player.group.rotation.y=playerHeading;
    player.move=sprint?'sprint_f':'walk_f';
   }else player.move='idle';
-  const cp=Math.cos(playerCamPitch),dist=playerCamRadius;
+  const cp=Math.cos(playerCamPitch),desiredDist=playerCamRadius;
   const px=player.group.position.x,pz=player.group.position.z,py=player.group.position.y;
-  camera.position.set(px+Math.sin(playerCamYaw)*cp*dist,py+1.15+Math.sin(playerCamPitch)*dist,pz-Math.cos(playerCamYaw)*cp*dist);
-  camera.lookAt(px,py+1.05,pz);
-  const interiorForCamera=activeInterior();if(interiorForCamera){interiorForCamera.constrainCamera(camera,player.group.position);camera.lookAt(px,py+1.05,pz);}
+  cameraTarget.set(px,py+1.05,pz);
+  cameraDirection.set(Math.sin(playerCamYaw)*cp,Math.sin(playerCamPitch),-Math.cos(playerCamYaw)*cp).normalize();
+  cameraRaycaster.set(cameraTarget,cameraDirection);
+  cameraRaycaster.near=.22;cameraRaycaster.far=desiredDist;
+  const cameraHits=cameraRaycaster.intersectObjects(scene.children,true);
+  let safeDist=desiredDist;
+  for(const hit of cameraHits){
+   let node=hit.object,ignore=false;
+   while(node){if(node===player.group||node.userData?.cameraCollision===false){ignore=true;break;}node=node.parent;}
+   if(ignore)continue;
+   safeDist=Math.max(.65,Math.min(desiredDist,hit.distance-.38));break;
+  }
+  const cameraEase=safeDist<cameraCurrentDistance?18:5;
+  cameraCurrentDistance=THREE.MathUtils.damp(cameraCurrentDistance,safeDist,cameraEase,dt);
+  camera.position.copy(cameraTarget).addScaledVector(cameraDirection,cameraCurrentDistance);
+  camera.lookAt(cameraTarget);
  }
  if(houseEntryCooldown>0)houseEntryCooldown=Math.max(0,houseEntryCooldown-dt);
  const currentInterior=activeInterior();
