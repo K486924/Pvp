@@ -30,6 +30,7 @@
 #attack-button span{font-size:29px;line-height:1}#attack-button small{font-size:9px;font-weight:800;letter-spacing:.12em}
 #attack-button:active{transform:scale(.94);background:#8a6039}
 @media(max-width:380px){#stick-base{width:122px;height:122px;left:14px}#run-toggle{left:150px}#attack-button{right:16px;width:72px;height:72px}}
+#fullscreen-button{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:90;padding:10px 13px;border:1px solid #e5d3a2aa;border-radius:7px;background:rgba(17,27,22,.9);color:#f0dfb3;font:800 10px system-ui;letter-spacing:.12em;box-shadow:0 3px 14px #0008;display:none;touch-action:manipulation}#fullscreen-button.visible{display:block}#fullscreen-button:active{background:#8a7044;color:#fff}
 #door-prompt{position:fixed;z-index:60;display:none;transform:translate(-50%,-50%);padding:10px 14px;border:1px solid #d9bd78;border-radius:6px;background:rgba(20,23,18,.94);color:#f2dfad;font:800 11px system-ui;letter-spacing:.1em;box-shadow:0 4px 18px #0009;pointer-events:auto;touch-action:manipulation}#door-prompt.visible{display:block}#door-prompt:active{background:#8a7044;color:#fff}</style>
 </head>
 <body>
@@ -739,6 +740,26 @@ const mobileHud=document.createElement('div');
 mobileHud.id='mobile-hud';
 mobileHud.innerHTML='<div id="stick-base"><div id="stick-knob"></div></div><button id="run-toggle" aria-pressed="false">RUN</button><button id="attack-button" aria-label="Attack"><span>⚔</span><small>ATTACK</small></button>';
 document.body.appendChild(mobileHud);
+const fullscreenButton=document.createElement('button');
+fullscreenButton.id='fullscreen-button';
+fullscreenButton.type='button';
+fullscreenButton.textContent='FULLSCREEN';
+fullscreenButton.setAttribute('aria-label','Enter fullscreen');
+document.body.appendChild(fullscreenButton);
+function syncFullscreenButton(){
+ const isFullscreen=!!(document.fullscreenElement||document.webkitFullscreenElement);
+ fullscreenButton.classList.toggle('visible',gameStarted&&!isFullscreen);
+}
+fullscreenButton.addEventListener('click',async()=>{
+ try{
+  const root=document.documentElement;
+  if(root.requestFullscreen)await root.requestFullscreen();
+  else if(root.webkitRequestFullscreen)root.webkitRequestFullscreen();
+ }catch(error){console.warn('Fullscreen request was blocked:',error)}
+ syncFullscreenButton();
+});
+document.addEventListener('fullscreenchange',syncFullscreenButton);
+document.addEventListener('webkitfullscreenchange',syncFullscreenButton);
 const stickBase=document.getElementById('stick-base'),stickKnob=document.getElementById('stick-knob');
 let stickPointer=null,runEnabled=false;
 function resetStick(){stickPointer=null;stickKnob.style.transform='translate(-50%,-50%)';playerInput.forward=playerInput.back=playerInput.left=playerInput.right=false}
@@ -758,7 +779,7 @@ const menu=document.createElement('div');menu.id='game-menu';
 menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><div class="gender-label">CHOOSE YOUR CHARACTER</div><div class="gender-picker"><button class="gender-option selected" id="gender-male" type="button" aria-pressed="true">MALE</button><button class="gender-option" id="gender-female" type="button" aria-pressed="false">FEMALE</button></div><button id="download-game" style="margin-top:18px;min-width:190px;padding:13px 20px;border:1px solid #9da98b;background:#18251d;color:#dce8ce;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD / UPDATE GAME</button><div id="download-status" style="margin-top:12px;width:min(300px,80vw);font:10px/1.5 system-ui;color:#d8d2bd">Game files need to be downloaded before playing.</div><div style="width:min(300px,80vw);height:5px;background:#ffffff22;margin-top:7px;border-radius:9px;overflow:hidden"><div id="download-progress" style="height:100%;width:0;background:#d8b66a;transition:width .2s"></div></div><button id="start-game" disabled style="opacity:.45">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
 document.body.appendChild(menu);
 let gameStarted=false;
-const GAME_CACHE='first-reach-assets-v14';
+const GAME_CACHE='first-reach-assets-v15';
 const GAME_FILES=[
  './','./index.html','./starter-character.js','./npc-character.js','./HouseA.js','./HouseB.js','./HouseC.js','./HouseD.js','./HouseE.js','./HouseF.js',
   './assets/tree/t1.glb','./assets/environment/ground/blade.glb','./assets/environment/ground/village_house_kit.glb',
@@ -810,7 +831,7 @@ startButton.addEventListener('click',()=>{
  const updatePlayerOnGround=player.update.bind(player);player.update=function(dt){updatePlayerOnGround(dt);if(activeInterior())player.group.position.y-=100;};
  player.hair(0);player.group.position.copy(position);player.group.rotation.y=playerHeading;
  player.group.name='PLAYER_STARTER_VILLAGER';scene.add(player.group);
- gameStarted=true;menu.classList.add('hidden');mobileHud.classList.add('visible');
+ gameStarted=true;menu.classList.add('hidden');mobileHud.classList.add('visible');syncFullscreenButton();
 });
 
 
