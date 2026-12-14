@@ -665,7 +665,14 @@ renderer.domElement.addEventListener('pointerup',endPointer);renderer.domElement
 renderer.domElement.addEventListener('wheel',e=>{if(playMode)playerCamRadius=Math.max(4.2,Math.min(12,playerCamRadius+e.deltaY*.008));else{radius=Math.max(95,Math.min(850,radius+e.deltaY*.35));placeCamera()}},{passive:true});
 let playerFrameTime=performance.now();
 function animate(now=0){
- requestAnimationFrame(animate);const dt=Math.min(Math.max((now-playerFrameTime)/1000,0),.05);playerFrameTime=now||playerFrameTime;if(paused){renderer.render(scene,camera);return}
+ requestAnimationFrame(animate);
+ const fountainTime=now*.001;
+ lowerWater.scale.setScalar(1+Math.sin(fountainTime*2.1)*.009);
+ middleWater.scale.setScalar(1+Math.sin(fountainTime*2.8+.7)*.018);
+ topWater.scale.setScalar(1+Math.sin(fountainTime*3.4+1.2)*.025);
+ topJet.scale.y=.78+Math.sin(fountainTime*4)*.18;
+ topJet.position.y=5.85+Math.sin(fountainTime*4)*.035;
+ const dt=Math.min(Math.max((now-playerFrameTime)/1000,0),.05);playerFrameTime=now||playerFrameTime;if(paused){renderer.render(scene,camera);return}
  player.update(dt);
  // Keep world-facing yaw outside the animation pose, which resets the rig's root rotation each update.
  player.group.rotation.y=playerHeading;
