@@ -205,7 +205,7 @@ export function initHouseB(scene, opts = {}) {
     for (const k in ROOMS) { const r = ROOMS[k], dx = Math.max(r.x0 - t.x, 0, t.x - r.x1), dz = Math.max(r.z0 - t.z, 0, t.z - r.z1), dd = dx * dx + dz * dz; if (dd < bd) { bd = dd; room = r; } }
     const lim = [[room.x0 + .3, room.x1 - .3], [.3, H - .25], [room.z0 + .3, room.z1 - .3]], tv = [Math.max(lim[0][0], Math.min(lim[0][1], t.x)), t.y, Math.max(lim[2][0], Math.min(lim[2][1], t.z))], cv = [c.x, c.y, c.z]; let s = 1;
     for (let i = 0; i < 3; i++) { const dlt = cv[i] - tv[i]; if (Math.abs(dlt) < 1e-5) continue; if (cv[i] > lim[i][1]) s = Math.min(s, (lim[i][1] - tv[i]) / dlt); else if (cv[i] < lim[i][0]) s = Math.min(s, (lim[i][0] - tv[i]) / dlt); }
-    s = Math.max(.15, s); cam.position.set(origin.x + (tv[0] + (cv[0] - tv[0]) * s) * SC, origin.y + (tv[1] + (cv[1] - tv[1]) * s) * SC, origin.z + (tv[2] + (cv[2] - tv[2]) * s) * SC); return cam;
+    s = THREE.MathUtils.clamp(s, 0, 1); cam.position.set(origin.x + (tv[0] + (cv[0] - tv[0]) * s) * SC, origin.y + (tv[1] + (cv[1] - tv[1]) * s) * SC, origin.z + (tv[2] + (cv[2] - tv[2]) * s) * SC); return cam;
   }
   function update(dt, playerWorld, time, dayTime) {
     if (!active) return; if (dayTime !== undefined) setDayTime(dayTime);
