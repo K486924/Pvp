@@ -1254,15 +1254,14 @@ function animate(now=0){
   let horseSpeed=0;
   if(following){
    const hp=item.horse.root.position,dx=player.group.position.x-hp.x,dz=player.group.position.z-hp.z,dist=Math.hypot(dx,dz);
-   if(dist>2.15){
+   if(dist>3){
     horseSpeed=3.7;
-    const step=Math.min(dist-2.0,horseSpeed*dt),nx=hp.x+dx/dist*step,nz=hp.z+dz/dist*step;
+    const step=Math.min(dist-2.7,horseSpeed*dt),nx=hp.x+dx/dist*step,nz=hp.z+dz/dist*step;
     if(!blockedByHouse(nx,hp.z))hp.x=nx;
     if(!blockedByHouse(hp.x,nz))hp.z=nz;
     item.horse.root.rotation.y=Math.atan2(dx,dz)-Math.PI/2;
    }
    hp.y=heightAt(hp.x,hp.z);
-   item.horse.hair.position.x=hp.x;item.horse.hair.position.y=hp.y;item.horse.hair.position.z=hp.z;
   }
   item.horse.update(now*.001,dt,horseSpeed,camera.position);
  }
