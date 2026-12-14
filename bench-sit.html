@@ -77,7 +77,7 @@ function setupPose(pose){
    document.querySelector('#desc').textContent='Paired pose: one character sits and looks down while their partner rests lengthwise with their head on the sitter’s lap.';
  }else{
    const actor=makeActor(female);
-   actor.move=pose;
+   actor.setBenchPose(pose);
    if(pose==='benchLay'){
      const rot=longAxis==='x'?Math.PI/2:0;
      place(actor,0,seatY+.12,0,rot);
