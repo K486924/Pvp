@@ -221,6 +221,7 @@ for(let i=0;i<230;i++){let x=rand()*580-290,z=rand()*580-290;if(inVillage(x,z))c
 const buildingMats=[0x9c7954,0xb08c62,0x8e7458].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
 const roofMat=new THREE.MeshStandardMaterial({color:0x665044,roughness:1});
 const fallbackHouses=[];
+const interactiveDoors=[],houseColliders=[];
 function fallbackHouse(x,z,w,d,h,rot=0){
  const fit=HOUSE_TARGET_HEIGHT/(h*1.68);w*=fit;d*=fit;h*=fit;
  const y=heightAt(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;
