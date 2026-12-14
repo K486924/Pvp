@@ -33,7 +33,7 @@ button:active{transform:scale(.98)}
   <button data-pose="couple">4 · Couple / lap rest</button>
  </div>
  <div class="group"><button id="reset">Reset view</button><button id="turn">Rotate view</button></div>
- <div id="status">Drag to orbit · Pinch or scroll to zoom</div>
+ <div id="status">Drag to orbit · Scroll to zoom</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
@@ -68,11 +68,11 @@ function setupPose(pose){
    const sitter=makeActor(female);sitter.move='sitLap';
    const resting=makeActor(!female);resting.move='benchLay';
    if(longAxis==='x'){
-     place(sitter,.48,seatY+.27,.16,Math.PI);
-     place(resting,-.12,seatY+.13,.0,Math.PI/2);
+     place(sitter,.48,seatY-.76,.16,0);
+     place(resting,-.12,seatY+.12,.0,Math.PI/2);
    }else{
-     place(sitter,.12,seatY+.27,.48,0);
-     place(resting,0,seatY+.13,-.12,0);
+     place(sitter,.12,seatY-.76,.48,0);
+     place(resting,0,seatY+.12,-.12,0);
    }
    document.querySelector('#desc').textContent='Paired pose: one character sits and looks down while their partner rests lengthwise with their head on the sitter’s lap.';
  }else{
@@ -80,12 +80,12 @@ function setupPose(pose){
    actor.move=pose;
    if(pose==='benchLay'){
      const rot=longAxis==='x'?Math.PI/2:0;
-     place(actor,0,seatY+.13,0,rot);
+     place(actor,0,seatY+.12,0,rot);
      document.querySelector('#desc').textContent='Full-length resting pose. The character occupies both seats; the other seat is unavailable.';
    }else{
      const seatOffset=pose==='sitRelax'?-.42:.42;
-     if(longAxis==='x')place(actor,seatOffset,seatY+.27,.10,Math.PI);
-     else place(actor,.10,seatY+.27,seatOffset,0);
+     if(longAxis==='x')place(actor,seatOffset,seatY-.76,.10,0);
+     else place(actor,.10,seatY-.76,seatOffset,0);
      document.querySelector('#desc').textContent=pose==='sitRelax'?'Relaxed sitting: shoulders back, torso reclined and arms resting comfortably.':'Upright sitting: knees bent, feet down and hands relaxed.';
    }
  }
@@ -100,7 +100,7 @@ loader.load('./assets/environment/ground/bench.glb',g=>{
  seatY=Math.max(.35,Math.min(.78,size.y*.43));
  target.set(0,seatY+.55,0);orbitDist=Math.max(5,benchLen*2.5);
  setupPose('sit');
- document.querySelector('#status').textContent='Loaded: assets/environment/ground/bench.glb · Drag to orbit · Pinch/scroll to zoom';
+ document.querySelector('#status').textContent='Loaded: assets/environment/ground/bench.glb · Drag to orbit · Scroll to zoom';
 },undefined,e=>{document.querySelector('#desc').textContent='Could not load the existing bench GLB: '+e.message;});
 document.querySelectorAll('[data-pose]').forEach(b=>b.addEventListener('click',()=>setupPose(b.dataset.pose)));
 document.querySelector('#gender').addEventListener('change',()=>setupPose(current));
