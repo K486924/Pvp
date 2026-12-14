@@ -253,18 +253,19 @@ function loadVillageKit(){
     // Full-area white portal surface: the entire doorway opening is filled, not outlined.
     const portal=new THREE.Group();
     const portalHalo=new THREE.Mesh(
-     new THREE.PlaneGeometry(width+.22,height+.22),
-     new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false,depthTest:false})
+     new THREE.PlaneGeometry(width+.18,height+.18),
+     new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false,depthTest:true})
     );
-    portalHalo.position.z=0;portalHalo.renderOrder=4;portal.add(portalHalo);
+    portalHalo.position.z=0;portalHalo.renderOrder=3;portal.add(portalHalo);
     const portalSurface=new THREE.Mesh(
      new THREE.PlaneGeometry(width,height),
-     new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,depthWrite:false,depthTest:false})
+     new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.34,side:THREE.DoubleSide,depthWrite:false,depthTest:true})
     );
-    portalSurface.position.z=.012;portalSurface.renderOrder=5;portal.add(portalSurface);
-    portal.position.set(pivot.position.x+width*.5,pivot.position.y+height*.5, pivot.position.z+Math.max(.16,size.z*.5+.095));
+    portalSurface.position.z=.012;portalSurface.renderOrder=4;portal.add(portalSurface);
+    portal.position.set(pivot.position.x+width*.5,pivot.position.y+height*.5,pivot.position.z+Math.max(.12,size.z*.5+.045));
+    portal.visible=false;
     group.add(portal);
-    const doorwayLight=new THREE.PointLight(0xffffff,1.35,6,2);doorwayLight.position.set(portal.position.x,portal.position.y,portal.position.z+.35);doorwayLight.castShadow=false;group.add(doorwayLight);
+    const doorwayLight=new THREE.PointLight(0xffffff,0,5,2);doorwayLight.position.set(portal.position.x,portal.position.y,portal.position.z+.22);doorwayLight.castShadow=false;group.add(doorwayLight);
     if(!group.userData.houseDoors)group.userData.houseDoors=[];group.userData.houseDoors.push({pivot,width,height});interactiveDoors.push({group:group,pivot:pivot,handle:handle,width:width,height:height,portal:portal,portalSurface:portalSurface,light:doorwayLight});}
    else{group.add(clone);if(name.startsWith('body_'))group.userData.houseBody=clone;}
   }
@@ -642,7 +643,7 @@ let playMode=true,playerSpeed=3.2;
 const doorPrompt=document.createElement('button');doorPrompt.id='door-prompt';doorPrompt.type='button';doorPrompt.textContent='E  OPEN DOOR';document.body.appendChild(doorPrompt);const doorRaycaster=new THREE.Raycaster(),doorPointer=new THREE.Vector2();let nearbyDoor=null;
 function doorWorldPosition(d){return d.pivot.getWorldPosition(new THREE.Vector3())}function toggleDoor(d){d.pivot.userData.target=d.pivot.userData.target?0:1;d.pivot.userData.closedCollision=d.pivot.userData.target===0}function useNearbyDoor(){if(nearbyDoor)toggleDoor(nearbyDoor)}doorPrompt.addEventListener('click',useNearbyDoor);
 function doorPointerAction(e){if(!gameStarted)return;const rect=renderer.domElement.getBoundingClientRect();doorPointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);doorRaycaster.setFromCamera(doorPointer,camera);const handles=interactiveDoors.map(d=>d.handle).filter(Boolean);const hit=doorRaycaster.intersectObjects(handles,false)[0];if(hit){const d=interactiveDoors.find(v=>v.handle===hit.object);if(d&&doorWorldPosition(d).distanceTo(player.group.position)<5.2)toggleDoor(d)}}renderer.domElement.addEventListener('pointerdown',doorPointerAction);
-function updateDoors(dt){let best=null,bestDist=5.2;for(const d of interactiveDoors){const p=doorWorldPosition(d),dist=p.distanceTo(player.group.position);if(dist<bestDist){best=d;bestDist=dist}const ud=d.pivot.userData;ud.progress=THREE.MathUtils.damp(ud.progress,ud.target?1:0,7,dt);d.pivot.rotation.y=(ud.openAngle||1.22)*ud.progress;}nearbyDoor=best;const show=!!best&&gameStarted;if(show){const p=doorWorldPosition(best);p.y+=best.height*.65;p.project(camera);const x=(p.x*.5+.5)*innerWidth,y=(-p.y*.5+.5)*innerHeight;doorPrompt.style.left=Math.max(12,Math.min(innerWidth-150,x-65))+'px';doorPrompt.style.top=Math.max(12,Math.min(innerHeight-58,y-24))+'px';doorPrompt.textContent=(best.pivot.userData.target?'E  CLOSE ':'E  OPEN ')+(best.isGate?'GATE':'DOOR');}doorPrompt.classList.toggle('visible',show);}
+function updateDoors(dt){let best=null,bestDist=5.2;for(const d of interactiveDoors){const p=doorWorldPosition(d),dist=p.distanceTo(player.group.position);if(dist<bestDist){best=d;bestDist=dist}const ud=d.pivot.userData;ud.progress=THREE.MathUtils.damp(ud.progress,ud.target?1:0,7,dt);d.pivot.rotation.y=(ud.openAngle||1.22)*ud.progress;if(d.portal){const revealed=ud.progress>.78;d.portal.visible=revealed;if(d.light)d.light.intensity=revealed?.72:0;}}nearbyDoor=best;const show=!!best&&gameStarted;if(show){const p=doorWorldPosition(best);p.y+=best.height*.65;p.project(camera);const x=(p.x*.5+.5)*innerWidth,y=(-p.y*.5+.5)*innerHeight;doorPrompt.style.left=Math.max(12,Math.min(innerWidth-150,x-65))+'px';doorPrompt.style.top=Math.max(12,Math.min(innerHeight-58,y-24))+'px';doorPrompt.textContent=(best.pivot.userData.target?'E  CLOSE ':'E  OPEN ')+(best.isGate?'GATE':'DOOR');}doorPrompt.classList.toggle('visible',show);}
 function blockedByHouse(x,z){
  const radius=.48;
  for(const c of houseColliders){
