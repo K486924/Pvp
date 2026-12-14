@@ -585,7 +585,7 @@ function updateVillageNPCs(dt){
    actor.update(dt);actor.group.rotation.y=brain.heading;actor.group.position.y+=heightAt(pos.x,pos.z);continue;
   }
   if(isNight){
-   if(!brain.inside){brain.mode='goHome';brain.homeRouteIndex=0;const first=brain.homeRoute?.[0];brain.targetX=first?first[0]:brain.homeDoorX;brain.targetZ=first?first[1]:brain.homeDoorZ}
+   if(!brain.inside&&brain.mode!=='goHome'){brain.mode='goHome';brain.homeRouteIndex=0;const first=brain.homeRoute?.[0];brain.targetX=first?first[0]:brain.homeDoorX;brain.targetZ=first?first[1]:brain.homeDoorZ}
    if(brain.mode==='goHome'){const dx=brain.targetX-pos.x,dz=brain.targetZ-pos.z,dist=Math.hypot(dx,dz);if(dist<.35){if(brain.homeRoute&&brain.homeRouteIndex<brain.homeRoute.length-1){brain.homeRouteIndex++;brain.targetX=brain.homeRoute[brain.homeRouteIndex][0];brain.targetZ=brain.homeRoute[brain.homeRouteIndex][1]}else{brain.inside=true;actor.group.visible=false;brain.mode='sleep'}}else{const step=Math.min(dist,1.2*dt);pos.x+=dx/dist*step;pos.z+=dz/dist*step;brain.heading=Math.atan2(dx,dz);actor.move='walk_f'}}
    else{actor.group.visible=false;actor.move='idle'}
    actor.update(dt);actor.group.position.y+=heightAt(pos.x,pos.z);continue;
@@ -650,12 +650,12 @@ const stableDarkWood=new THREE.MeshStandardMaterial({color:0x49301f,roughness:.9
 const stableRoof=new THREE.MeshStandardMaterial({color:0x55483a,roughness:1,side:THREE.DoubleSide});
 const stableHay=new THREE.MeshStandardMaterial({color:0xb69a50,roughness:1});
 function stableBeam(w,h,d,x,y,z,material=stableWood){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;stableGroup.add(m);return m;}
-function stableRoofPanel(points,material){const shape=new THREE.Shape();shape.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)shape.lineTo(points[i][0],points[i][1]);shape.closePath();const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),material);mesh.rotation.x=-Math.PI/2;mesh.position.y=3.35;mesh.castShadow=true;mesh.receiveShadow=true;stableGroup.add(mesh);}
+function stableRoofPanel(side,material){const panel=new THREE.Mesh(new THREE.BoxGeometry(10,.14,3.85),material);panel.position.set(0,3.55,side*1.72);panel.rotation.x=side*Math.atan2(.9,3.5);panel.castShadow=true;panel.receiveShadow=true;stableGroup.add(panel);}
 for(const x of [-4.5,4.5])for(const z of [-3.2,3.2])stableBeam(.28,3.25,.28,x,1.62,z,stableDarkWood);
 for(const z of [-3.2,3.2])stableBeam(9.2,.22,.24,0,2.95,z,stableDarkWood);
 for(const x of [-4.5,4.5])stableBeam(.24,.22,6.4,x,2.95,0,stableDarkWood);
-stableRoofPanel([[-5,-3.5],[0,0],[5,-3.5]],stableRoof);
-stableRoofPanel([[-5,3.5],[0,0],[5,3.5]],stableRoof);
+stableRoofPanel(-1,stableRoof);
+stableRoofPanel(1,stableRoof);
 stableBeam(9,.18,.2,0,.28,-3.15,stableDarkWood);
 for(const x of [-4.35,-2.2,0,2.2,4.35])stableBeam(.12,1.05,.12,x,.7,-3.05,stableWood);
 for(const z of [-2.8,-1.8])stableBeam(8.6,.13,.13,0,.75,z,stableWood);
