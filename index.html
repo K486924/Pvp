@@ -1290,7 +1290,7 @@ function animate(now=0){
     if(!blockedByHouse(nextX,oldZ))root.position.x=nextX;
     if(!blockedByHouse(root.position.x,nextZ))root.position.z=nextZ;
     root.position.x=Math.max(-295,Math.min(295,root.position.x));root.position.z=Math.max(-295,Math.min(295,root.position.z));
-    root.rotation.y=Math.atan2(dx,dz)-Math.PI/2;playerHeading=Math.atan2(dx,dz);
+    root.rotation.y=Math.atan2(dx,dz)-Math.PI/2;playerHeading=Math.atan2(dx,dz);root.updateMatrixWorld(true);
     const seat=horse.mountPoint();player.group.position.set(seat.x,seat.y-.92,seat.z);player.group.rotation.y=playerHeading;player.move='idle';
    }else{
     const oldX=player.group.position.x,oldZ=player.group.position.z,nextX=oldX+dx*speed*dt,nextZ=oldZ+dz*speed*dt;const activeInteriorNow=activeInterior();if(!(activeInteriorNow?activeInteriorNow.isBlocked(nextX,oldZ):blockedByHouse(nextX,oldZ)))player.group.position.x=nextX;if(!(activeInteriorNow?activeInteriorNow.isBlocked(player.group.position.x,nextZ):blockedByHouse(player.group.position.x,nextZ)))player.group.position.z=nextZ;
