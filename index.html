@@ -876,10 +876,12 @@ function updateStableInteraction(){
  const show=gameStarted&&!activeInterior()&&stablehandBrain.actor.group.visible&&!stablehandBrain.rideTask&&dist<3.2;
  if(show){const anchor=new THREE.Vector3(p.x,p.y+2.25,p.z).project(camera);stableTalkPrompt.style.left=Math.max(70,Math.min(innerWidth-70,(anchor.x*.5+.5)*innerWidth))+'px';stableTalkPrompt.style.top=Math.max(55,Math.min(innerHeight-90,(-anchor.y*.5+.5)*innerHeight))+'px';}
  stableTalkPrompt.classList.toggle('visible',show);
- if(activeLeadHorse>=0&&stableHorses[activeLeadHorse]){
-  const item=stableHorses[activeLeadHorse],horseHead=item.horse.root.localToWorld(new THREE.Vector3(2.62,2.1,0)),playerHand=player.group.localToWorld(new THREE.Vector3(.38,1.08,.16));
-  const attr=stableLeash.geometry.attributes.position;attr.setXYZ(0,horseHead.x,horseHead.y,horseHead.z);attr.setXYZ(1,playerHand.x,playerHand.y,playerHand.z);attr.needsUpdate=true;stableLeash.geometry.computeBoundingSphere();stableLeash.visible=true;
- }else if(!stablehandBrain.rideTask)stableLeash.visible=false;
+ const task=stablehandBrain.rideTask,leashIndex=activeLeadHorse>=0?activeLeadHorse:(task?.phase==='toPlayer'?task.horseIndex:-1);
+ if(leashIndex>=0&&stableHorses[leashIndex]){
+  const item=stableHorses[leashIndex],horseHead=item.horse.root.localToWorld(new THREE.Vector3(2.62,2.1,0));
+  const holder=activeLeadHorse>=0?player.group:stablehandBrain.actor.group,hand=holder.localToWorld(new THREE.Vector3(.38,1.08,.16));
+  const attr=stableLeash.geometry.attributes.position;attr.setXYZ(0,horseHead.x,horseHead.y,horseHead.z);attr.setXYZ(1,hand.x,hand.y,hand.z);attr.needsUpdate=true;stableLeash.geometry.computeBoundingSphere();stableLeash.visible=true;
+ }else stableLeash.visible=false;
 }
 
 const inventoryBadge=document.createElement('div');inventoryBadge.id='inventory-badge';inventoryBadge.textContent=hasWoodenSword?'INVENTORY · WOODEN SWORD':'INVENTORY · EMPTY';document.body.appendChild(inventoryBadge);
