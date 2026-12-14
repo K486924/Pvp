@@ -974,7 +974,7 @@ async function checkGameCache(){
  try{const cache=await caches.open(GAME_CACHE);let ready=true;for(const path of GAME_FILES){const url=new URL(path,location.href).href;if(!await cache.match(url)){ready=false;break}}return ready}catch(e){return false}
 }
 async function downloadGameAssets(){
- downloadButton.disabled=true;startButton.disabled=true;gameAssetsReady=false;
+ downloadButton.disabled=true;mapDownloadButton.disabled=true;startButton.disabled=true;gameAssetsReady=false;
  try{
   if('serviceWorker'in navigator)await navigator.serviceWorker.register('./sw.js');
   const cache=await caches.open(GAME_CACHE);let done=0,total=GAME_FILES.length;
@@ -990,7 +990,7 @@ async function downloadGameAssets(){
   startButton.disabled=false;startButton.style.opacity='1';downloadButton.textContent='CHECK / UPDATE GAME';
   if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
  }catch(error){downloadStatus.textContent='Download error: '+(error.message||error)+' · Check connection and retry.';startButton.disabled=true;startButton.style.opacity='.45';}
- finally{downloadButton.disabled=false}
+ finally{downloadButton.disabled=false;mapDownloadButton.disabled=false}
 }
 downloadButton.addEventListener('click',downloadGameAssets);
 async function downloadMap(){
