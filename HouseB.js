@@ -17,6 +17,7 @@ export function initHouseB(scene, opts = {}) {
   const oak = mat(0x382719), darkWood = mat(0x24180f), wood = mat(0x76502f), woodLight = mat(0x9a7047);
   const plaster = mat(0xd0c1a0), stone = mat(0x77736a), stoneLight = mat(0xaaa092), iron = mat(0x292a29,.55,.65);
   const cream = mat(0xe4d9bf), blanket = mat(0x7c5542), soot = mat(0x171513), clay = mat(0x9b5d3d);
+  const ceramic = mat(0xd8d0bd,.48), ceramicBlue = mat(0x526b78,.42), brass = mat(0x9b783d,.42,.62);
   const floorMat = mat(0x735337), roofMat = mat(0x55483a), glass = new THREE.MeshBasicMaterial({color:0x9bb7c0});
   const flameMat = new THREE.MeshBasicMaterial({color:0xff8a24}), flameCore = new THREE.MeshBasicMaterial({color:0xffd27a});
   const glowMat = new THREE.MeshBasicMaterial({color:0xffa044,transparent:true,opacity:.18,depthWrite:false});
@@ -87,7 +88,7 @@ export function initHouseB(scene, opts = {}) {
   box(bed,oak,3.35,.18,.16,0,1.12,-1.22);
   furniture(2.65,-2.95,3.35,2.65);
 
-  // Cooking alcove: stone hearth, iron pot, wood store and a working-looking chimney stack.
+  // Cooking alcove: stone hearth, iron pot and wood store. No chimney.
   const hx=-3.65, hz=-2.35;
   box(root,stone,2.8,3.1,1.25,hx,1.55,-4.75);
   box(root,stoneLight,2.25,.18,1.4,hx,.16,-4.05);
@@ -101,11 +102,6 @@ export function initHouseB(scene, opts = {}) {
   const pot=cylinder(root,iron,.34,.42,.42,hx,.83,-3.55,12); pot.rotation.x=.12;
   cylinder(root,wood,.43,.43,.08,hx,1.08,-3.55,12);
   box(root,iron,.05,.48,.05,hx-.52,.8,-3.55); box(root,iron,.05,.48,.05,hx+.52,.8,-3.55);
-  // Chimney rises visibly above the roof; the hollow shaft is dark inside.
-  box(root,stone,1.25,2.5,1.25,hx,4.95,-4.72);
-  box(root,soot,.82,2.52,.82,hx,4.96,-4.72);
-  box(root,stoneLight,1.48,.2,1.48,hx,6.22,-4.72);
-  box(root,stone,1.05,.28,1.05,hx,6.43,-4.72);
   box(root,glowMat,2.8,.02,2.0,hx,.025,-3.75);
   solid(-5.25,-5.35,-2.05,-3.45);
 
@@ -116,7 +112,48 @@ export function initHouseB(scene, opts = {}) {
   box(root,cream,.48,.05,.38,-2.55,1.0,-1.72);
   cylinder(root,clay,.15,.13,.22,-1.98,1.08,-1.72,10);
   cylinder(root,woodLight,.2,.2,.035,-1.98,1.21,-1.72,10);
+
   furniture(-2.25,-1.75,2.0,.9);
+
+  // Dining table with simple sturdy legs and a place setting.
+  const dining = new THREE.Group(); dining.position.set(.35,0,1.65); root.add(dining);
+  box(dining,oak,2.35,.16,1.35,0,.82,0);
+  box(dining,woodLight,2.28,.07,1.28,0,.94,0);
+  for(const x of [-1.02,1.02]) for(const z of [-.52,.52])
+    box(dining,darkWood,.13,.78,.13,x,.39,z);
+  // Two simple benches tucked along the long sides.
+  for(const z of [-1.02,1.02]) {
+    box(dining,wood,1.85,.14,.38,0,.48,z);
+    for(const x of [-.78,.78]) box(dining,darkWood,.1,.46,.1,x,.23,z);
+  }
+  // Plates, bowls and cups on the tabletop.
+  for(const x of [-.62,.62]) {
+    cylinder(dining,ceramic,.22,.22,.035,x,.995,-.22,20);
+    cylinder(dining,ceramicBlue,.105,.105,.07,x,1.045,-.22,16);
+    cylinder(dining,ceramic,.105,.105,.12,x,1.04,.28,14);
+  }
+  furniture(.35,1.65,2.55,2.25);
+
+  // Wall-mounted kitchen rack: stacked plates, bowls and hanging utensils.
+  box(root,oak,1.85,.12,.42,-4.95,2.25,-.15);
+  box(root,woodLight,1.92,.09,.46,-4.95,2.34,-.15);
+  for(const x of [-5.72,-4.95,-4.18]) {
+    cylinder(root,ceramic,.19,.19,.045,x,2.48,-.15,18);
+    cylinder(root,ceramicBlue,.135,.135,.035,x,2.52,-.15,18);
+  }
+  // Small open shelf below the plates for bowls and cups.
+  box(root,wood,1.65,.09,.34,-4.95,1.72,-.15);
+  for(const x of [-5.48,-4.95,-4.42]) {
+    cylinder(root,ceramic,.12,.15,.16,x,1.84,-.15,12);
+  }
+  // Iron hooks with a ladle, spoon and cooking fork.
+  box(root,oak,1.55,.12,.12,-4.95,1.35,-.12);
+  for(let i=0;i<3;i++) {
+    const x=-5.45+i*.5;
+    box(root,brass,.035,.24,.035,x,1.18,-.12);
+    sphere(root,brass,.065,x,1.04,-.12,.7,1.35,.7);
+    box(root,iron,.045,.34,.045,x,1.0,-.12);
+  }
 
   // A small wood basket and a stack of split logs beside the cooking alcove.
   cylinder(root,woodLight,.36,.28,.42,-4.65,.22,-2.0,10);
@@ -173,7 +210,7 @@ export function initHouseB(scene, opts = {}) {
   }
   function leave(){if(!active)return;active=false;root.visible=false;restore.forEach(f=>f());restore=[];for(const d of doors){d.progress=0;d.target=0;d.manual=false;d.pivot.rotation.y=0;}}
   function warmup(renderer,camera){const v=root.visible;root.visible=true;renderer.compile(scene,camera);root.visible=v;}
-  function dispose(){leave();scene.remove(root);boxGeo.dispose();sphereGeo.dispose();for(const m of [oak,darkWood,wood,woodLight,plaster,stone,stoneLight,iron,cream,blanket,soot,clay,floorMat,roofMat,glass,flameMat,flameCore,glowMat])m.dispose();}
+  function dispose(){leave();scene.remove(root);boxGeo.dispose();sphereGeo.dispose();for(const m of [oak,darkWood,wood,woodLight,plaster,stone,stoneLight,iron,cream,blanket,soot,clay,ceramic,ceramicBlue,brass,floorMat,roofMat,glass,flameMat,flameCore,glowMat])m.dispose();}
   return {
     id:"house_b",group:root,origin,floorY:origin.y,ceilingHeight:H*SC,scale:SC,rooms:ROOMS,doors,
     bounds:new THREE.Box3(new THREE.Vector3(-5.5,0,-5.5).multiplyScalar(SC).add(origin),new THREE.Vector3(5.5,6.6,5.5).multiplyScalar(SC).add(origin)),
