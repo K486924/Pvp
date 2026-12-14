@@ -832,7 +832,7 @@ const stableLeashGeometry=new THREE.BufferGeometry();
 stableLeashGeometry.setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
 const stableLeash=new THREE.Line(stableLeashGeometry,new THREE.LineBasicMaterial({color:0x8a6037,transparent:true,opacity:.95}));
 stableLeash.visible=false;stableLeash.renderOrder=4;scene.add(stableLeash);
-let activeLeadHorse=-1,mountedHorseIndex=-1,stableMessageUntil=0;
+let activeLeadHorse=-1,mountedHorseIndex=-1,stableMessageUntil=0;let horseRideDuration=0,horseCoastRemaining=0,horseWasMoving=false,horseLastDX=0,horseLastDZ=1;
 addVillageNPC('Village Elder',-60,10.1,3.8,{heading:0,homeDoorZ:10.1});
 addVillageNPC('B Husband',-63,19.1,3.5,{heading:Math.PI/2,homeDoorZ:19.1});addVillageNPC('B Wife',-60.5,19.2,3.5,{heading:-Math.PI/2,homeDoorZ:19.2});
 addVillageNPC('Mara',-63.2,28.4,3.2,{role:'smith',workX:-63.2,workZ:27.5,heading:0,startWorking:true,homeDoorZ:28.4});addVillageNPC('Pep',-59.5,28.2,3.2,{heading:Math.PI,homeDoorZ:28.2});
@@ -1253,7 +1253,7 @@ function animate(now=0){
  for(let i=0;i<stableHorses.length;i++){
   const item=stableHorses[i],following=activeLeadHorse===i&&!activeInterior();
   const inputMag=Math.hypot((playerInput.left?1:0)-(playerInput.right?1:0),(playerInput.forward?1:0)-(playerInput.back?1:0));
-  let horseSpeed=mountedHorseIndex===i&&inputMag>.001?(playerInput.sprint?7.2:4.4):0;
+  const rideMultiplier=horseRideDuration>=7?7:(horseRideDuration>=5?3:1);let horseSpeed=mountedHorseIndex===i?(inputMag>.001?(playerInput.sprint?7.2:4.4)*rideMultiplier:(horseCoastRemaining>0?(playerInput.sprint?7.2:4.4)*rideMultiplier:0)):0;
   if(following){
    const hp=item.horse.root.position,dx=player.group.position.x-hp.x,dz=player.group.position.z-hp.z,dist=Math.hypot(dx,dz);
    if(dist>3){
@@ -1278,7 +1278,7 @@ function animate(now=0){
  if(playMode){
   const ix=(playerInput.left?1:0)-(playerInput.right?1:0),iz=(playerInput.forward?1:0)-(playerInput.back?1:0);
   const mag=Math.hypot(ix,iz);
-  if(mag>.001&&gameStarted){
+  if((mag>.001||mountedHorseIndex>=0)&&gameStarted){
    const sx=ix/mag,sz=iz/mag;
    const fx=-Math.sin(playerCamYaw),fz=Math.cos(playerCamYaw);
    // Reverse the horizontal camera-relative axis to correct the observed left/right touch mapping.
@@ -1286,11 +1286,25 @@ function animate(now=0){
    const dx=(rx*sx+fx*sz),dz=(rz*sx+fz*sz);
    const sprint=playerInput.sprint,speed=mountedHorseIndex>=0?(sprint?7.2:4.4):(sprint?9.0:3.15);
    if(mountedHorseIndex>=0){
-    const horse=stableHorses[mountedHorseIndex].horse,root=horse.root,oldX=root.position.x,oldZ=root.position.z,nextX=oldX+dx*speed*dt,nextZ=oldZ+dz*speed*dt;
-    if(!blockedByHouse(nextX,oldZ))root.position.x=nextX;
-    if(!blockedByHouse(root.position.x,nextZ))root.position.z=nextZ;
-    root.position.x=Math.max(-295,Math.min(295,root.position.x));root.position.z=Math.max(-295,Math.min(295,root.position.z));
-    root.rotation.y=Math.atan2(dx,dz)-Math.PI/2;playerHeading=Math.atan2(dx,dz);root.updateMatrixWorld(true);
+    const horse=stableHorses[mountedHorseIndex].horse,root=horse.root;
+    let moveDX=horseLastDX,moveDZ=horseLastDZ,moveSpeed=0;
+    if(mag>.001){
+     moveDX=dx;moveDZ=dz;horseLastDX=dx;horseLastDZ=dz;horseRideDuration+=dt;horseCoastRemaining=1;horseWasMoving=true;
+     const multiplier=horseRideDuration>=7?7:(horseRideDuration>=5?3:1);
+     moveSpeed=(playerInput.sprint?7.2:4.4)*multiplier;
+    }else{
+     if(horseWasMoving){horseWasMoving=false;horseCoastRemaining=1;}
+     if(horseCoastRemaining>0){horseCoastRemaining=Math.max(0,horseCoastRemaining-dt);const multiplier=horseRideDuration>=7?7:(horseRideDuration>=5?3:1);moveSpeed=(playerInput.sprint?7.2:4.4)*multiplier;}
+    }
+    if(moveSpeed>0){
+     const oldX=root.position.x,oldZ=root.position.z,nextX=oldX+moveDX*moveSpeed*dt,nextZ=oldZ+moveDZ*moveSpeed*dt;
+     if(!blockedByHouse(nextX,oldZ))root.position.x=nextX;
+     if(!blockedByHouse(root.position.x,nextZ))root.position.z=nextZ;
+     root.position.x=Math.max(-295,Math.min(295,root.position.x));root.position.z=Math.max(-295,Math.min(295,root.position.z));
+     root.rotation.y=Math.atan2(moveDX,moveDZ)-Math.PI/2;playerHeading=Math.atan2(moveDX,moveDZ);
+    }
+    if(horseCoastRemaining<=0&&mag<=.001)horseRideDuration=0;
+    root.updateMatrixWorld(true);
     const seat=horse.mountPoint();player.group.position.set(seat.x,seat.y-.92,seat.z);player.group.rotation.y=playerHeading;player.move='idle';
    }else{
     const oldX=player.group.position.x,oldZ=player.group.position.z,nextX=oldX+dx*speed*dt,nextZ=oldZ+dz*speed*dt;const activeInteriorNow=activeInterior();if(!(activeInteriorNow?activeInteriorNow.isBlocked(nextX,oldZ):blockedByHouse(nextX,oldZ)))player.group.position.x=nextX;if(!(activeInteriorNow?activeInteriorNow.isBlocked(player.group.position.x,nextZ):blockedByHouse(player.group.position.x,nextZ)))player.group.position.z=nextZ;
