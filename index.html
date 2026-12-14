@@ -249,7 +249,7 @@ function loadVillageKit(){
   function addPart(group,name,x=0,y=0,z=0,rotation=0){
    const part=parts.get(name);if(!part){console.warn('House kit part missing:',name);return}
    const clone=part.clone(true);clone.position.set(x,y,z);clone.rotation.y=rotation;clone.scale.set(1,1,1);clone.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-   if(name.startsWith('door_')){clone.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(clone),size=bounds.getSize(new THREE.Vector3());const width=Math.max(.65,size.x),height=Math.max(1.5,size.y),pivot=new THREE.Group();pivot.position.set(x-width*.5,y,z);pivot.userData.openAngle=1.22;pivot.userData.progress=0;pivot.userData.target=0;pivot.userData.closedCollision=true;clone.position.set(x-bounds.min.x,y-bounds.min.y,z-bounds.min.z);pivot.add(clone);const handle=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),new THREE.MeshStandardMaterial({color:0xc49a43,metalness:.72,roughness:.3}));handle.position.set(width*.82,height*.48,Math.max(.12,size.z*.5+.055));handle.name='door-handle';pivot.add(handle);pivot.userData.handle=handle;group.add(pivot);interactiveDoors.push({group:group,pivot:pivot,handle:handle,width:width,height:height});}
+   if(name.startsWith('door_')){clone.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(clone),size=bounds.getSize(new THREE.Vector3());const width=Math.max(.65,size.x),height=Math.max(1.5,size.y),pivot=new THREE.Group();pivot.position.set(x-width*.5,y,z);pivot.userData.openAngle=1.22;pivot.userData.progress=0;pivot.userData.target=0;pivot.userData.closedCollision=true;clone.position.set(x-bounds.min.x,y-bounds.min.y,z-bounds.min.z);pivot.add(clone);const handle=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),new THREE.MeshStandardMaterial({color:0xc49a43,metalness:.72,roughness:.3}));handle.position.set(width*.82,height*.48,Math.max(.12,size.z*.5+.055));handle.name='door-handle';pivot.add(handle);pivot.userData.handle=handle;group.add(pivot);if(!group.userData.houseDoors)group.userData.houseDoors=[];group.userData.houseDoors.push({pivot,width,height});interactiveDoors.push({group:group,pivot:pivot,handle:handle,width:width,height:height});}
    else{group.add(clone);if(name.startsWith('body_'))group.userData.houseBody=clone;}
   }
   function fitHouseHeight(group){
@@ -292,7 +292,7 @@ function loadVillageKit(){
     addPart(group,'hanging_sign',1.45,2.2,2.0);
    }
    fitHouseHeight(group);group.updateMatrixWorld(true);
-   const body=group.userData.houseBody;if(body){const bb=new THREE.Box3().setFromObject(body),center=bb.getCenter(new THREE.Vector3()),size=bb.getSize(new THREE.Vector3());group.worldToLocal(center);size.divideScalar(Math.max(.001,group.scale.x));houseColliders.push({group:group,center:center,size:size});}
+   const body=group.userData.houseBody;if(body){const bb=new THREE.Box3().setFromObject(body),center=bb.getCenter(new THREE.Vector3()),size=bb.getSize(new THREE.Vector3());group.worldToLocal(center);size.divideScalar(Math.max(.001,group.scale.x));const doors=(group.userData.houseDoors||[]).map(d=>({x:d.pivot.position.x+d.width*.5,z:d.pivot.position.z,width:d.width}));houseColliders.push({group:group,center:center,size:size,doors:doors});}
    scene.add(group);
   }
   fallbackHouses.forEach(g=>scene.remove(g));
@@ -627,7 +627,31 @@ const doorPrompt=document.createElement('button');doorPrompt.id='door-prompt';do
 function doorWorldPosition(d){return d.pivot.getWorldPosition(new THREE.Vector3())}function toggleDoor(d){d.pivot.userData.target=d.pivot.userData.target?0:1;d.pivot.userData.closedCollision=d.pivot.userData.target===0}function useNearbyDoor(){if(nearbyDoor)toggleDoor(nearbyDoor)}doorPrompt.addEventListener('click',useNearbyDoor);
 function doorPointerAction(e){if(!gameStarted)return;const rect=renderer.domElement.getBoundingClientRect();doorPointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);doorRaycaster.setFromCamera(doorPointer,camera);const handles=interactiveDoors.map(d=>d.handle).filter(Boolean);const hit=doorRaycaster.intersectObjects(handles,false)[0];if(hit){const d=interactiveDoors.find(v=>v.handle===hit.object);if(d&&doorWorldPosition(d).distanceTo(player.group.position)<5.2)toggleDoor(d)}}renderer.domElement.addEventListener('pointerdown',doorPointerAction);
 function updateDoors(dt){let best=null,bestDist=5.2;for(const d of interactiveDoors){const p=doorWorldPosition(d),dist=p.distanceTo(player.group.position);if(dist<bestDist){best=d;bestDist=dist}const ud=d.pivot.userData;ud.progress=THREE.MathUtils.damp(ud.progress,ud.target?1:0,7,dt);d.pivot.rotation.y=(ud.openAngle||1.22)*ud.progress;}nearbyDoor=best;const show=!!best&&gameStarted;if(show){const p=doorWorldPosition(best);p.y+=best.height*.65;p.project(camera);const x=(p.x*.5+.5)*innerWidth,y=(-p.y*.5+.5)*innerHeight;doorPrompt.style.left=Math.max(12,Math.min(innerWidth-150,x-65))+'px';doorPrompt.style.top=Math.max(12,Math.min(innerHeight-58,y-24))+'px';doorPrompt.textContent=(best.pivot.userData.target?'E  CLOSE ':'E  OPEN ')+(best.isGate?'GATE':'DOOR');}doorPrompt.classList.toggle('visible',show);}
-function blockedByHouse(x,z){const radius=.48;for(const c of houseColliders){const local=new THREE.Vector3(x-c.group.position.x,0,z-c.group.position.z);local.applyAxisAngle(new THREE.Vector3(0,1,0),-c.group.rotation.y);const hx=c.size.x*c.group.scale.x*.5+radius,hz=c.size.z*c.group.scale.z*.5+radius;if(Math.abs(local.x-c.center.x*c.group.scale.x)<hx&&Math.abs(local.z-c.center.z*c.group.scale.z)<hz)return true;}for(const d of interactiveDoors){if(!d.pivot.userData.closedCollision)continue;const p=doorWorldPosition(d);if(Math.hypot(x-p.x,z-p.z)<Math.max(.65,d.width*.48))return true;}return false;}
+function blockedByHouse(x,z){
+ const radius=.48;
+ for(const c of houseColliders){
+  const local=new THREE.Vector3(x-c.group.position.x,0,z-c.group.position.z);
+  local.applyAxisAngle(new THREE.Vector3(0,1,0),-c.group.rotation.y);
+  const lx=local.x/c.group.scale.x,lz=local.z/c.group.scale.z;
+  const minX=c.center.x-c.size.x*.5-radius/c.group.scale.x,maxX=c.center.x+c.size.x*.5+radius/c.group.scale.x;
+  const minZ=c.center.z-c.size.z*.5-radius/c.group.scale.z,maxZ=c.center.z+c.size.z*.5+radius/c.group.scale.z;
+  if(lx>minX&&lx<maxX&&lz>minZ&&lz<maxZ){
+   const openDoor=c.doors.find(d=>Math.abs(lx-d.x)<d.width*.5+radius/c.group.scale.x&&lz>d.z-1.15&&lz<d.z+1.0&&interactiveDoors.some(v=>v.group===c.group&&Math.abs(v.pivot.position.x+d.width*.5-d.x)<.01&&v.pivot.userData.target===1));
+   if(!openDoor)return true;
+  }
+ }
+ for(const d of interactiveDoors){
+  if(!d.pivot.userData.closedCollision)continue;
+  if(d.isGate){
+   const gx=d.group.position.x,gz=d.group.position.z,side=Math.sign(d.pivot.position.z)||1;
+   if(Math.abs(x-gx)<.72&&(side<0?z<=gz+.15:z>=gz-.15)&&Math.abs(z-gz)<d.width*.5+.15)return true;
+   continue;
+  }
+  const p=doorWorldPosition(d);
+  if(Math.hypot(x-p.x,z-p.z)<Math.max(.65,d.width*.48))return true;
+ }
+ return false;
+}
 function setPlayerKey(code,down){
  if(code==='KeyW'||code==='ArrowUp')playerInput.forward=down;
  if(code==='KeyS'||code==='ArrowDown')playerInput.back=down;
@@ -661,7 +685,7 @@ const menu=document.createElement('div');menu.id='game-menu';
 menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><div class="gender-label">CHOOSE YOUR CHARACTER</div><div class="gender-picker"><button class="gender-option selected" id="gender-male" type="button" aria-pressed="true">MALE</button><button class="gender-option" id="gender-female" type="button" aria-pressed="false">FEMALE</button></div><button id="download-game" style="margin-top:18px;min-width:190px;padding:13px 20px;border:1px solid #9da98b;background:#18251d;color:#dce8ce;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD / UPDATE GAME</button><div id="download-status" style="margin-top:12px;width:min(300px,80vw);font:10px/1.5 system-ui;color:#d8d2bd">Game files need to be downloaded before playing.</div><div style="width:min(300px,80vw);height:5px;background:#ffffff22;margin-top:7px;border-radius:9px;overflow:hidden"><div id="download-progress" style="height:100%;width:0;background:#d8b66a;transition:width .2s"></div></div><button id="start-game" disabled style="opacity:.45">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
 document.body.appendChild(menu);
 let gameStarted=false;
-const GAME_CACHE='first-reach-assets-v10';
+const GAME_CACHE='first-reach-assets-v11';
 const GAME_FILES=[
  './','./index.html','./starter-character.js','./npc-character.js',
   './assets/tree/t1.glb','./assets/environment/ground/blade.glb','./assets/environment/ground/village_house_kit.glb',
