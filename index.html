@@ -547,9 +547,16 @@ const lootGuard=new THREE.Mesh(new THREE.BoxGeometry(.34,.055,.075),crateDark);l
 const lootGrip=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.2,7),crateDark);lootGrip.position.y=-.07;lootSword.add(lootGrip);
 const lootGlow=new THREE.PointLight(0xe3b86b,.45,3);lootGlow.position.set(0,.85,0);fallenCrate.add(lootGlow);
 battleWreck.add(fallenCrate);battleWreck.position.set(-79,heightAt(-79,43),43);scene.add(battleWreck);
+// Player appearance is stored locally and reused by every class advancement.
+const APPEARANCE_KEY='first-reach-character-appearance-v1';
+let characterLook={female:false,hairStyle:0,hairColor:0x563d28,skinColor:0xdfa986};
+try{const saved=JSON.parse(localStorage.getItem(APPEARANCE_KEY)||'null');if(saved&&typeof saved==='object')characterLook={...characterLook,...saved};}catch{}
+characterLook.female=!!characterLook.female;
+characterLook.hairStyle=Math.max(0,Math.min(9,Number(characterLook.hairStyle)||0));
+function saveCharacterLook(){try{localStorage.setItem(APPEARANCE_KEY,JSON.stringify(characterLook));}catch(e){console.warn('Could not save character appearance',e)}}
+function playerLookOptions(cls,tier){return {cls,tier,female:characterLook.female,hairStyle:characterLook.hairStyle,hairColor:characterLook.hairColor,skinColor:characterLook.skinColor};}
 // Starter Villager player character, taken directly from the class advancement lab.
-let player=createPeasant({cls:'starter',tier:0,female:false});
-player.hair(0);
+let player=createPeasant(playerLookOptions('starter',0));
 player.group.position.set(-48,heightAt(-48,43),43);
 player.group.rotation.y=0;
 player.group.name='PLAYER_STARTER_VILLAGER';
@@ -737,7 +744,7 @@ function updateTakePrompt(dt){
  if(nearbyCrate){const anchor=p.clone();anchor.y+=1.5;anchor.project(camera);takePrompt.style.left=Math.max(12,Math.min(innerWidth-170,(anchor.x*.5+.5)*innerWidth-75))+'px';takePrompt.style.top=Math.max(70,Math.min(innerHeight-100,(-anchor.y*.5+.5)*innerHeight-22))+'px';}
  takePrompt.classList.toggle('visible',nearbyCrate);
  if(!nearbyCrate){endTake();return;}
- if(takeHeld){takeProgress=Math.min(1,takeProgress+dt/2);takePrompt.style.setProperty('--take-progress',(takeProgress*100)+'%');takePrompt.textContent='TAKING… '+Math.round(takeProgress*100)+'%';if(takeProgress>=1){crateCollected=true;takeHeld=false;lootSword.visible=false;lootGlow.visible=false;playerInventory.push('wooden_sword');hasWoodenSword=true;saveInventory();inventoryBadge.textContent='INVENTORY · WOODEN SWORD';inventoryBadge.classList.add('visible');attackButton.disabled=false;const pos=player.group.position.clone(),heading=playerHeading,old=player;scene.remove(old.group);player=createPeasant({cls:'knight',tier:1,female:selectedFemale});const update=player.update.bind(player);player.update=function(delta){update(delta);if(activeInterior())player.group.position.y-=100;};player.hair(0);player.group.position.copy(pos);player.group.rotation.y=heading;player.group.name='PLAYER_KNIGHT_SWORDSMAN';scene.add(player.group);player.move='idle';takePrompt.textContent='SWORD ACQUIRED';takePrompt.classList.remove('visible');takeProgress=0;}}
+ if(takeHeld){takeProgress=Math.min(1,takeProgress+dt/2);takePrompt.style.setProperty('--take-progress',(takeProgress*100)+'%');takePrompt.textContent='TAKING… '+Math.round(takeProgress*100)+'%';if(takeProgress>=1){crateCollected=true;takeHeld=false;lootSword.visible=false;lootGlow.visible=false;playerInventory.push('wooden_sword');hasWoodenSword=true;saveInventory();inventoryBadge.textContent='INVENTORY · WOODEN SWORD';inventoryBadge.classList.add('visible');attackButton.disabled=false;const pos=player.group.position.clone(),heading=playerHeading,old=player;scene.remove(old.group);player=createPeasant(playerLookOptions('knight',1));const update=player.update.bind(player);player.update=function(delta){update(delta);if(activeInterior())player.group.position.y-=100;};player.group.position.copy(pos);player.group.rotation.y=heading;player.group.name='PLAYER_KNIGHT_SWORDSMAN';scene.add(player.group);player.move='idle';takePrompt.textContent='SWORD ACQUIRED';takePrompt.classList.remove('visible');takeProgress=0;}}
  else{takePrompt.textContent='HOLD TO TAKE';takePrompt.style.setProperty('--take-progress','0%');}
 }
 function doorPointerAction(e){if(!gameStarted)return;const rect=renderer.domElement.getBoundingClientRect();doorPointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);doorRaycaster.setFromCamera(doorPointer,camera);const handles=interactiveDoors.map(d=>d.handle).filter(Boolean);const hit=doorRaycaster.intersectObjects(handles,false)[0];if(hit){const d=interactiveDoors.find(v=>v.handle===hit.object);if(d&&doorWorldPosition(d).distanceTo(player.group.position)<5.2)toggleDoor(d)}}renderer.domElement.addEventListener('pointerdown',doorPointerAction);
@@ -858,10 +865,10 @@ const attackButton=document.getElementById('attack-button');attackButton.disable
 function attackWithEquippedWeapon(){if(!gameStarted||!hasWoodenSword||player.isBusy())return;if(player.triggerSkill('slash')){attackTimer=0;attackHitResolved=false;}}
 attackButton.addEventListener('pointerdown',e=>{e.preventDefault();attackWithEquippedWeapon()});
 const menu=document.createElement('div');menu.id='game-menu';
-menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><div class="gender-label">CHOOSE YOUR CHARACTER</div><div class="gender-picker"><button class="gender-option selected" id="gender-male" type="button" aria-pressed="true">MALE</button><button class="gender-option" id="gender-female" type="button" aria-pressed="false">FEMALE</button></div><button id="download-game" style="margin-top:18px;min-width:190px;padding:13px 20px;border:1px solid #9da98b;background:#18251d;color:#dce8ce;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD / UPDATE GAME</button><div id="download-status" style="margin-top:12px;width:min(300px,80vw);font:10px/1.5 system-ui;color:#d8d2bd">Game files need to be downloaded before playing.</div><div style="width:min(300px,80vw);height:5px;background:#ffffff22;margin-top:7px;border-radius:9px;overflow:hidden"><div id="download-progress" style="height:100%;width:0;background:#d8b66a;transition:width .2s"></div></div><button id="start-game" disabled style="opacity:.45">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
+menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><div class="gender-label">CHOOSE YOUR CHARACTER</div><div class="gender-picker"><button class="gender-option selected" id="gender-male" type="button" aria-pressed="true">MALE</button><button class="gender-option" id="gender-female" type="button" aria-pressed="false">FEMALE</button></div><button id="customize-character" type="button" style="margin-top:14px;min-width:190px;padding:12px 18px;border:1px solid #a9a58a88;background:#111b16b8;color:#e8d8b1;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">CUSTOMIZE CHARACTER</button><div id="character-customizer" style="display:none;width:min(340px,88vw);margin-top:12px;padding:14px;border:1px solid #d8b66a88;border-radius:7px;background:#101914ee;text-align:left"><div style="font:10px system-ui;letter-spacing:.16em;color:#e4c77f;margin-bottom:10px">APPEARANCE</div><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">HAIRSTYLE</label><select id="character-hair-style" style="width:100%;padding:9px;background:#202a22;color:#f1eee2;border:1px solid #8e896f;border-radius:4px"></select><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:10px 0 5px">HAIR COLOUR</label><input id="character-hair-color" type="color" style="width:100%;height:38px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:10px 0 5px">SKIN TONE</label><input id="character-skin-color" type="color" style="width:100%;height:38px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><div style="font:9px system-ui;color:#9d9a88;margin-top:8px">Changes save automatically on this device.</div></div><button id="download-game" style="margin-top:18px;min-width:190px;padding:13px 20px;border:1px solid #9da98b;background:#18251d;color:#dce8ce;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">DOWNLOAD / UPDATE GAME</button><div id="download-status" style="margin-top:12px;width:min(300px,80vw);font:10px/1.5 system-ui;color:#d8d2bd">Game files need to be downloaded before playing.</div><div style="width:min(300px,80vw);height:5px;background:#ffffff22;margin-top:7px;border-radius:9px;overflow:hidden"><div id="download-progress" style="height:100%;width:0;background:#d8b66a;transition:width .2s"></div></div><button id="start-game" disabled style="opacity:.45">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
 document.body.appendChild(menu);
 let gameStarted=false;
-const GAME_CACHE='first-reach-assets-v23';
+const GAME_CACHE='first-reach-assets-v24';
 const GAME_FILES=[
  './','./index.html','./starter-character.js','./npc-character.js','./HouseA.js','./HouseB.js','./HouseC.js','./HouseD.js','./HouseE.js','./HouseF.js',
   './assets/tree/t1.glb','./assets/environment/ground/blade.glb','./assets/environment/ground/village_house_kit.glb',
@@ -896,22 +903,29 @@ async function downloadGameAssets(){
 }
 downloadButton.addEventListener('click',downloadGameAssets);
 (async()=>{if(await checkGameCache()){gameAssetsReady=true;downloadProgress.style.width='100%';downloadStatus.textContent='Game files already cached on this device.';startButton.disabled=false;startButton.style.opacity='1';downloadButton.textContent='CHECK / UPDATE GAME'}else{downloadStatus.textContent='Download the game files once to enable play.'}})();
-let selectedFemale=false;
+let selectedFemale=characterLook.female;
 const maleChoice=document.getElementById('gender-male'),femaleChoice=document.getElementById('gender-female');
+const customizeButton=document.getElementById('customize-character'),customizer=document.getElementById('character-customizer'),hairStyleSelect=document.getElementById('character-hair-style'),hairColorInput=document.getElementById('character-hair-color'),skinColorInput=document.getElementById('character-skin-color');
+function rebuildMenuPreview(){if(gameStarted)return;const pos=player.group.position.clone(),heading=player.group.rotation.y;scene.remove(player.group);player=createPeasant(playerLookOptions(hasWoodenSword?'knight':'starter',hasWoodenSword?1:0));player.group.position.copy(pos);player.group.rotation.y=heading;player.group.name=hasWoodenSword?'PLAYER_KNIGHT_SWORDSMAN':'PLAYER_STARTER_VILLAGER';scene.add(player.group);}
+function refreshHairChoices(){const labels=selectedFemale?['Loose Waves','Braided Sides','Curly Bob','Long Braids','Side Sweep','Twin Buns','High Bun','Short Curls','Long Flowing Hair','Elegant Updo']:['Tousled','Spiked','Curly','Long Fringe','Slicked Back','Short Sides','Messy Spikes','Top Knot','Long Mane','Headband'];hairStyleSelect.innerHTML='';labels.forEach((label,index)=>{const option=document.createElement('option');option.value=String(index);option.textContent=label;hairStyleSelect.appendChild(option)});hairStyleSelect.value=String(characterLook.hairStyle);}
+customizeButton.addEventListener('click',()=>{const open=customizer.style.display==='none';customizer.style.display=open?'block':'none';if(open){refreshHairChoices();hairColorInput.value='#'+Number(characterLook.hairColor).toString(16).padStart(6,'0');skinColorInput.value='#'+Number(characterLook.skinColor).toString(16).padStart(6,'0');}});
+function applyLookChange(){characterLook.female=selectedFemale;characterLook.hairStyle=Number(hairStyleSelect.value)||0;characterLook.hairColor=parseInt(hairColorInput.value.slice(1),16);characterLook.skinColor=parseInt(skinColorInput.value.slice(1),16);saveCharacterLook();rebuildMenuPreview();}
+hairStyleSelect.addEventListener('change',applyLookChange);hairColorInput.addEventListener('input',applyLookChange);skinColorInput.addEventListener('input',applyLookChange);
 function chooseGender(female){
- selectedFemale=female;
+ selectedFemale=female;characterLook.female=female;characterLook.hairStyle=0;saveCharacterLook();refreshHairChoices();if(customizer.style.display!=='none'){hairColorInput.value='#'+Number(characterLook.hairColor).toString(16).padStart(6,'0');skinColorInput.value='#'+Number(characterLook.skinColor).toString(16).padStart(6,'0');}rebuildMenuPreview();
  maleChoice.classList.toggle('selected',!female);femaleChoice.classList.toggle('selected',female);
  maleChoice.setAttribute('aria-pressed',String(!female));femaleChoice.setAttribute('aria-pressed',String(female));
 }
 maleChoice.addEventListener('click',()=>chooseGender(false));
 femaleChoice.addEventListener('click',()=>chooseGender(true));
+chooseGender(selectedFemale);
 startButton.addEventListener('click',()=>{
  if(!gameAssetsReady)return;
  const oldPlayer=player,position=oldPlayer.group.position.clone();
  scene.remove(oldPlayer.group);
- player=createPeasant({cls:hasWoodenSword?'knight':'starter',tier:hasWoodenSword?1:0,female:selectedFemale});
+ player=createPeasant(playerLookOptions(hasWoodenSword?'knight':'starter',hasWoodenSword?1:0));
  const updatePlayerOnGround=player.update.bind(player);player.update=function(dt){updatePlayerOnGround(dt);if(activeInterior())player.group.position.y-=100;};
- player.hair(0);player.group.position.copy(position);player.group.rotation.y=playerHeading;
+ player.group.position.copy(position);player.group.rotation.y=playerHeading;
  player.group.name='PLAYER_STARTER_VILLAGER';scene.add(player.group);
  gameStarted=true;menu.classList.add('hidden');mobileHud.classList.add('visible');if(hasWoodenSword)inventoryBadge.classList.add('visible');syncFullscreenButton();
 });
