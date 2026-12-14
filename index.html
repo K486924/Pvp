@@ -786,6 +786,7 @@ startButton.addEventListener('click',()=>{
  const oldPlayer=player,position=oldPlayer.group.position.clone();
  scene.remove(oldPlayer.group);
  player=createPeasant({cls:'starter',tier:0,female:selectedFemale});
+ const updatePlayerOnGround=player.update.bind(player);player.update=function(dt){updatePlayerOnGround(dt);if(houseA.active)player.group.position.y-=100;};
  player.hair(0);player.group.position.copy(position);player.group.rotation.y=playerHeading;
  player.group.name='PLAYER_STARTER_VILLAGER';scene.add(player.group);
  gameStarted=true;menu.classList.add('hidden');mobileHud.classList.add('visible');
