@@ -1116,6 +1116,7 @@ export function createPeasant(opt = {}) {
     let benchPoseOverride = null;
     const api = {
       group: root,
+      joints: J,
       setBenchPose(pose) {
         benchPoseOverride = pose || null;
         api.move = pose || 'idle';
