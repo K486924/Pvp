@@ -1355,6 +1355,7 @@ export function createNPCCharacter(opt = {}) {
 
     const api = {
       group: root,
+      joints: J,
       colliders,
       move: 'idle',
       onCombatFX: null,
