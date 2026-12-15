@@ -108,9 +108,9 @@ const key=new THREE.DirectionalLight(0xffe3b5,2.5);key.position.set(4,8,5);scene
 const fill=new THREE.DirectionalLight(0xb7d5ff,1);fill.position.set(-5,3,-4);scene.add(fill);
 const grid=new THREE.GridHelper(10,20,0x829078,0x465044);grid.material.transparent=true;grid.material.opacity=.4;scene.add(grid);
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,1,0);
-const gizmo=new TransformControls(camera,renderer.domElement);gizmo.setMode("rotate");gizmo.setSpace("local");gizmo.setSize(1.05);scene.add(gizmo.getHelper());
+let lastValidJointRotation=new THREE.Quaternion();const gizmo=new TransformControls(camera,renderer.domElement);gizmo.setMode("rotate");gizmo.setSpace("local");gizmo.setSize(1.05);scene.add(gizmo.getHelper());
 gizmo.addEventListener("dragging-changed",e=>{controls.enabled=!e.value});
-gizmo.addEventListener("objectChange",()=>{if(!playing&&keys[selectedKey]){keys[selectedKey]=capturePose(keys[selectedKey].frame);renderTimeline()}});
+gizmo.addEventListener("objectChange",()=>{if(!playing&&keys[selectedKey]){if(!poseIsClear()){joints[selectedJoint].quaternion.copy(lastValidJointRotation);joints[selectedJoint].updateMatrixWorld(true);group.updateMatrixWorld(true)}else lastValidJointRotation.copy(joints[selectedJoint].quaternion);keys[selectedKey]=capturePose(keys[selectedKey].frame);renderTimeline()}});
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 const clock=new THREE.Clock();let actor=null,group=null,joints={},jointNames=[],selectedJoint="",keys=[],selectedKey=0,playing=false,playTime=0,clipDuration=1,raf=0;
 $("modelType").value="peasant-m";$("classType").value="starter";$("tier").value="0";
@@ -130,11 +130,22 @@ function buildActor(){
  $("modelName").textContent=type==="npc"?$("preset").value:(type==="peasant-f"?"Peasant Female":"Peasant Male")+" · "+cls;
  makeJointButtons();keys=[capturePose(0)];selectedKey=0;applyPose(keys[0]);renderTimeline();selectJoint(jointNames[0]);
 }
+function poseIsClear(){
+ if(!actor||!Array.isArray(actor.colliders))return true;
+ group.updateMatrixWorld(true);
+ const points=actor.colliders.map(c=>{const p=c.offset.clone().applyMatrix4(c.joint.matrixWorld);return {name:c.name,p,r:c.radius}});
+ // Keep every rig collider above the fixed ground plane.
+ if(points.some(c=>c.p.y-c.r < -0.002))return false;
+ const hands=points.filter(c=>c.name==="handL"||c.name==="handR");
+ const torso=points.filter(c=>["abdomen","chest","pelvis","head"].includes(c.name));
+ for(const hand of hands)for(const body of torso){if(hand.p.distanceTo(body.p)<hand.r+body.r-0.012)return false}
+ return true;
+}
 function capturePose(frame){const pose={frame,values:{}};for(const n of jointNames){const r=joints[n].rotation;pose.values[n]=[r.x,r.y,r.z]}return pose}
 function applyPose(pose){if(!pose)return;for(const n of jointNames){const v=pose.values[n]||[0,0,0];joints[n].rotation.set(v[0],v[1],v[2])}}
 const jointLabels={hips:"Hips",torso:"Torso",head:"Head",shL:"Left shoulder",shR:"Right shoulder",elL:"Left elbow",elR:"Right elbow",knL:"Left knee",knR:"Right knee"};
 function makeJointButtons(){const root=$("jointList");root.innerHTML="";jointNames.forEach(n=>{const b=document.createElement("button");b.className="joint";b.textContent=jointLabels[n]||n;b.dataset.joint=n;b.onclick=()=>selectJoint(n);root.appendChild(b)})}
-function selectJoint(n){selectedJoint=n;gizmo.attach(joints[n]);[...$("jointList").children].forEach(b=>b.classList.toggle("active",b.dataset.joint===n));const r=joints[n].rotation;["x","y","z"].forEach((a,i)=>{const v=Math.round(THREE.MathUtils.radToDeg(r[a]));$("r"+a).value=Math.max(-180,Math.min(180,v));$("r"+a+"v").textContent=v+"°"})}
+function selectJoint(n){selectedJoint=n;gizmo.attach(joints[n]);lastValidJointRotation.copy(joints[n].quaternion);[...$("jointList").children].forEach(b=>b.classList.toggle("active",b.dataset.joint===n));const r=joints[n].rotation;["x","y","z"].forEach((a,i)=>{const v=Math.round(THREE.MathUtils.radToDeg(r[a]));$("r"+a).value=Math.max(-180,Math.min(180,v));$("r"+a+"v").textContent=v+"°"})}
 function syncJoint(){if(!selectedJoint)return;const r=joints[selectedJoint].rotation;["x","y","z"].forEach((a,i)=>{r[a]=THREE.MathUtils.degToRad(Number($("r"+a).value));$("r"+a+"v").textContent=$("r"+a).value+"°"});if(!playing&&keys[selectedKey])keys[selectedKey]=capturePose(keys[selectedKey].frame);renderTimeline()}
 ["rx","ry","rz"].forEach(id=>$(id).addEventListener("input",syncJoint));
 function pickJoint(ev){if(!group||gizmo.axis)return;const rect=renderer.domElement.getBoundingClientRect();pointer.x=((ev.clientX-rect.left)/rect.width)*2-1;pointer.y=-((ev.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(group,true);if(!hits.length)return;let o=hits[0].object;while(o&&o!==group){const found=jointNames.find(n=>joints[n]===o);if(found){selectJoint(found);return}o=o.parent}}
