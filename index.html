@@ -1130,6 +1130,26 @@ let gameAssetsReady=false;
 async function checkGameCache(){
  try{const cache=await caches.open(GAME_CACHE);let ready=true;for(const path of GAME_FILES){const url=new URL(path,location.href).href;if(!await cache.match(url)){ready=false;break}}return ready}catch(e){return false}
 }
+const ASSET_META_KEY='first-reach-asset-validators-v1';
+function readAssetMeta(){try{return JSON.parse(localStorage.getItem(ASSET_META_KEY)||'{}')}catch(e){return {}}}
+function writeAssetMeta(m){try{localStorage.setItem(ASSET_META_KEY,JSON.stringify(m))}catch(e){}}
+function assetMark(h){return ['etag','last-modified','content-length'].map(k=>h.get(k)||'').join('|')}
+async function syncAssetFiles(paths,label){
+ const cache=await caches.open(GAME_CACHE),meta=readAssetMeta(),files=[...new Set(paths)];let updated=0,checked=0;
+ for(const path of files){
+  const url=new URL(path,location.href).href,cached=await cache.match(url);
+  downloadStatus.textContent=label+' · checking '+(checked+1)+' / '+files.length+' · '+path.split('/').pop();
+  let remote='',headOK=false;
+  try{const h=await fetch(url,{method:'HEAD',cache:'no-cache'});if(h.ok){remote=assetMark(h.headers);headOK=remote.replace(/\\|/g,'').length>0;}}catch(e){}
+  const local=cached?assetMark(cached.headers):'';
+  if(cached&&headOK&&remote===local){meta[url]=remote;checked++;downloadProgress.style.width=(checked/files.length*100)+'%';continue;}
+  const response=await fetch(url,{cache:'no-cache'});if(!response.ok)throw new Error('Asset update failed: '+path+' ('+response.status+')');
+  const fresh=assetMark(response.headers);
+  if(!cached||!headOK||!local||fresh!==local){await cache.put(url,response.clone());updated++;}
+  meta[url]=fresh||remote;checked++;downloadProgress.style.width=(checked/files.length*100)+'%';
+ }
+ writeAssetMeta(meta);return {checked,updated};
+}
 async function downloadGameAssets(){
  downloadButton.disabled=true;mapDownloadButton.disabled=true;startButton.disabled=true;gameAssetsReady=false;
  try{
