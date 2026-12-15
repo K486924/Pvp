@@ -119,7 +119,7 @@ function message(t){$("status").textContent=t;clearTimeout(message.timer);messag
 function clearActor(){gizmo.detach();if(group){scene.remove(group);group.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()}})}actor=null;group=null;joints={};jointNames=[]}
 function buildActor(){
  clearActor();const type=$("modelType").value,cls=(type==="npc"?$("classType").value:"starter"),tier=Number($("tier").value);
- if(type==="npc"){const look={...NPC_DEFAULT_LOOK,...(NPC_PRESETS[$("preset").value]||{}),cls,tier};actor=createNPCCharacter(look)}
+ if(type==="npc"){const look={...NPC_DEFAULT_LOOK,...(NPC_PRESETS[$("preset").value]||{}),female:!!NPC_DEFAULT_LOOK.female};actor=createNPCCharacter({look,cls,tier})}
  else actor=createPeasant({female:type==="peasant-f",cls,tier});
  group=actor.group;group.name="AnimatedCharacter";scene.add(group);
  joints=actor.joints||{};jointNames=Object.keys(joints).filter(n=>joints[n]?.isObject3D).sort();
@@ -165,7 +165,7 @@ function buildClip(){const fps=Math.max(1,Math.min(60,Number($("fps").value)||24
 async function exportAnimation(){stopPlayback();try{if(!group||!keys.length)throw new Error("No model or keyframes to export.");const requested=window.prompt("Name this animation:",$("clipName").value.trim()||"NewAnimation");if(requested===null)return;const safeName=requested.trim()||"NewAnimation";$("clipName").value=safeName;const clip=buildClip();const exporter=new GLTFExporter();const data=await exporter.parseAsync(group,{binary:true,animations:[clip],trs:true,onlyVisible:true});const blob=new Blob([data],{type:"model/gltf-binary"});const name=safeName.replace(/[^a-z0-9_-]+/gi,"_");const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name+".glb";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);message("Exported "+name+".glb")}catch(e){console.error(e);message("Export failed: "+e.message)}}
 $("done").onclick=exportAnimation;$("exportTabBtn").onclick=exportAnimation;$("exportTop").onclick=exportAnimation;
 $("modelType").onchange=()=>{$("presetField").style.display=$("modelType").value==="npc"?"block":"none"};
-$("proceed").onclick=()=>{try{buildActor();$("setup").style.display="none";$("editor").classList.add("active");$("back").style.display="block"}catch(e){message(e.message)}};
+$("proceed").onclick=()=>{try{buildActor();if(!group||!group.isObject3D)throw new Error("Character builder did not return a valid 3D model.");$("setup").style.display="none";$("editor").classList.add("active");$("back").style.display="block";syncFullscreenButton()}catch(e){console.error("Animator model setup failed:",e);message("Could not load model: "+(e?.message||String(e)))}};
 $("back").onclick=()=>{stopPlayback();$("editor").classList.remove("active");$("setup").style.display="flex";$("back").style.display="none"};
 window.addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
