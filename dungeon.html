@@ -216,9 +216,15 @@ function tick(){
   const dx=rx*sx+fx*forwardInput,dz=rz*sx+fz*forwardInput;
   const moveScale=3.5*dt*(stagger>0?.2:1);
   p.x+=dx*moveScale;p.z+=dz*moveScale;
-  // The character model faces +Z; the previous extra half-turn made it walk backwards.
+  // Face the actual travel direction, and select the matching directional gait.
   player.group.rotation.y=Math.atan2(dx,dz);
-  player.move='walk_f';
+  const side=sx,forward=forwardInput;
+  if(forward>.28&&side>.28) player.move='walk_ne';
+  else if(forward>.28&&side<-.28) player.move='walk_nw';
+  else if(forward<-.28) player.move='walk_b';
+  else if(side>.28) player.move='walk_r';
+  else if(side<-.28) player.move='walk_l';
+  else player.move='walk_f';
  }else player.move='idle';
  clampToPath(p);player.update(dt);
  if(stage==='room1'||stage==='room2'||stage==='guardian'){for(const e of [...enemies])enemyAI(e,p,dt);}
