@@ -210,22 +210,15 @@ function tick(){
  const len=Math.hypot(kx,ky);
  if(len>.12&&!dead){
   const sx=kx/len,forwardInput=-ky/len;
-  // Camera-relative axes: screen-right stays right, and forward moves away from the camera.
-  const rx=-Math.cos(cameraYaw),rz=-Math.sin(cameraYaw);
+  // Match the main game's camera-relative movement axes exactly.
+  const rx=Math.cos(cameraYaw),rz=Math.sin(cameraYaw);
   const fx=-Math.sin(cameraYaw),fz=Math.cos(cameraYaw);
-  const dx=rx*sx+fx*forwardInput,dz=rz*sx+fz*forwardInput;
-  const moveScale=3.5*dt*(stagger>0?.2:1);
+  const dx=-rx*sx+fx*forwardInput,dz=-rz*sx+fz*forwardInput;
+  const moveScale=3.15*dt*(stagger>0?.2:1);
   p.x+=dx*moveScale;p.z+=dz*moveScale;
-  // Keep the character facing its original direction; animate movement relative to that facing.
-  const facing=player.group.rotation.y;
-  const localSide=Math.cos(facing)*dx-Math.sin(facing)*dz;
-  const localForward=Math.sin(facing)*dx+Math.cos(facing)*dz;
-  if(localForward>.28&&localSide>.28) player.move='walk_ne';
-  else if(localForward>.28&&localSide<-.28) player.move='walk_nw';
-  else if(localForward<-.28) player.move='walk_b';
-  else if(localSide>.28) player.move='walk_r';
-  else if(localSide<-.28) player.move='walk_l';
-  else player.move='walk_f';
+  // Main game turns the player toward travel and uses the forward gait.
+  player.group.rotation.y=Math.atan2(dx,dz);
+  player.move='walk_f';
  }else player.move='idle';
  clampToPath(p);player.update(dt);
  if(stage==='room1'||stage==='room2'||stage==='guardian'){for(const e of [...enemies])enemyAI(e,p,dt);}
