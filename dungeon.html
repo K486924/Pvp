@@ -216,14 +216,15 @@ function tick(){
   const dx=rx*sx+fx*forwardInput,dz=rz*sx+fz*forwardInput;
   const moveScale=3.5*dt*(stagger>0?.2:1);
   p.x+=dx*moveScale;p.z+=dz*moveScale;
-  // Face the actual travel direction, and select the matching directional gait.
-  player.group.rotation.y=Math.atan2(dx,dz);
-  const side=sx,forward=forwardInput;
-  if(forward>.28&&side>.28) player.move='walk_ne';
-  else if(forward>.28&&side<-.28) player.move='walk_nw';
-  else if(forward<-.28) player.move='walk_b';
-  else if(side>.28) player.move='walk_r';
-  else if(side<-.28) player.move='walk_l';
+  // Keep the character facing its original direction; animate movement relative to that facing.
+  const facing=player.group.rotation.y;
+  const localSide=Math.cos(facing)*dx-Math.sin(facing)*dz;
+  const localForward=Math.sin(facing)*dx+Math.cos(facing)*dz;
+  if(localForward>.28&&localSide>.28) player.move='walk_ne';
+  else if(localForward>.28&&localSide<-.28) player.move='walk_nw';
+  else if(localForward<-.28) player.move='walk_b';
+  else if(localSide>.28) player.move='walk_r';
+  else if(localSide<-.28) player.move='walk_l';
   else player.move='walk_f';
  }else player.move='idle';
  clampToPath(p);player.update(dt);
