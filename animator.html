@@ -33,6 +33,17 @@ input[type=range]{width:100%;accent-color:var(--gold);min-width:0}.axis output{f
 #setup,#editor{width:min(320px,calc(100vw - 24px))}#jointList{max-height:112px;overflow:auto}#fullscreenBtn{position:fixed;right:12px;top:12px;z-index:12;padding:10px 12px;background:#171e17eF;border:1px solid var(--gold);color:#f2dfad;border-radius:8px;font-weight:800}#fullscreenBtn[hidden]{display:none}
 #editorTabs{display:flex;gap:5px;padding:8px 10px 0;border-bottom:1px solid var(--line)}.workTab{flex:1;border-radius:7px 7px 0 0;background:#111711;color:#aeb7a8;border-bottom:2px solid transparent}.workTab.active{color:#f3d99d;border-color:var(--gold);background:#302b1e}.tabPane{display:none}.tabPane.active{display:block}.tabNote{margin-bottom:14px;padding:8px;background:#0e140f;border-radius:6px;line-height:1.5}
 @media(max-width:600px){#setup,#editor{height:min(61vh,520px)}button{min-height:42px}input[type=range]{height:30px}.axis{grid-template-columns:20px 1fr 42px;gap:5px;margin:8px 0}#fullscreenBtn{top:8px;right:8px;padding:9px 10px;font-size:10px}header{padding-right:125px}#editorTabs{padding:6px 7px 0}.workTab{padding:10px 5px;font-size:10px}.tabPane .row button{padding:12px 7px}}
+
+/* Animation stage: full-screen pose workspace */
+body.anim-workspace header,body.anim-workspace #setup,body.anim-workspace #editor,body.anim-workspace #back,body.anim-workspace #hint,body.anim-workspace #fullscreenBtn{display:none!important}
+body.anim-workspace #stage{inset:0}
+body.anim-workspace #timeline{position:fixed;z-index:20;left:12px;top:10px;right:112px;min-height:54px;padding:5px 8px;display:flex;align-items:center;gap:7px;overflow-x:auto;border:1px solid #ffffff30;border-radius:12px;background:#101510d9;backdrop-filter:blur(10px)}
+body.anim-workspace #timeline .key{min-width:54px;height:44px;flex:0 0 auto}
+body.anim-workspace #timeline #addFrameTop{min-width:44px;height:44px;font-size:22px;padding:0;border-radius:9px;background:#d8b66a;color:#17170f}
+#exportTop{display:none;position:fixed;z-index:22;right:12px;top:10px;padding:13px 15px;background:#d8b66a;color:#17170f;border:0;border-radius:10px;font-weight:900}
+body.anim-workspace #exportTop{display:block}
+body.anim-workspace #status{top:auto;bottom:16px}
+@media(max-width:600px){body.anim-workspace #timeline{left:7px;right:91px;top:7px;min-height:49px;padding:4px;gap:5px}body.anim-workspace #timeline .key{min-width:47px;height:40px;padding:5px}body.anim-workspace #timeline #addFrameTop{min-width:40px;height:40px}body.anim-workspace #exportTop{right:7px;top:7px;padding:12px 10px;font-size:11px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -40,6 +51,7 @@ input[type=range]{width:100%;accent-color:var(--gold);min-width:0}.axis output{f
 <div id="stage"></div>
 <header><div class="brand">PVP / ANIMATOR</div><div id="modelName">Choose a character model</div></header>
 <button id="fullscreenBtn" type="button" aria-label="Enter fullscreen">⛶ FULLSCREEN</button>
+<button id="exportTop" type="button">EXPORT</button>
 <section id="setup">
  <div class="head"><div class="eyebrow">STEP 01 / MODEL</div><h1>Choose a model</h1><div class="sub">Start with one of the game's existing character builders.</div></div>
  <div class="content">
@@ -83,7 +95,7 @@ const [{createPeasant},{createNPCCharacter,NPC_DEFAULT_LOOK,NPC_PRESETS}] = awai
 URL.revokeObjectURL(modelModuleUrl); URL.revokeObjectURL(npcModuleUrl);
 const $=id=>document.getElementById(id);
 const fullscreenBtn=$("fullscreenBtn");
-function syncFullscreenButton(){const active=!!(document.fullscreenElement||document.webkitFullscreenElement);fullscreenBtn.hidden=active;fullscreenBtn.setAttribute("aria-label",active?"Fullscreen active":"Enter fullscreen")}
+function syncFullscreenButton(){const active=!!(document.fullscreenElement||document.webkitFullscreenElement);fullscreenBtn.hidden=active;fullscreenBtn.setAttribute("aria-label",active?"Fullscreen active":"Enter fullscreen");document.body.classList.toggle("anim-workspace",active&&!!group);}
 fullscreenBtn.addEventListener("click",async()=>{try{const root=document.documentElement;if(root.requestFullscreen)await root.requestFullscreen();else if(root.webkitRequestFullscreen)root.webkitRequestFullscreen();else message("Fullscreen is not supported by this browser.")}catch(e){message("Fullscreen unavailable: "+e.message)}syncFullscreenButton()});
 document.addEventListener("fullscreenchange",syncFullscreenButton);document.addEventListener("webkitfullscreenchange",syncFullscreenButton);syncFullscreenButton();
 document.querySelectorAll(".workTab").forEach(tab=>tab.addEventListener("click",()=>{document.querySelectorAll(".workTab").forEach(t=>t.classList.toggle("active",t===tab));document.querySelectorAll(".tabPane").forEach(p=>p.classList.toggle("active",p.id==="tab-"+tab.dataset.tab))}));
@@ -127,7 +139,7 @@ function syncJoint(){if(!selectedJoint)return;const r=joints[selectedJoint].rota
 ["rx","ry","rz"].forEach(id=>$(id).addEventListener("input",syncJoint));
 function pickJoint(ev){if(!group||gizmo.axis)return;const rect=renderer.domElement.getBoundingClientRect();pointer.x=((ev.clientX-rect.left)/rect.width)*2-1;pointer.y=-((ev.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(group,true);if(!hits.length)return;let o=hits[0].object;while(o&&o!==group){const found=jointNames.find(n=>joints[n]===o);if(found){selectJoint(found);return}o=o.parent}}
 renderer.domElement.addEventListener("pointerdown",pickJoint);
-function renderTimeline(){const el=$("timeline");el.innerHTML="";keys.forEach((k,i)=>{const b=document.createElement("button");b.className="key"+(i===selectedKey?" active":"");b.innerHTML="F"+k.frame+"<small>"+(i===0?"Start":(k.frame/Math.max(1,Number($("fps").value))) .toFixed(2)+"s")+"</small>";b.onclick=()=>{stopPlayback();selectedKey=i;applyPose(k);renderTimeline();selectJoint(selectedJoint)};el.appendChild(b)})}
+function renderTimeline(){const el=$("timeline");el.innerHTML="";keys.forEach((k,i)=>{const b=document.createElement("button");b.className="key"+(i===selectedKey?" active":"");b.innerHTML="F"+k.frame+"<small>"+(i===0?"Start":(k.frame/Math.max(1,Number($("fps").value))) .toFixed(2)+"s")+"</small>";b.onclick=()=>{stopPlayback();selectedKey=i;applyPose(k);renderTimeline();selectJoint(selectedJoint)};el.appendChild(b)});const plus=document.createElement("button");plus.id="addFrameTop";plus.type="button";plus.textContent="+";plus.title="Add keyframe";plus.onclick=addKey;el.appendChild(plus)}
 function addKey(){stopPlayback();const frame=keys.length?Math.max(...keys.map(k=>k.frame))+12:0;const pose=capturePose(frame);keys.push(pose);keys.sort((a,b)=>a.frame-b.frame);selectedKey=keys.indexOf(pose);renderTimeline();message("Keyframe "+frame+" added")}
 $("addKey").onclick=addKey;
 $("deleteKey").onclick=()=>{if(keys.length<=1){message("Keep at least one keyframe");return}keys.splice(selectedKey,1);selectedKey=Math.max(0,selectedKey-1);applyPose(keys[selectedKey]);renderTimeline();selectJoint(selectedJoint)};
@@ -139,8 +151,8 @@ function stopPlayback(){playing=false;cancelAnimationFrame(raf);$("play").textCo
 function play(){if(keys.length<2){message("Add another keyframe first");return}playing=true;$("play").textContent="Ⅱ PAUSE";playTime=0;const fps=Math.max(1,Number($("fps").value)||24);clipDuration=Math.max(1,...keys.map(k=>k.frame))/fps;let last=performance.now();const tick=now=>{if(!playing)return;playTime+=(now-last)/1000;last=now;const frame=(playTime%clipDuration)*fps;interpolate(frame);raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
 $("play").onclick=()=>playing?stopPlayback():play();$("stop").onclick=()=>{stopPlayback();applyPose(keys[selectedKey])};
 function buildClip(){const fps=Math.max(1,Math.min(60,Number($("fps").value)||24));const end=Math.max(1,...keys.map(k=>k.frame));const times=keys.map(k=>k.frame/fps);const tracks=[];for(const n of jointNames){const joint=joints[n],values=[];for(const k of keys){const e=new THREE.Euler(...(k.values[n]||[0,0,0]),joint.rotation.order);const q=new THREE.Quaternion().setFromEuler(e);values.push(q.x,q.y,q.z,q.w)}tracks.push(new THREE.QuaternionKeyframeTrack(joint.uuid+".quaternion",times,values,THREE.InterpolateLinear))}return new THREE.AnimationClip(($("clipName").value.trim()||"NewAnimation"),end/fps,tracks)}
-async function exportAnimation(){stopPlayback();try{if(!group||!keys.length)throw new Error("No model or keyframes to export.");const clip=buildClip();const exporter=new GLTFExporter();const data=await exporter.parseAsync(group,{binary:true,animations:[clip],trs:true,onlyVisible:true});const blob=new Blob([data],{type:"model/gltf-binary"});const name=( $("clipName").value.trim()||"NewAnimation").replace(/[^a-z0-9_-]+/gi,"_");const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name+".glb";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);message("Exported "+name+".glb")}catch(e){console.error(e);message("Export failed: "+e.message)}}
-$("done").onclick=exportAnimation;$("exportTabBtn").onclick=exportAnimation;
+async function exportAnimation(){stopPlayback();try{if(!group||!keys.length)throw new Error("No model or keyframes to export.");const requested=window.prompt("Name this animation:",$("clipName").value.trim()||"NewAnimation");if(requested===null)return;const safeName=requested.trim()||"NewAnimation";$("clipName").value=safeName;const clip=buildClip();const exporter=new GLTFExporter();const data=await exporter.parseAsync(group,{binary:true,animations:[clip],trs:true,onlyVisible:true});const blob=new Blob([data],{type:"model/gltf-binary"});const name=safeName.replace(/[^a-z0-9_-]+/gi,"_");const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name+".glb";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);message("Exported "+name+".glb")}catch(e){console.error(e);message("Export failed: "+e.message)}}
+$("done").onclick=exportAnimation;$("exportTabBtn").onclick=exportAnimation;$("exportTop").onclick=exportAnimation;
 $("modelType").onchange=()=>{$("presetField").style.display=$("modelType").value==="npc"?"block":"none"};
 $("proceed").onclick=()=>{try{buildActor();$("setup").style.display="none";$("editor").classList.add("active");$("back").style.display="block"}catch(e){message(e.message)}};
 $("back").onclick=()=>{stopPlayback();$("editor").classList.remove("active");$("setup").style.display="flex";$("back").style.display="none"};
