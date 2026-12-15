@@ -139,7 +139,7 @@ import { createStableHorse } from "./procedural-horse.js";
 'use strict';
 const gltfLoader=new GLTFLoader();
 const grassShaders=[];
-const SIZE=600, HALF=300, SEED=7319;
+const SIZE=1500, HALF=750, MAP_ORIGIN=-300, SEED=7319;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0xa9c0a0);
 scene.fog=new THREE.FogExp2(0xa9c0a0,0.00165);
@@ -189,26 +189,29 @@ function noise(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=smooth(x-ix),fz=s
 function heightAt(x,z){
  return 0;
 }
-const CHUNK_SIZE=40,CHUNK_COUNT=Math.ceil(SIZE/CHUNK_SIZE);
+const CHUNK_SIZE=40;
 const cGrass=new THREE.Color(0x789b5b),cDark=new THREE.Color(0x527449),cDry=new THREE.Color(0xa99a69),cLow=new THREE.Color(0x6f9875);
 const terrainMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
 const terrainChunks=[];
 function makeTerrainChunk(cx,cz){
- const x0=-HALF+cx*CHUNK_SIZE,z0=-HALF+cz*CHUNK_SIZE;
- const geo=new THREE.PlaneGeometry(CHUNK_SIZE,CHUNK_SIZE,12,12);geo.rotateX(-Math.PI/2);
+ const rawX0=MAP_ORIGIN+cx*CHUNK_SIZE,rawZ0=MAP_ORIGIN+cz*CHUNK_SIZE;
+ const x0=Math.max(-HALF,rawX0),z0=Math.max(-HALF,rawZ0),width=Math.min(HALF,rawX0+CHUNK_SIZE)-x0,depth=Math.min(HALF,rawZ0+CHUNK_SIZE)-z0;
+ if(width<=0||depth<=0)return;
+ const geo=new THREE.PlaneGeometry(width,depth,12,12);geo.rotateX(-Math.PI/2);
  const p=geo.attributes.position,colors=[];
  for(let i=0;i<p.count;i++){
-  const x=x0+CHUNK_SIZE/2+p.getX(i),z=z0+CHUNK_SIZE/2+p.getZ(i),h=heightAt(x,z);
+  const x=x0+width/2+p.getX(i),z=z0+depth/2+p.getZ(i),h=heightAt(x,z);
   p.setY(i,h);
   const n=noise(x/24,z/24),dry=noise(x/70+70,z/70-20);
   const c=cGrass.clone().lerp(cDark,Math.max(0,(n-.52)*1.1)).lerp(cDry,Math.max(0,(dry-.72)*.48));
   if(h<1)c.lerp(cLow,.18);colors.push(c.r,c.g,c.b);
  }
  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
- const mesh=new THREE.Mesh(geo,terrainMaterial);mesh.position.set(x0+CHUNK_SIZE/2,0,z0+CHUNK_SIZE/2);
+ const mesh=new THREE.Mesh(geo,terrainMaterial);mesh.position.set(x0+width/2,0,z0+depth/2);
  mesh.receiveShadow=true;mesh.frustumCulled=true;mesh.name='TERRAIN_CHUNK_'+cx+'_'+cz;scene.add(mesh);terrainChunks.push(mesh);
 }
-for(let z=0;z<CHUNK_COUNT;z++)for(let x=0;x<CHUNK_COUNT;x++)makeTerrainChunk(x,z);
+const CHUNK_MIN=Math.floor((-HALF-MAP_ORIGIN)/CHUNK_SIZE),CHUNK_MAX=Math.ceil((HALF-MAP_ORIGIN)/CHUNK_SIZE)-1;
+for(let z=CHUNK_MIN;z<=CHUNK_MAX;z++)for(let x=CHUNK_MIN;x<=CHUNK_MAX;x++)makeTerrainChunk(x,z);
 let rng=SEED;function rand(){rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296}
 function inVillage(x,z){return Math.hypot(x+35,z-25)<100}
 // Compact village footprint matched to the aerial map.
@@ -241,7 +244,7 @@ let lastChunkUpdate=0;
 let fullMapMode=false,fullMapQueued=false,fullMapReady=false;
 let grassLoaded=false,forestLoaded=false,mapStatusElement=null;
 try{fullMapMode=localStorage.getItem('first-reach-full-map-v1')==='1'}catch(e){fullMapMode=false}
-const FULL_MAP_CHUNKS=CHUNK_COUNT*CHUNK_COUNT;
+const FULL_MAP_CHUNKS=(CHUNK_MAX-CHUNK_MIN+1)*(CHUNK_MAX-CHUNK_MIN+1);
 function chunkKey(cx,cz){return cx+','+cz}
 function buildGrassChunk(group,cx,cz){
  if(!grassTemplate)return;
@@ -251,13 +254,13 @@ function buildGrassChunk(group,cx,cz){
  const ns=.78/Math.max(.001,size.y);
  const normalise=new THREE.Matrix4().makeTranslation(-centre.x*ns,-bounds.min.y*ns,-centre.z*ns).multiply(new THREE.Matrix4().makeScale(ns,ns,ns));
  const sources=[];root.traverse(o=>{if(o.isMesh&&o.geometry&&o.material)sources.push(o)});
- const chunkCenterX=-HALF+(cx+.5)*CHUNK_SIZE,chunkCenterZ=-HALF+(cz+.5)*CHUNK_SIZE;
+ const chunkCenterX=MAP_ORIGIN+(cx+.5)*CHUNK_SIZE,chunkCenterZ=MAP_ORIGIN+(cz+.5)*CHUNK_SIZE;
  const playerDistance=Math.hypot(chunkCenterX-player.group.position.x,chunkCenterZ-player.group.position.z);
  const grassStep=fullMapMode&&playerDistance>85?.82:GRASS_STEP;
- const minIx=Math.max(0,Math.floor(cx*CHUNK_SIZE/grassStep)),maxIx=Math.min(Math.ceil(SIZE/grassStep)-1,Math.ceil((cx+1)*CHUNK_SIZE/grassStep)-1);
- const minIz=Math.max(0,Math.floor(cz*CHUNK_SIZE/grassStep)),maxIz=Math.min(Math.ceil(SIZE/grassStep)-1,Math.ceil((cz+1)*CHUNK_SIZE/grassStep)-1);
+ const minIx=Math.floor(cx*CHUNK_SIZE/grassStep),maxIx=Math.ceil((cx+1)*CHUNK_SIZE/grassStep)-1;
+ const minIz=Math.floor(cz*CHUNK_SIZE/grassStep),maxIz=Math.ceil((cz+1)*CHUNK_SIZE/grassStep)-1;
  const cells=[];
- for(let iz=minIz;iz<=maxIz;iz++)for(let ix=minIx;ix<=maxIx;ix++){const p=grassCell(ix,iz,grassStep);if(villageGrassAllowed(p.x,p.z))cells.push(p)}
+ for(let iz=minIz;iz<=maxIz;iz++)for(let ix=minIx;ix<=maxIx;ix++){const p=grassCell(ix,iz,grassStep);if(Math.abs(p.x)<=HALF&&Math.abs(p.z)<=HALF&&villageGrassAllowed(p.x,p.z))cells.push(p)}
  for(const source of sources){
   const mats=Array.isArray(source.material)?source.material.map(m=>m.clone()):source.material.clone();
   for(const material of (Array.isArray(mats)?mats:[mats])){
@@ -283,9 +286,9 @@ function buildForestChunk(group,cx,cz){
  // Stable per-chunk positions: trees do not shift when chunks unload and reload.
  for(let i=0;i<16;i++){
   const seedX=cx*97+i*13,seedZ=cz*89+i*17;
-  const x=-HALF+cx*CHUNK_SIZE+2+hash(seedX,seedZ)*36;
-  const z=-HALF+cz*CHUNK_SIZE+2+hash(seedX+41,seedZ-23)*36;
-  if(inVillage(x,z))continue;
+  const x=MAP_ORIGIN+cx*CHUNK_SIZE+2+hash(seedX,seedZ)*36;
+  const z=MAP_ORIGIN+cz*CHUNK_SIZE+2+hash(seedX+41,seedZ-23)*36;
+  if(Math.abs(x)>HALF||Math.abs(z)>HALF||inVillage(x,z))continue;
   const tree=forestImpostorTemplate.clone();
   tree.name='T2_FOREST_IMPOSTOR';
   tree.position.set(x,heightAt(x,z),z);
@@ -309,15 +312,15 @@ function updateWorldChunks(px,pz,now){
  if(now-lastChunkUpdate<350)return;lastChunkUpdate=now;
  if(fullMapMode){
   if(!fullMapQueued){
-   for(let z=0;z<CHUNK_COUNT;z++)for(let x=0;x<CHUNK_COUNT;x++)queueWorldChunk(x,z);
+   for(let z=CHUNK_MIN;z<=CHUNK_MAX;z++)for(let x=CHUNK_MIN;x<=CHUNK_MAX;x++)queueWorldChunk(x,z);
    fullMapQueued=true;
   }
   return;
  }
- const pcx=Math.max(0,Math.min(CHUNK_COUNT-1,Math.floor((px+HALF)/CHUNK_SIZE)));
- const pcz=Math.max(0,Math.min(CHUNK_COUNT-1,Math.floor((pz+HALF)/CHUNK_SIZE)));
+ const pcx=Math.max(CHUNK_MIN,Math.min(CHUNK_MAX,Math.floor((px-MAP_ORIGIN)/CHUNK_SIZE)));
+ const pcz=Math.max(CHUNK_MIN,Math.min(CHUNK_MAX,Math.floor((pz-MAP_ORIGIN)/CHUNK_SIZE)));
  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
-  const cx=pcx+dx,cz=pcz+dz;if(cx>=0&&cz>=0&&cx<CHUNK_COUNT&&cz<CHUNK_COUNT)queueWorldChunk(cx,cz);
+  const cx=pcx+dx,cz=pcz+dz;if(cx>=CHUNK_MIN&&cz>=CHUNK_MIN&&cx<=CHUNK_MAX&&cz<=CHUNK_MAX)queueWorldChunk(cx,cz);
  }
  for(const [key,ch] of worldChunks){
   if(Math.abs(ch.cx-pcx)>2||Math.abs(ch.cz-pcz)>2){
@@ -333,7 +336,7 @@ function loadGrass(){
  gltfLoader.load('./assets/environment/ground/blade.glb',gltf=>{
   grassTemplate=gltf.scene;grassLoaded=true;
   for(const ch of worldChunks.values())buildGrassChunk(ch.group,ch.cx,ch.cz);
-  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)queueWorldChunk(Math.floor((player.group.position.x+HALF)/CHUNK_SIZE)+dx,Math.floor((player.group.position.z+HALF)/CHUNK_SIZE)+dz);
+  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)queueWorldChunk(Math.floor((player.group.position.x-MAP_ORIGIN)/CHUNK_SIZE)+dx,Math.floor((player.group.position.z-MAP_ORIGIN)/CHUNK_SIZE)+dz);
  },undefined,error=>console.error('Grass blade model failed to load:',error));
 }
 
@@ -883,7 +886,7 @@ mpShare.addEventListener('click',async()=>{const value='Join my First Reach room
 chatToggle.addEventListener('click',()=>chatPanel.classList.toggle('visible'));
 function sendChat(){const message=chatInput.value.trim();if(!message)return;if(!networkState.peer){addChatMessage('SYSTEM','Join a multiplayer room to chat.');chatInput.value='';return;}relayChat(networkState.name,message);chatInput.value='';}
 chatPanel.querySelector('#chat-send').addEventListener('click',sendChat);chatInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendChat();}});
-function updateMultiplayer(dt,now){if(!networkState.peer)return;if(!networkState.host&&networkState.hostConn?.open&&now-networkState.lastProfileSend>1500){networkState.lastProfileSend=now;networkState.hostConn.send({type:'profile',profile:localNetworkProfile()});}if(networkState.host&&now-networkState.lastProfileSend>1500){networkState.lastProfileSend=now;sendRoomPacket({type:'profile',id:'host',name:networkState.name,profile:localNetworkProfile()});}if(networkState.host&&now-networkState.lastWorldSnapshot>250){networkState.lastWorldSnapshot=now;sendRoomPacket({type:'world',dayTime,npcs:villageNPCs.map(brain=>({x:brain.actor.group.position.x,z:brain.actor.group.position.z,heading:brain.heading,move:brain.actor.move||'idle',visible:brain.actor.group.visible}))});}if(networkState.host){for(const actor of networkState.remotePlayers.values()){const input=actor.netInput;if(input?.moving){const speed=input.sprint?9:3.15,nx=actor.group.position.x+input.x*speed*dt,nz=actor.group.position.z+input.z*speed*dt;if(!blockedByHouse(nx,actor.group.position.z))actor.group.position.x=nx;if(!blockedByHouse(actor.group.position.x,nz))actor.group.position.z=nz;actor.group.position.x=Math.max(-295,Math.min(295,actor.group.position.x));actor.group.position.z=Math.max(-295,Math.min(295,actor.group.position.z));actor.group.rotation.y=input.heading;actor.move=input.sprint?'sprint_f':'walk_f';}else actor.move='idle';actor.update(dt);actor.group.position.y=heightAt(actor.group.position.x,actor.group.position.z);}if(now-networkState.lastSnapshot>50){networkState.lastSnapshot=now;const players=[{id:'host',name:networkState.name,x:player.group.position.x,y:player.group.position.y+heightAt(player.group.position.x,player.group.position.z),z:player.group.position.z,heading:playerHeading,move:player.move,profile:localNetworkProfile()}];for(const [id,a] of networkState.remotePlayers)players.push({id,name:a.remoteName,x:a.group.position.x,y:a.group.position.y,z:a.group.position.z,heading:a.group.rotation.y,move:a.move||'idle'});sendRoomPacket({type:'snapshot',protocol:networkState.protocol,players});}}else{if(networkState.hostConn?.open&&now-networkState.lastSend>50){networkState.lastSend=now;const ix=(playerInput.left?1:0)-(playerInput.right?1:0),iz=(playerInput.forward?1:0)-(playerInput.back?1:0),mag=Math.hypot(ix,iz);let x=0,z=0;if(mag>.001){const fx=-Math.sin(playerCamYaw),fz=Math.cos(playerCamYaw),rx=Math.cos(playerCamYaw),rz=Math.sin(playerCamYaw);x=rx*ix/mag+fx*iz/mag;z=rz*ix/mag+fz*iz/mag;}networkState.hostConn.send({type:'input',x,z,heading:playerHeading,sprint:playerInput.sprint,moving:mag>.001});}for(const state of networkState.latestSnapshot||[]){if(state.id===networkState.peer.id){player.group.position.set(state.x,state.y-heightAt(state.x,state.z),state.z);playerHeading=state.heading;player.group.rotation.y=state.heading;continue;}const profile=networkState.profiles.get(state.id);const actor=makeRemotePlayer(state.id,state.name,profile?.look,profile?.classId);actor.netProfile=profile||actor.netProfile||{};actor.group.position.set(state.x,state.y,state.z);actor.group.rotation.y=state.heading;actor.move=state.move||'idle';actor.update(dt);actor.group.position.y=state.y;}}}
+function updateMultiplayer(dt,now){if(!networkState.peer)return;if(!networkState.host&&networkState.hostConn?.open&&now-networkState.lastProfileSend>1500){networkState.lastProfileSend=now;networkState.hostConn.send({type:'profile',profile:localNetworkProfile()});}if(networkState.host&&now-networkState.lastProfileSend>1500){networkState.lastProfileSend=now;sendRoomPacket({type:'profile',id:'host',name:networkState.name,profile:localNetworkProfile()});}if(networkState.host&&now-networkState.lastWorldSnapshot>250){networkState.lastWorldSnapshot=now;sendRoomPacket({type:'world',dayTime,npcs:villageNPCs.map(brain=>({x:brain.actor.group.position.x,z:brain.actor.group.position.z,heading:brain.heading,move:brain.actor.move||'idle',visible:brain.actor.group.visible}))});}if(networkState.host){for(const actor of networkState.remotePlayers.values()){const input=actor.netInput;if(input?.moving){const speed=input.sprint?9:3.15,nx=actor.group.position.x+input.x*speed*dt,nz=actor.group.position.z+input.z*speed*dt;if(!blockedByHouse(nx,actor.group.position.z))actor.group.position.x=nx;if(!blockedByHouse(actor.group.position.x,nz))actor.group.position.z=nz;actor.group.position.x=Math.max(-745,Math.min(745,actor.group.position.x));actor.group.position.z=Math.max(-745,Math.min(745,actor.group.position.z));actor.group.rotation.y=input.heading;actor.move=input.sprint?'sprint_f':'walk_f';}else actor.move='idle';actor.update(dt);actor.group.position.y=heightAt(actor.group.position.x,actor.group.position.z);}if(now-networkState.lastSnapshot>50){networkState.lastSnapshot=now;const players=[{id:'host',name:networkState.name,x:player.group.position.x,y:player.group.position.y+heightAt(player.group.position.x,player.group.position.z),z:player.group.position.z,heading:playerHeading,move:player.move,profile:localNetworkProfile()}];for(const [id,a] of networkState.remotePlayers)players.push({id,name:a.remoteName,x:a.group.position.x,y:a.group.position.y,z:a.group.position.z,heading:a.group.rotation.y,move:a.move||'idle'});sendRoomPacket({type:'snapshot',protocol:networkState.protocol,players});}}else{if(networkState.hostConn?.open&&now-networkState.lastSend>50){networkState.lastSend=now;const ix=(playerInput.left?1:0)-(playerInput.right?1:0),iz=(playerInput.forward?1:0)-(playerInput.back?1:0),mag=Math.hypot(ix,iz);let x=0,z=0;if(mag>.001){const fx=-Math.sin(playerCamYaw),fz=Math.cos(playerCamYaw),rx=Math.cos(playerCamYaw),rz=Math.sin(playerCamYaw);x=rx*ix/mag+fx*iz/mag;z=rz*ix/mag+fz*iz/mag;}networkState.hostConn.send({type:'input',x,z,heading:playerHeading,sprint:playerInput.sprint,moving:mag>.001});}for(const state of networkState.latestSnapshot||[]){if(state.id===networkState.peer.id){player.group.position.set(state.x,state.y-heightAt(state.x,state.z),state.z);playerHeading=state.heading;player.group.rotation.y=state.heading;continue;}const profile=networkState.profiles.get(state.id);const actor=makeRemotePlayer(state.id,state.name,profile?.look,profile?.classId);actor.netProfile=profile||actor.netProfile||{};actor.group.position.set(state.x,state.y,state.z);actor.group.rotation.y=state.heading;actor.move=state.move||'idle';actor.update(dt);actor.group.position.y=state.y;}}}
 
 const INVENTORY_KEY='first-reach-player-inventory-v1';
 let playerInventory=[];try{const saved=JSON.parse(localStorage.getItem(INVENTORY_KEY)||'[]');if(Array.isArray(saved))playerInventory=saved.filter(v=>typeof v==='string'&&v!=='torch');}catch{}
@@ -1270,7 +1273,7 @@ function animate(now=0){
      const oldX=root.position.x,oldZ=root.position.z,nextX=oldX+moveDX*moveSpeed*dt,nextZ=oldZ+moveDZ*moveSpeed*dt;
      if(!blockedByHouse(nextX,oldZ))root.position.x=nextX;
      if(!blockedByHouse(root.position.x,nextZ))root.position.z=nextZ;
-     root.position.x=Math.max(-295,Math.min(295,root.position.x));root.position.z=Math.max(-295,Math.min(295,root.position.z));
+     root.position.x=Math.max(-745,Math.min(745,root.position.x));root.position.z=Math.max(-745,Math.min(745,root.position.z));
      root.rotation.y=Math.atan2(moveDX,moveDZ)-Math.PI/2;playerHeading=Math.atan2(moveDX,moveDZ);
     }
     if(horseCoastRemaining<=0&&mag<=.001)horseRideDuration=0;
@@ -1278,7 +1281,7 @@ function animate(now=0){
     const seat=horse.mountPoint();player.group.position.set(seat.x,seat.y-.92,seat.z);player.group.rotation.y=playerHeading;player.move='idle';
    }else{
     const oldX=player.group.position.x,oldZ=player.group.position.z,nextX=oldX+dx*speed*dt,nextZ=oldZ+dz*speed*dt;const activeInteriorNow=activeInterior();if(!(activeInteriorNow?activeInteriorNow.isBlocked(nextX,oldZ):blockedByHouse(nextX,oldZ)))player.group.position.x=nextX;if(!(activeInteriorNow?activeInteriorNow.isBlocked(player.group.position.x,nextZ):blockedByHouse(player.group.position.x,nextZ)))player.group.position.z=nextZ;
-    if(!activeInteriorNow){player.group.position.x=Math.max(-295,Math.min(295,player.group.position.x));player.group.position.z=Math.max(-295,Math.min(295,player.group.position.z));}
+    if(!activeInteriorNow){player.group.position.x=Math.max(-745,Math.min(745,player.group.position.x));player.group.position.z=Math.max(-745,Math.min(745,player.group.position.z));}
     playerHeading=Math.atan2(dx,dz);player.group.rotation.y=playerHeading;player.move=sprint?'sprint_f':'walk_f';
    }
   }else player.move='idle';
@@ -1312,7 +1315,7 @@ function animate(now=0){
  else enterHouseAIfReady();
  for(const shader of grassShaders)shader.uniforms.uGrassTime.value=time;
  updateWorldChunks(player.group.position.x,player.group.position.z,now);
- if(chunkBuildQueue.length){const next=chunkBuildQueue.shift();if(next.cx>=0&&next.cz>=0&&next.cx<CHUNK_COUNT&&next.cz<CHUNK_COUNT)createWorldChunk(next.cx,next.cz);}
+ if(chunkBuildQueue.length){const next=chunkBuildQueue.shift();if(next.cx>=CHUNK_MIN&&next.cz>=CHUNK_MIN&&next.cx<=CHUNK_MAX&&next.cz<=CHUNK_MAX)createWorldChunk(next.cx,next.cz);}
  if(fullMapMode&&mapStatusElement){
   const ready=worldChunks.size>=FULL_MAP_CHUNKS&&grassLoaded&&forestLoaded&&chunkBuildQueue.length===0;
   if(ready&&!fullMapReady){
