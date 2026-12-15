@@ -1337,10 +1337,16 @@ function animate(now=0){
  if(fullMapMode&&mapStatusElement){
   const ready=worldChunks.size>=FULL_MAP_CHUNKS&&grassLoaded&&forestLoaded&&chunkBuildQueue.length===0;
   if(ready&&!fullMapReady){
-   fullMapReady=true;mapStatusElement.textContent='Entire map loaded: terrain, grass and distant T2 forest are ready.';
-   if(gameAssetsReady){startButton.disabled=false;startButton.style.opacity='1'}
+   fullMapReady=true;
+   mapStatusElement.textContent='Entire map loaded: terrain, grass and distant T2 forest are ready.';
   }else if(!fullMapReady){
    mapStatusElement.textContent='Loading full map: '+worldChunks.size+' / '+FULL_MAP_CHUNKS+' chunks · grass '+(grassLoaded?'ready':'loading')+' · forest '+(forestLoaded?'ready':'loading');
+  }
+  // Asset downloads and map generation run independently. Either may finish first,
+  // so evaluate both readiness flags every frame instead of only on the map transition.
+  if(fullMapReady&&gameAssetsReady){
+   startButton.disabled=false;
+   startButton.style.opacity='1';
   }
  }
   birds.forEach((b,i)=>{b.group.position.set(Math.sin(time*.12+b.phase)*110,65+Math.sin(time*.8+b.phase)*5,Math.cos(time*.1+b.phase)*120);b.group.rotation.y=time*.12+b.phase});
