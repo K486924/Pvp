@@ -61,7 +61,8 @@ self.addEventListener('fetch', event => {
 
     // Always check the network for page navigations so a newly deployed
     // index.html is not trapped behind an old cached copy.
-    const networkFirst = forceUpdate || isHtml || request.destination === 'script';
+    const downloadedAsset = await gameAssets.match(request);
+    const networkFirst = forceUpdate || isHtml || (request.destination === 'script' && !downloadedAsset);
 
     if (networkFirst) {
       try {
