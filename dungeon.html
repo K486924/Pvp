@@ -127,7 +127,12 @@ debrisRoom(ROOM1.x,ROOM1.z,ROOM1.r,18);debrisRoom(ROOM2.x,ROOM2.z,ROOM2.r,34);
 // Extra broken remains and venom trails around the approaches.
 bonesAt(-2,-12,1.1);bonesAt(2,-91,.9);venomPool(-2,-19,.65);venomPool(2,-101,.8);
 
-const dungeonParams=new URLSearchParams(location.search);\nconst maxHealth=Math.max(1,Number(dungeonParams.get('maxHealth'))||80);\nlet health=Math.max(0,Math.min(maxHealth,Number(dungeonParams.get('health'))||maxHealth));\nconst savedHeading=Number(dungeonParams.get('heading'))||0;\nconst savedCameraYaw=Number(dungeonParams.get('cameraYaw'))||0;\nconst player=createPeasant({female:false,cls:'starter',tier:0});scene.add(player.group);player.group.position.set(0,0,24);player.group.rotation.y=savedHeading;
+const dungeonParams=new URLSearchParams(location.search);
+const maxHealth=Math.max(1,Number(dungeonParams.get('maxHealth'))||80);
+let health=Math.max(0,Math.min(maxHealth,Number(dungeonParams.get('health'))||maxHealth));
+const savedHeading=Number(dungeonParams.get('heading'))||0;
+const savedCameraYaw=Number(dungeonParams.get('cameraYaw'))||0;
+const player=createPeasant({female:false,cls:'starter',tier:0});scene.add(player.group);player.group.position.set(0,0,24);player.group.rotation.y=savedHeading;
 const smallMat=mat(0x48221c),bigMat=mat(0x33201b),legMat=mat(0x211512),eyeMat=new THREE.MeshBasicMaterial({color:0xff3828});
 const enemies=[];const projectiles=[];let stage='room1',wave=0,killed1=0,killed2=0,dead=false,attackCooldown=0,transitionLock=0,noticeTimer=0,stagger=0,queen=null,queenAttackTimer=2,queenMode='idle',queenTell=0,queenHitCooldown=0;
 const keys={},input={x:0,y:0};
@@ -142,7 +147,8 @@ renderer.domElement.addEventListener('wheel',e=>{cameraRadius=THREE.MathUtils.cl
 function say(t){const n=document.getElementById('notice');n.textContent=t;n.classList.add('show');noticeTimer=2.3;}
 function updateHUD(){
  document.getElementById('level').textContent='FLOOR 1 · '+(stage==='room1'?'CIRCULAR NEST':stage==='room2'?'THE LOWER CAVERN':stage==='guardian'?'CAVERN GUARDIAN':stage==='hall2'?'DESCENDING PASSAGE':stage==='done'?'FLOOR 1 CLEARED':'SPIDER QUEEN');
- document.getElementById('hp').textContent=Math.ceil(health)+' / '+maxHealth;document.getElementById('hpbar').style.width=(health/maxHealth*100)+'%';\n parent.postMessage({type:'pvp-dungeon-vitals',health},location.origin);
+ document.getElementById('hp').textContent=Math.ceil(health)+' / '+maxHealth;document.getElementById('hpbar').style.width=(health/maxHealth*100)+'%';
+ parent.postMessage({type:'pvp-dungeon-vitals',health},location.origin);
  document.getElementById('objective').textContent=stage==='room1'?'CLEAR THE FIRST NEST':stage==='room2'?'CLEAR THE LOWER NEST':stage==='guardian'?'DEFEAT THE LARGE SPIDER':stage==='queen'?'KILL THE SPIDER QUEEN':'FLOOR 1 COMPLETE';
  document.getElementById('wave').textContent=stage==='room1'?'WAVE '+Math.max(1,wave)+' / 5 · '+killed1+' / 15':stage==='room2'?'WAVE '+Math.max(1,wave)+' / 7 · '+killed2+' / 21':stage==='guardian'?'CAVERN GUARDIAN':stage==='queen'?'BOSS ENCOUNTER':'DESCENT COMPLETE';
 }
@@ -216,7 +222,6 @@ function tick(){
   const dx=rx*sx+fx*forwardInput,dz=rz*sx+fz*forwardInput;
   const moveScale=3.15*dt*(stagger>0?.2:1);
   p.x+=dx*moveScale;p.z+=dz*moveScale;
-  // Main game turns the player toward travel and uses the forward gait.
   // Keep the entry heading fixed; joystick movement must not spin the model.
   player.move='walk_f';
  }else player.move='idle';
