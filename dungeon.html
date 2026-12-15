@@ -158,7 +158,7 @@ let stickId=null;stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;st
 document.getElementById('attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});
 document.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='KeyJ'){attack();e.preventDefault();}keys[e.code]=true;});document.addEventListener('keyup',e=>keys[e.code]=false);
 document.getElementById('back').onclick=()=>{if(window.parent!==window)window.parent.postMessage('pvp-dungeon-exit',location.origin);else location.href='./index.html';};
-document.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';say('FOLLOW THE TORCHLIGHT DOWN');updateHUD();};
+document.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';startRoom1();say('FOLLOW THE TORCHLIGHT DOWN');updateHUD();};
 function clampToPath(p){
  // Entrance stairs and connecting passages are narrow; the chambers open into broad circular spaces.
  if(p.z>13)p.x=THREE.MathUtils.clamp(p.x,-2.35,2.35);
