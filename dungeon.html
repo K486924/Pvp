@@ -129,7 +129,8 @@ bonesAt(-2,-12,1.1);bonesAt(2,-91,.9);venomPool(-2,-19,.65);venomPool(2,-101,.8)
 
 const dungeonParams=new URLSearchParams(location.search);
 const maxHealth=Math.max(1,Number(dungeonParams.get('maxHealth'))||80);
-let health=Math.max(0,Math.min(maxHealth,Number(dungeonParams.get('health'))||maxHealth));
+const incomingHealth=dungeonParams.has('health')?Number(dungeonParams.get('health')):maxHealth;
+let health=Math.max(0,Math.min(maxHealth,Number.isFinite(incomingHealth)?incomingHealth:maxHealth));
 const savedHeading=Number(dungeonParams.get('heading'))||0;
 const savedCameraYaw=Number(dungeonParams.get('cameraYaw'))||0;
 const player=createPeasant({female:false,cls:'starter',tier:0});scene.add(player.group);player.group.position.set(0,0,24);player.group.rotation.y=savedHeading;
