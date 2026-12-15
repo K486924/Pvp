@@ -965,6 +965,48 @@ elderPrompt.addEventListener('click',openElderDialogue);
 function updateElderInteraction(){if(!gameStarted||activeInterior()||!elderBrain){elderPrompt.style.display='none';return;}const p=elderBrain.actor.group.position,dist=Math.hypot(p.x-player.group.position.x,p.z-player.group.position.z),show=elderBrain.actor.group.visible&&dist<3.3;if(show){const a=new THREE.Vector3(p.x,p.y+2.25,p.z).project(camera);elderPrompt.style.left=Math.max(80,Math.min(innerWidth-80,(a.x*.5+.5)*innerWidth))+'px';elderPrompt.style.top=Math.max(55,Math.min(innerHeight-85,(-a.y*.5+.5)*innerHeight))+'px';}elderPrompt.style.display=show?'block':'none';}
 updateQuestHud();
 let nearbyCrate=false,takeHeld=false,takeProgress=0,crateCollected=hasWoodenSword,attackTimer=-1,attackHitResolved=false;
+const spawnSpiders=[];let spiderKills=0,spiderSpawnTimer=-1,spiderSpawningFinished=false,spiderWave=0;
+const spawnSpiderBodyMat=new THREE.MeshStandardMaterial({color:0x48221c,roughness:.88}),spawnSpiderLegMat=new THREE.MeshStandardMaterial({color:0x211512,roughness:.9}),spawnSpiderEyeMat=new THREE.MeshBasicMaterial({color:0xff3828});
+function makeSpawnSpider(x,z){
+ const g=new THREE.Group(),legs=[];
+ const abdomen=new THREE.Mesh(new THREE.SphereGeometry(.38,10,7),spawnSpiderBodyMat);abdomen.scale.set(1.35,.72,1);abdomen.position.y=.46;g.add(abdomen);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.24,9,7),spawnSpiderBodyMat);head.position.set(0,.48,.42);g.add(head);
+ for(let i=0;i<8;i++){const side=i%2?1:-1,row=Math.floor(i/2),leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.06,.78,5),spawnSpiderLegMat);leg.position.set(side*(.34+row*.05),.27,(row-1.5)*.24);leg.rotation.z=side*.92;leg.rotation.x=(row-1.5)*.22;g.add(leg);legs.push({mesh:leg,row,base:leg.rotation.x});}
+ for(let i=0;i<4;i++){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,6,5),spawnSpiderEyeMat);eye.position.set((i-1.5)*.12,.57,.61);g.add(eye);}
+ g.position.set(x,heightAt(x,z),z);g.name='SPAWN_SMALL_SPIDER';scene.add(g);
+ return {g,legs,phase:Math.random()*8,alive:true};
+}
+function spawnSpiderWave(){
+ if(spiderSpawningFinished||spiderKills>=21||spawnSpiders.length)return;
+ spiderWave++;
+ const cx=-48,cz=43,r=8,offset=(spiderWave-1)*.29;
+ for(let i=0;i<3;i++){const a=offset+i*Math.PI*2/3,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;spawnSpiders.push(makeSpawnSpider(x,z));}
+}
+function killSpawnSpider(spider){
+ if(!spider||!spider.alive)return;
+ spider.alive=false;scene.remove(spider.g);
+ const index=spawnSpiders.indexOf(spider);if(index>=0)spawnSpiders.splice(index,1);
+ spiderKills=Math.min(21,spiderKills+1);
+ if(spiderKills>=21){spiderSpawningFinished=true;spiderSpawnTimer=-1;}
+ else if(spawnSpiders.length===0)spawnSpiderWave();
+}
+function updateSpawnSpiders(dt){
+ if(!gameStarted)return;
+ if(spiderSpawnTimer>=0){spiderSpawnTimer=Math.max(0,spiderSpawnTimer-dt);if(spiderSpawnTimer===0){spiderSpawnTimer=-1;spawnSpiderWave();}}
+ const p=player.group.position;
+ for(const spider of spawnSpiders){
+  if(!spider.alive)continue;
+  const g=spider.g,dx=p.x-g.position.x,dz=p.z-g.position.z,d=Math.hypot(dx,dz)||.001;
+  if(d>1.15&&!activeInterior()){
+   const step=1.35*dt,nx=g.position.x+dx/d*step,nz=g.position.z+dz/d*step;
+   if(!blockedByHouse(nx,g.position.z))g.position.x=nx;
+   if(!blockedByHouse(g.position.x,nz))g.position.z=nz;
+   g.rotation.y=Math.atan2(dx,dz);
+  }
+  g.position.y=heightAt(g.position.x,g.position.z)+Math.sin(performance.now()*.006+spider.phase)*.035;
+  for(const leg of spider.legs)leg.mesh.rotation.x=leg.base+Math.sin(performance.now()*.012+spider.phase+leg.row*1.7)*.16;
+ }
+}
 function beginTake(e){if(!gameStarted||!nearbyCrate||crateCollected)return;e?.preventDefault?.();if(e?.pointerId!==undefined&&e.currentTarget?.setPointerCapture){try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}}takeHeld=true;}
 function endTake(){takeHeld=false;takeProgress=0;takePrompt.style.setProperty('--take-progress','0%');}
 takePrompt.addEventListener('pointerdown',beginTake);takePrompt.addEventListener('pointerup',endTake);takePrompt.addEventListener('pointercancel',endTake);takePrompt.addEventListener('lostpointercapture',endTake);
@@ -1177,7 +1219,7 @@ startButton.addEventListener('click',()=>{
  const updatePlayerOnGround=player.update.bind(player);player.update=function(dt){updatePlayerOnGround(dt);if(activeInterior())player.group.position.y-=100;};
  player.group.position.copy(position);player.group.rotation.y=playerHeading;
  player.group.name='PLAYER_STARTER_VILLAGER';scene.add(player.group);
- gameStarted=true;menu.classList.add('hidden');mobileHud.classList.add('visible');inventoryBadge.classList.add('visible');chatToggle.style.display=networkState.peer?'block':'none';mpOpen.style.display='none';syncFullscreenButton();
+ gameStarted=true;spiderSpawnTimer=10;menu.classList.add('hidden');mobileHud.classList.add('visible');inventoryBadge.classList.add('visible');chatToggle.style.display=networkState.peer?'block':'none';mpOpen.style.display='none';syncFullscreenButton();
 });
 
 
@@ -1217,9 +1259,10 @@ function animate(now=0){
  updateMultiplayer(dt,now);
  updateDoors(dt);
  updateTakePrompt(dt);
- if(attackTimer>=0&&attackTimer<.72){attackTimer+=dt;if(!attackHitResolved&&attackTimer>=.24&&attackTimer<=.52){attackHitResolved=true;const fx=Math.sin(playerHeading),fz=Math.cos(playerHeading);for(const brain of villageNPCs){if(!brain.isGuard)continue;const target=brain.actor.group.position,dx=target.x-player.group.position.x,dz=target.z-player.group.position.z,dist=Math.hypot(dx,dz),dot=dist>0?(dx*fx+dz*fz)/dist:0;if(dist<1.85&&dot>.35){brain.actor.stagger?.();break;}}}if(attackTimer>=.72)attackTimer=-1;}
+ if(attackTimer>=0&&attackTimer<.72){attackTimer+=dt;if(!attackHitResolved&&attackTimer>=.24&&attackTimer<=.52){attackHitResolved=true;const fx=Math.sin(playerHeading),fz=Math.cos(playerHeading),p=player.group.position;let hitSpider=false;for(const spider of [...spawnSpiders]){const target=spider.g.position,dx=target.x-p.x,dz=target.z-p.z,dist=Math.hypot(dx,dz),dot=dist>0?(dx*fx+dz*fz)/dist:0;if(dist<1.85&&dot>.35){killSpawnSpider(spider);hitSpider=true;break;}}if(!hitSpider){for(const brain of villageNPCs){if(!brain.isGuard)continue;const target=brain.actor.group.position,dx=target.x-p.x,dz=target.z-p.z,dist=Math.hypot(dx,dz),dot=dist>0?(dx*fx+dz*fz)/dist:0;if(dist<1.85&&dot>.35){brain.actor.stagger?.();break;}}}}if(attackTimer>=.72)attackTimer=-1;}
  // Keep world-facing yaw outside the animation pose, which resets the rig's root rotation each update.
  player.group.rotation.y=playerHeading;
+ updateSpawnSpiders(dt);
  // The character rig resolves its local foot clearance during update(); add the terrain elevation afterward.
  player.group.position.y+=heightAt(player.group.position.x,player.group.position.z);
  updateVillageNPCs(dt);if(networkState.peer&&!networkState.host)updateRemoteVillageNPCs(dt);
