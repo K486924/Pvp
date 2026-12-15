@@ -1079,7 +1079,7 @@ document.body.appendChild(mobileHud);
 const healthFill=document.getElementById('health-fill'),healthValue=document.getElementById('health-value'),levelValue=document.getElementById('player-level');
 function refreshPlayerVitals(){const ratio=playerMaxHealth>0?Math.max(0,Math.min(1,playerHealth/playerMaxHealth)):0;healthFill.style.width=(ratio*100)+'%';healthValue.textContent=Math.ceil(playerHealth)+' / '+playerMaxHealth+' HP';levelValue.textContent=String(playerLevel);}
 refreshPlayerVitals();
-window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='pvp-dungeon-exit')document.getElementById('dungeon-frame')?.remove();});
+window.addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data==='pvp-dungeon-exit'){document.getElementById('dungeon-frame')?.remove();return;}if(e.data?.type==='pvp-dungeon-vitals'){playerHealth=Math.max(0,Math.min(playerMaxHealth,Number(e.data.health)||0));refreshPlayerVitals();}});
 const fullscreenButton=document.createElement('button');
 fullscreenButton.id='fullscreen-button';
 fullscreenButton.type='button';
@@ -1239,7 +1239,7 @@ function animate(now=0){
  player.group.rotation.y=playerHeading;
  // The character rig resolves its local foot clearance during update(); add the terrain elevation afterward.
  player.group.position.y+=heightAt(player.group.position.x,player.group.position.z);
-  if(Math.abs(player.group.position.x+48)<1.45&&player.group.position.z<-107.45&&player.group.position.z>-110.8){if(!document.getElementById('dungeon-frame')){const frame=document.createElement('iframe');frame.id='dungeon-frame';frame.src='./dungeon.html';frame.allow='fullscreen';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99999;background:#090b0b;';document.body.appendChild(frame);}return;}
+  if(Math.abs(player.group.position.x+48)<1.45&&player.group.position.z<-107.45&&player.group.position.z>-110.8){if(!document.getElementById('dungeon-frame')){const frame=document.createElement('iframe');frame.id='dungeon-frame';frame.src='./dungeon.html?health='+encodeURIComponent(playerHealth)+'&maxHealth='+encodeURIComponent(playerMaxHealth)+'&heading='+encodeURIComponent(playerHeading)+'&cameraYaw='+encodeURIComponent(playerCamYaw);frame.allow='fullscreen';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99999;background:#090b0b;';document.body.appendChild(frame);}return;}
  updateVillageNPCs(dt);if(networkState.peer&&!networkState.host)updateRemoteVillageNPCs(dt);
  for(let i=0;i<stableHorses.length;i++){
   const item=stableHorses[i],following=activeLeadHorse===i&&!activeInterior();
