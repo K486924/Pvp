@@ -29,33 +29,40 @@ input[type=range]{width:100%;accent-color:var(--gold);min-width:0}.axis output{f
 #hint{position:fixed;right:14px;bottom:13px;z-index:3;color:#d0d5ca;background:#1119;border:1px solid #ffffff20;border-radius:7px;padding:8px 10px;font-size:10px;pointer-events:none}
 #back{position:fixed;right:12px;top:60px;z-index:6;display:none}
 @media(max-width:600px){#setup,#editor{left:8px;top:auto;bottom:8px;width:calc(100vw - 16px);height:min(53vh,430px)}header{padding:10px 12px}.head{padding:10px 12px}.head h1{font-size:18px}.content{padding:10px}#bottom{padding:8px}#hint{display:none}#back{top:54px;right:8px}}
+
+#fullscreenBtn{position:fixed;right:12px;top:12px;z-index:12;padding:10px 12px;background:#171e17eF;border:1px solid var(--gold);color:#f2dfad;border-radius:8px;font-weight:800}#fullscreenBtn[hidden]{display:none}
+#editorTabs{display:flex;gap:5px;padding:8px 10px 0;border-bottom:1px solid var(--line)}.workTab{flex:1;border-radius:7px 7px 0 0;background:#111711;color:#aeb7a8;border-bottom:2px solid transparent}.workTab.active{color:#f3d99d;border-color:var(--gold);background:#302b1e}.tabPane{display:none}.tabPane.active{display:block}.tabNote{margin-bottom:14px;padding:8px;background:#0e140f;border-radius:6px;line-height:1.5}
+@media(max-width:600px){#fullscreenBtn{top:8px;right:8px;padding:9px 10px;font-size:10px}header{padding-right:125px}#editorTabs{padding:6px 7px 0}.workTab{padding:10px 5px;font-size:10px}.tabPane .row button{padding:12px 7px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div id="stage"></div>
 <header><div class="brand">PVP / ANIMATOR</div><div id="modelName">Choose a character model</div></header>
+<button id="fullscreenBtn" type="button" aria-label="Enter fullscreen">⛶ FULLSCREEN</button>
 <section id="setup">
  <div class="head"><div class="eyebrow">STEP 01 / MODEL</div><h1>Choose a model</h1><div class="sub">Start with one of the game's existing character builders.</div></div>
  <div class="content">
   <div class="field"><label for="modelType">Character source</label><select id="modelType"><option value="peasant-m">Peasant — Male</option><option value="peasant-f">Peasant — Female</option><option value="npc">NPC character</option></select></div>
   <div class="field" id="presetField" style="display:none"><label for="preset">NPC preset</label><select id="preset"></select></div>
   <div class="field"><label for="classType">Class appearance</label><select id="classType"><option value="starter">Starter</option><option value="knight">Knight</option><option value="archer">Archer</option><option value="mage">Mage</option></select></div>
-  <div class="field"><label for="tier">Equipment tier</label><select id="tier"><option value="0">Tier 0</option><option value="1" selected>Tier 1</option><option value="2">Tier 2</option></select></div>
+  <div class="field"><label for="tier">Equipment tier</label><select id="tier"><option value="0" selected>Tier 0</option><option value="1">Tier 1</option><option value="2">Tier 2</option></select></div>
   <p class="sub">The editor animates the character's actual joints. Trees, props and other unrigged models cannot produce limb animation until they have a rig.</p>
  </div>
  <button id="proceed" class="primary">PROCEED TO ANIMATING →</button>
 </section>
 <section id="editor">
  <div class="head"><div class="eyebrow">STEP 02 / KEYFRAMES</div><h1 id="editTitle">Pose editor</h1><div class="sub">Select a joint, adjust its rotation, then add a keyframe.</div></div>
+ <nav id="editorTabs" aria-label="Animation workspace tabs"><button class="workTab active" data-tab="pose">POSE</button><button class="workTab" data-tab="frames">FRAMES</button><button class="workTab" data-tab="export">EXPORT</button></nav>
  <div class="content">
-  <div class="row" style="margin-bottom:12px"><div class="field" style="margin:0"><label for="clipName">Animation name</label><input id="clipName" type="text" value="NewAnimation" maxlength="48"></div><div class="field" style="margin:0;max-width:90px"><label for="fps">FPS</label><input id="fps" type="number" min="1" max="60" value="24"></div></div>
+  <section class="tabPane active" id="tab-pose"><div class="sub tabNote">POSE EDITOR · Select a body part and set its rotation.</div>
   <div id="jointList"></div>
   <div class="axis"><span>X</span><input id="rx" type="range" min="-180" max="180" value="0"><output id="rxv">0°</output></div>
   <div class="axis"><span>Y</span><input id="ry" type="range" min="-180" max="180" value="0"><output id="ryv">0°</output></div>
   <div class="axis"><span>Z</span><input id="rz" type="range" min="-180" max="180" value="0"><output id="rzv">0°</output></div>
-  <div class="row" style="margin-top:14px"><button id="addKey" class="primary">＋ ADD KEYFRAME</button><button id="deleteKey">DELETE KEY</button></div>
-  <div class="row" style="margin-top:8px"><button id="play">▶ PLAY</button><button id="stop">STOP</button><button id="resetPose">RESET POSE</button></div>
+  <div class="row" style="margin-top:14px"><button id="addKey" class="primary">＋ ADD KEYFRAME</button><button id="deleteKey">DELETE KEY</button></div></section>
+  <section class="tabPane" id="tab-frames"><div class="sub tabNote">FRAME STRIP · Select a frame below, add poses, then preview the motion.</div><div class="row"><button id="play">▶ PLAY</button><button id="stop">STOP</button><button id="resetPose">RESET POSE</button></div><p class="sub">Each keyframe is a pose. The animator interpolates the movement between your saved poses.</p></section>
+  <section class="tabPane" id="tab-export"><div class="field"><label for="clipName">Animation name</label><input id="clipName" type="text" value="NewAnimation" maxlength="48"></div><div class="field"><label for="fps">Playback FPS</label><input id="fps" type="number" min="1" max="60" value="24"></div><p class="sub">Export creates a GLB containing the character and its animation. Choose an appropriate folder in the Pvp repository after downloading.</p><button id="exportTabBtn" class="primary" style="width:100%">EXPORT ANIMATION (.GLB)</button></section>
  </div>
  <div id="timeline"></div>
  <div id="bottom"><button id="prevKey">← KEY</button><button id="nextKey">KEY →</button><button id="done" class="primary">DONE / EXPORT</button></div>
@@ -74,6 +81,11 @@ const npcModuleUrl = URL.createObjectURL(new Blob([NPC_SOURCE], {type:"text/java
 const [{createPeasant},{createNPCCharacter,NPC_DEFAULT_LOOK,NPC_PRESETS}] = await Promise.all([import(modelModuleUrl),import(npcModuleUrl)]);
 URL.revokeObjectURL(modelModuleUrl); URL.revokeObjectURL(npcModuleUrl);
 const $=id=>document.getElementById(id);
+const fullscreenBtn=$("fullscreenBtn");
+function syncFullscreenButton(){const active=!!(document.fullscreenElement||document.webkitFullscreenElement);fullscreenBtn.hidden=active;fullscreenBtn.setAttribute("aria-label",active?"Fullscreen active":"Enter fullscreen")}
+fullscreenBtn.addEventListener("click",async()=>{try{const root=document.documentElement;if(root.requestFullscreen)await root.requestFullscreen();else if(root.webkitRequestFullscreen)root.webkitRequestFullscreen();else message("Fullscreen is not supported by this browser.")}catch(e){message("Fullscreen unavailable: "+e.message)}syncFullscreenButton()});
+document.addEventListener("fullscreenchange",syncFullscreenButton);document.addEventListener("webkitfullscreenchange",syncFullscreenButton);syncFullscreenButton();
+document.querySelectorAll(".workTab").forEach(tab=>tab.addEventListener("click",()=>{document.querySelectorAll(".workTab").forEach(t=>t.classList.toggle("active",t===tab));document.querySelectorAll(".tabPane").forEach(p=>p.classList.toggle("active",p.id==="tab-"+tab.dataset.tab))}));
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x252b25);
 const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.01,1000);camera.position.set(3.5,2.6,4.8);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"high-performance"});
@@ -84,11 +96,12 @@ const fill=new THREE.DirectionalLight(0xb7d5ff,1);fill.position.set(-5,3,-4);sce
 const grid=new THREE.GridHelper(10,20,0x829078,0x465044);grid.material.transparent=true;grid.material.opacity=.4;scene.add(grid);
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,1,0);
 const clock=new THREE.Clock();let actor=null,group=null,joints={},jointNames=[],selectedJoint="",keys=[],selectedKey=0,playing=false,playTime=0,clipDuration=1,raf=0;
+$("modelType").value="peasant-m";$("classType").value="starter";$("tier").value="0";
 const presets=Object.keys(NPC_PRESETS||{});presets.forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n;$("preset").appendChild(o)});
 function message(t){$("status").textContent=t;clearTimeout(message.timer);message.timer=setTimeout(()=>$("status").textContent="",2500)}
 function clearActor(){if(group){scene.remove(group);group.traverse(o=>{if(o.isMesh){o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()}})}actor=null;group=null;joints={};jointNames=[]}
 function buildActor(){
- clearActor();const type=$("modelType").value,cls=$("classType").value,tier=Number($("tier").value);
+ clearActor();const type=$("modelType").value,cls=(type==="npc"?$("classType").value:"starter"),tier=Number($("tier").value);
  if(type==="npc"){const look={...NPC_DEFAULT_LOOK,...(NPC_PRESETS[$("preset").value]||{}),cls,tier};actor=createNPCCharacter(look)}
  else actor=createPeasant({female:type==="peasant-f",cls,tier});
  group=actor.group;group.name="AnimatedCharacter";scene.add(group);
