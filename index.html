@@ -129,7 +129,6 @@ import { initHouseE } from "./HouseE.js";
 import { initHouseF } from "./HouseF.js";
 import { createNPCCharacter, NPC_DEFAULT_LOOK, NPC_PRESETS } from "./npc-character.js";
 import { createStableHorse } from "./procedural-horse.js";
-import { createSpiderDungeon } from "./spider-dungeon.js?v=2";
 (() => {
 'use strict';
 const gltfLoader=new GLTFLoader();
@@ -1033,9 +1032,7 @@ function createDungeonEntrance(){
  scene.add(root);return {root,x:cx,z:cz};
 }
 const dungeonEntrance=createDungeonEntrance();
-const spiderDungeon=createSpiderDungeon(THREE,scene,{x:dungeonEntrance.x,z:dungeonEntrance.z},()=>{},damage=>{playerHealth=Math.max(0,playerHealth-damage);if(playerHealth<=0){playerHealth=playerMaxHealth;const back=spiderDungeon.leave();teleportPlayer(back.x,back.y,back.z,back.heading);torchLit=false;playerTorch?.userData.setLit(false);torchButton.textContent='TORCH · OFF';torchButton.style.background='#211b13e8';}});
 function blockedByHouse(x,z){
-  if(spiderDungeon.isBlocked(x,z))return true;
  // The rock shoulders are solid; the central cave mouth remains passable.
  const dx=x-dungeonEntrance.x,dz=z-dungeonEntrance.z;
  if(Math.abs(dx)<2.15&&Math.abs(dz)<1.5&&Math.abs(dx)>1.15)return true;
@@ -1064,7 +1061,7 @@ function blockedByHouse(x,z){
  }
  return false;
 }
-let dungeonTransitionCooldown=0;function teleportPlayer(x,y,z,heading=0){player.group.position.set(x,y,z);playerHeading=heading;player.group.rotation.y=heading;playerCamYaw=0;playerCamPitch=.32;playerCamRadius=5.8;cameraCurrentDistance=playerCamRadius;playerInput.forward=playerInput.back=playerInput.left=playerInput.right=playerInput.sprint=false;}function updateDungeonTransition(dt){dungeonTransitionCooldown=Math.max(0,dungeonTransitionCooldown-dt);const p=player.group.position;if(!spiderDungeon.active){const dx=p.x-dungeonEntrance.x,dz=p.z-dungeonEntrance.z;if(dungeonTransitionCooldown<=0&&Math.abs(dx)<1.45&&dz<-.45&&dz>-3.8){const spawn=spiderDungeon.enter(1,1);teleportPlayer(spawn.x,spawn.y,spawn.z,spawn.heading);torchLit=true;playerTorch?.userData.setLit(true);torchButton.textContent='TORCH · ON';torchButton.style.background='#624321';dungeonTransitionCooldown=1.5;}}else if(dungeonTransitionCooldown<=0){if(spiderDungeon.isRoomGate(p.x,p.z)){const spawn=spiderDungeon.advanceRoom();if(spawn)teleportPlayer(spawn.x,spawn.y,spawn.z,spawn.heading);dungeonTransitionCooldown=1.5;}else if(spiderDungeon.isLevelExit(p.x,p.z)){if(spiderDungeon.level<5){const spawn=spiderDungeon.advanceRoom();if(spawn)teleportPlayer(spawn.x,spawn.y,spawn.z,spawn.heading);}else{const spawn=spiderDungeon.leave();teleportPlayer(spawn.x,spawn.y,spawn.z,spawn.heading);dungeonTransitionCooldown=1.5;}}}}function setPlayerKey(code,down){
+function teleportPlayer(x,y,z,heading=0){player.group.position.set(x,y,z);playerHeading=heading;player.group.rotation.y=heading;playerCamYaw=0;playerCamPitch=.32;playerCamRadius=5.8;cameraCurrentDistance=playerCamRadius;playerInput.forward=playerInput.back=playerInput.left=playerInput.right=playerInput.sprint=false;}function setPlayerKey(code,down){
  if(code==='KeyW'||code==='ArrowUp')playerInput.forward=down;
  if(code==='KeyS'||code==='ArrowDown')playerInput.back=down;
  if(code==='KeyA'||code==='ArrowLeft')playerInput.left=down;
@@ -1124,7 +1121,6 @@ document.body.appendChild(menu);
 let gameStarted=false;
 const GAME_CACHE='first-reach-assets-v42';
 const GAME_FILES=[
- './','./index.html','./starter-character.js','./npc-character.js','./procedural-horse.js','./spider-dungeon.js','./HouseA.js','./HouseB.js','./HouseC.js','./HouseD.js','./HouseE.js','./HouseF.js',
   './assets/tree/t1.glb','./assets/environment/ground/blade.glb','./assets/environment/ground/village_house_kit.glb',
  ...['barrel','bench','campfire','cart','crate','fence_section','hay_bale','lamp_post','signpost','street_lantern_hanging','torch','well'].map(n=>'./assets/environment/ground/'+n+'.glb'),
  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
@@ -1254,13 +1250,12 @@ function animate(now=0){
  updateMultiplayer(dt,now);
  updateDoors(dt);
  updateTakePrompt(dt);
- if(attackTimer>=0&&attackTimer<.72){attackTimer+=dt;if(!attackHitResolved&&attackTimer>=.24&&attackTimer<=.52){attackHitResolved=true;const kill=spiderDungeon.hitInFront(player.group.position,playerHeading,playerInventory);if(kill?.xp){playerXP+=kill.xp;try{localStorage.setItem(XP_KEY,String(playerXP))}catch{}}const fx=Math.sin(playerHeading),fz=Math.cos(playerHeading);for(const brain of villageNPCs){if(!brain.isGuard)continue;const target=brain.actor.group.position,dx=target.x-player.group.position.x,dz=target.z-player.group.position.z,dist=Math.hypot(dx,dz),dot=dist>0?(dx*fx+dz*fz)/dist:0;if(dist<1.85&&dot>.35){brain.actor.stagger?.();break;}}}if(attackTimer>=.72)attackTimer=-1;}
+ if(attackTimer>=0&&attackTimer<.72){attackTimer+=dt;if(!attackHitResolved&&attackTimer>=.24&&attackTimer<=.52){attackHitResolved=true;const fx=Math.sin(playerHeading),fz=Math.cos(playerHeading);for(const brain of villageNPCs){if(!brain.isGuard)continue;const target=brain.actor.group.position,dx=target.x-player.group.position.x,dz=target.z-player.group.position.z,dist=Math.hypot(dx,dz),dot=dist>0?(dx*fx+dz*fz)/dist:0;if(dist<1.85&&dot>.35){brain.actor.stagger?.();break;}}}if(attackTimer>=.72)attackTimer=-1;}
  // Keep world-facing yaw outside the animation pose, which resets the rig's root rotation each update.
  player.group.rotation.y=playerHeading;
  // The character rig resolves its local foot clearance during update(); add the terrain elevation afterward.
  player.group.position.y+=heightAt(player.group.position.x,player.group.position.z);
  updateVillageNPCs(dt);if(networkState.peer&&!networkState.host)updateRemoteVillageNPCs(dt);
- const inventoryCountBeforeDungeon=playerInventory.length;spiderDungeon.update(dt,player.group.position,now*.001,playerInventory,saveInventory);if(playerInventory.length>inventoryCountBeforeDungeon){for(const item of playerInventory.slice(inventoryCountBeforeDungeon)){if(item==='spider_eye'||item==='spider_fluid'){if(questAuthority())addSharedQuestMaterial(item);else networkState.hostConn?.send({type:'quest-material',id:item});}}}updateDungeonTransition(dt);
  for(let i=0;i<stableHorses.length;i++){
   const item=stableHorses[i],following=activeLeadHorse===i&&!activeInterior();
   const inputMag=Math.hypot((playerInput.left?1:0)-(playerInput.right?1:0),(playerInput.forward?1:0)-(playerInput.back?1:0));
@@ -1366,7 +1361,7 @@ function animate(now=0){
   birds.forEach((b,i)=>{b.group.position.set(Math.sin(time*.12+b.phase)*110,65+Math.sin(time*.8+b.phase)*5,Math.cos(time*.1+b.phase)*120);b.group.rotation.y=time*.12+b.phase});
  clouds.forEach((c,i)=>{c.position.x+=.012;if(c.position.x>320)c.position.x=-320});
  smoke.forEach((p)=>{p.mesh.position.y=p.base.y+(time*1.6+p.phase)%9;p.mesh.position.x=p.base.x+Math.sin(time+p.phase)*.7;p.mesh.material.opacity=.2*(1-((p.mesh.position.y-p.base.y)/9))});
- updateDayNight(dayTime);const caveDark=spiderDungeon.active;sun.intensity=caveDark?0:sun.intensity;fill.intensity=caveDark?0:fill.intensity;worldHemi.intensity=caveDark ? 0.025 : 1.55;renderer.render(scene,camera);// Development coordinate readout removed.
+ updateDayNight(dayTime);renderer.render(scene,camera);// Development coordinate readout removed.
 }
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25))});
