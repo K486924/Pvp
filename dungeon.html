@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>The Deep — Dungeon</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090b0b;color:#eee5d1;font-family:system-ui,sans-serif;touch-action:none}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}.panel{position:absolute;background:#101512dd;border:1px solid #b99a5c77;border-radius:7px;padding:8px 11px;box-shadow:0 4px 18px #0008}.top{top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}.label{font-size:9px;letter-spacing:.16em;color:#c9b98e}.value{font-weight:800;font-size:12px;letter-spacing:.08em;margin-top:2px}.health{width:110px;height:6px;background:#ffffff24;border-radius:8px;overflow:hidden;margin-top:5px}.health i{display:block;height:100%;width:100%;background:#a8493e}.center{top:76px;left:50%;transform:translateX(-50%);text-align:center;min-width:150px}.notice{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);text-align:center;width:min(85vw,360px);font:700 13px/1.5 Georgia,serif;letter-spacing:.12em;color:#ead4a0;text-shadow:0 2px 10px #000;opacity:0;transition:opacity .2s}.notice.show{opacity:1}
+#stick{position:fixed;z-index:8;left:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;border:1px solid #e0c98a66;background:#10151266;touch-action:none}#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);border-radius:50%;background:#b79a65;border:1px solid #f2dfb4;box-shadow:0 3px 12px #0009}
+#attack{position:fixed;z-index:8;right:24px;bottom:calc(35px + env(safe-area-inset-bottom));width:82px;height:82px;border-radius:50%;border:1px solid #e4c77f;background:radial-gradient(circle at 35% 25%,#79583b,#241a13);color:#f4dfaa;font-weight:900;letter-spacing:.08em;touch-action:none}
+#back{position:fixed;z-index:10;right:10px;top:calc(62px + env(safe-area-inset-top));pointer-events:auto;border:1px solid #b99a5c88;background:#101512e8;color:#e8d8b1;border-radius:6px;padding:8px 10px;font-size:10px}
+#start{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at center,#1c211d 0%,#080b09 72%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}#start h1{font:clamp(30px,8vw,52px) Georgia,serif;letter-spacing:.18em;color:#d8bd82;margin:0}#start p{max-width:320px;color:#aaa58f;font-size:12px;line-height:1.6}#enter{margin-top:16px;padding:14px 28px;background:#4b3c24;color:#f5e3b7;border:1px solid #d8bd82;border-radius:4px;font-weight:800;letter-spacing:.15em}
+@media(min-width:800px){#stick{opacity:.65}#attack{right:34px}}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div class="panel top"><div><div class="label">THE DEEP</div><div class="value" id="level">LEVEL 1 · ROOM 1</div></div><div style="text-align:right"><div class="label">HEALTH</div><div class="value" id="hp">100 / 100</div><div class="health"><i id="hpbar"></i></div></div></div>
+ <div class="panel center"><div class="label" id="objective">CLEAR THE NEST</div><div class="value" id="wave">WAVE 1 / 5 · 0 / 3</div></div>
+ <div class="notice" id="notice"></div>
+</div>
+<div id="stick"><div id="knob"></div></div><button id="attack">ATTACK</button><button id="back">EXIT DUNGEON</button>
+<div id="start"><h1>THE DEEP</h1><p>Five levels below the cave. Clear each chamber, find the stairwell and descend. The first nest releases spiders in groups of three.</p><button id="enter">ENTER DUNGEON</button></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {createPeasant} from './starter-character.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x090c0d);scene.fog=new THREE.FogExp2(0x090c0d,.035);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,100);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9ca9a0,0x17120d,.35));
+const ambient=new THREE.AmbientLight(0x81908a,.22);scene.add(ambient);
+const torchLights=[];
+function torch(x,z){const g=new THREE.Group();g.position.set(x,2.25,z);const stick=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,.65,6),new THREE.MeshStandardMaterial({color:0x49301b}));g.add(stick);const flame=new THREE.Mesh(new THREE.ConeGeometry(.13,.42,6),new THREE.MeshBasicMaterial({color:0xff9a37}));flame.position.y=.42;g.add(flame);scene.add(g);const l=new THREE.PointLight(0xffa34b,2.2,9,2);l.position.set(x,2.7,z);scene.add(l);torchLights.push({l,flame,phase:Math.random()*8});}
+const mat=(c,r=1)=>new THREE.MeshStandardMaterial({color:c,roughness:r,flatShading:true});
+const stone=mat(0x3a3b37),floorMat=mat(0x292b27),trim=mat(0x565247),dark=mat(0x070908);
+const player=createPeasant({female:false,cls:'starter',tier:0});scene.add(player.group);player.group.position.set(0,0,7);
+const rooms=[];
+function wall(x,y,z,sx,sy,sz,material=stone){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);scene.add(m);return m;}
+function makeRoom(level,room,x,z){const w=18,d=18,h=4.5;const floor=new THREE.Mesh(new THREE.BoxGeometry(w,.35,d),floorMat);floor.position.set(x,-.18,z);scene.add(floor);
+ wall(x, h/2,z-d/2,w,h,.7);wall(x,h/2,z+d/2,w,h,.7);wall(x-w/2,h/2,z,.7,h,d);wall(x+w/2,h/2,z,.7,h,d);
+ for(let i=0;i<4;i++){const xx=x+(i%2?1:-1)*8.2,zz=z+(i<2?-8.2:8.2);wall(xx,1.1,zz,.8,2.2,.8,trim);}
+ torch(x-7,z-7);torch(x+7,z+7);
+ const ceiling=new THREE.Mesh(new THREE.BoxGeometry(w,.35,d),dark);ceiling.position.set(x,h,z);scene.add(ceiling);
+ rooms.push({level,room,x,z,w,d});
+}
+for(let lv=1;lv<=5;lv++){const baseZ=-(lv-1)*25;makeRoom(lv,1,0,baseZ);makeRoom(lv,2,0,baseZ-21);if(lv<5){const stair=new THREE.Group();for(let i=0;i<6;i++){const step=new THREE.Mesh(new THREE.BoxGeometry(3,.25,1.2),trim);step.position.set(0,-.65-i*.18,baseZ-13-i*1.2);stair.add(step);}scene.add(stair);}}
+const playerSpawn={x:0,z:7};let levelNow=1,roomNow=1,health=100,dead=false,attackCooldown=0,attackPulse=0,roomUnlocked=false,transitionLock=0;
+const spiders=[];let wave=0,killed=0,waveSpawned=0;const totalWaves=5;
+const spiderMat=mat(0x4b211d),legMat=mat(0x241714),eyeMat=new THREE.MeshBasicMaterial({color:0xff3828});
+function makeSpider(x,z){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.SphereGeometry(.36,8,6),spiderMat);body.scale.set(1.25,.7,1);body.position.y=.42;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),spiderMat);head.position.set(0,.43,.38);g.add(head);for(let i=0;i<8;i++){const side=i%2?1:-1,row=Math.floor(i/2);const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,.58,5),legMat);leg.position.set(side*(.35+row*.035),.28,(row-1.5)*.22);leg.rotation.z=side*.85;leg.rotation.x=(row-1.5)*.22;g.add(leg);}for(let i=0;i<2;i++){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,6,5),eyeMat);eye.position.set(i?.1:-.1,.52,.56);g.add(eye);}g.position.set(x,0,z);scene.add(g);return {g,hp:1,speed:1.05,hit:0,phase:Math.random()*8};}
+function spawnWave(){if(levelNow!==1||roomNow!==1)return;if(wave>=totalWaves)return;wave++;waveSpawned=0;for(let i=0;i<3;i++){const a=(Math.PI*2/3)*i+wave*.47,r=5.6;spiders.push(makeSpider(Math.cos(a)*r,Math.sin(a)*r-2));waveSpawned++;}updateHUD();say('WAVE '+wave+' · THREE SPIDERS');}
+function updateHUD(){document.getElementById('level').textContent='LEVEL '+levelNow+' · ROOM '+roomNow;document.getElementById('hp').textContent=health+' / 100';document.getElementById('hpbar').style.width=health+'%';document.getElementById('objective').textContent=levelNow===1&&roomNow===1?'CLEAR THE NEST':(roomNow===2?'FIND THE DESCENT':'EXPLORE THE CHAMBER');document.getElementById('wave').textContent=levelNow===1&&roomNow===1?'WAVE '+Math.min(wave,totalWaves)+' / 5 · '+killed+' / 15':'CHAMBER CLEAR';}
+let noticeTimer=0;function say(t){const n=document.getElementById('notice');n.textContent=t;n.classList.add('show');noticeTimer=1.8;}
+function startWaves(){wave=0;killed=0;spawnWave();}
+function clearRoom(){roomUnlocked=true;updateHUD();say('NEST CLEARED · PASSAGE OPEN');}
+function attack(){if(attackCooldown>0||dead)return;attackCooldown=.58;attackPulse=.22;player.triggerSkill('slash');const p=player.group.position;const fx=Math.sin(player.group.rotation.y),fz=Math.cos(player.group.rotation.y);let target=null,best=2.15;for(const s of spiders){if(s.hp<=0)continue;const dx=s.g.position.x-p.x,dz=s.g.position.z-p.z,dist=Math.hypot(dx,dz),dot=dist?(dx*fx+dz*fz)/dist:0;if(dist<best&&dot>-.1){best=dist;target=s;}}if(target){target.hp--;target.hit=.14;target.g.scale.setScalar(.82);setTimeout(()=>target.g?.scale.setScalar(1),100);if(target.hp<=0){scene.remove(target.g);spiders.splice(spiders.indexOf(target),1);killed++;if(levelNow===1&&roomNow===1){if(spiders.length===0){if(wave<totalWaves){setTimeout(spawnWave,500);}else clearRoom();}}updateHUD();}}}
+function setRoom(lv,rm){levelNow=lv;roomNow=rm;player.group.position.set(0,0,rm===1?7:-21+7);player.group.rotation.y=Math.PI;spiders.splice(0).forEach(s=>scene.remove(s.g));if(lv===1&&rm===1){roomUnlocked=false;startWaves();}else{roomUnlocked=true;say('LEVEL '+lv+' · ROOM '+rm);}updateHUD();}
+function nextRoom(){if(transitionLock>0)return;transitionLock=1.2;if(levelNow===1&&roomNow===1&&!roomUnlocked)return;if(roomNow===1){setRoom(levelNow,2);}else if(levelNow<5){setRoom(levelNow+1,1);}else{say('THE FIFTH DEPTH · END OF DESCENT');}}
+function moveStick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),k=Math.min(1,len/48);input.x=len?dx/len*k:0;input.y=len?dy/len*k:0;knob.style.left=(50+input.x*35)+'%';knob.style.top=(50+input.y*35)+'%';}
+const stick=document.getElementById('stick'),knob=document.getElementById('knob'),input={x:0,y:0};let stickId=null;stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);moveStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e)});function resetStick(){stickId=null;input.x=input.y=0;knob.style.left='50%';knob.style.top='50%';}stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+document.getElementById('attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});
+document.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='KeyJ'){attack();e.preventDefault();}keys[e.code]=true;});document.addEventListener('keyup',e=>keys[e.code]=false);const keys={};
+document.getElementById('back').onclick=()=>location.href='./index.html';
+document.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';startWaves();};
+const clock=new THREE.Clock();function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.04);attackCooldown=Math.max(0,attackCooldown-dt);transitionLock=Math.max(0,transitionLock-dt);if(noticeTimer>0){noticeTimer-=dt;if(noticeTimer<=0)document.getElementById('notice').classList.remove('show');}
+ const kx=(keys.KeyA||keys.ArrowLeft?-1:0)+(keys.KeyD||keys.ArrowRight?1:0)+input.x, kz=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)-input.y;const len=Math.hypot(kx,kz);if(len>.08&&!dead){const dx=kx/Math.max(1,len),dz=kz/Math.max(1,len);player.group.position.x+=dx*3.1*dt;player.group.position.z+=dz*3.1*dt;player.group.rotation.y=Math.atan2(dx,dz);player.move='walk_f';}else player.move='idle';player.update(dt);
+ const p=player.group.position;const roomZ=-(levelNow-1)*25-(roomNow===2?21:0);p.x=THREE.MathUtils.clamp(p.x,-7.9,7.9);p.z=THREE.MathUtils.clamp(p.z,roomZ-7.9,roomZ+7.9);
+ if(levelNow===1&&roomNow===1){for(const s of spiders){const dx=p.x-s.g.position.x,dz=p.z-s.g.position.z,d=Math.hypot(dx,dz);if(d>1.05){s.g.position.x+=dx/d*s.speed*dt;s.g.position.z+=dz/d*s.speed*dt;s.g.rotation.y=Math.atan2(dx,dz);}s.g.position.y=Math.sin(clock.elapsedTime*5+s.phase)*.04;if(d<.9&&s.hit<=0){health=Math.max(0,health-5);s.hit=.85;updateHUD();if(health===0){health=100;setRoom(1,1);say('YOU FELL · THE NEST RESET');}}s.hit=Math.max(0,s.hit-dt);}}
+ if(roomUnlocked&&p.z<roomZ-7.1){nextRoom();}
+ const desired=new THREE.Vector3(p.x,4.3,p.z+7.4);camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(p.x,1.1,p.z);
+ for(const t of torchLights){const f=1+Math.sin(clock.elapsedTime*7+t.phase)*.08;t.l.intensity=2.1*f;t.flame.scale.y=f;}
+ renderer.render(scene,camera);}
+function onResize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}addEventListener('resize',onResize);
+for(let lv=1;lv<=5;lv++){const z=-(lv-1)*25;/* room layouts are prebuilt above */}updateHUD();tick();
+</script>
+</body></html>
