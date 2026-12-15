@@ -1145,7 +1145,7 @@ async function syncAssetFiles(paths,label){
   if(cached&&headOK&&remote===local){meta[url]=remote;checked++;downloadProgress.style.width=(checked/files.length*100)+'%';continue;}
   const response=await fetch(url,{cache:'no-cache'});if(!response.ok)throw new Error('Asset update failed: '+path+' ('+response.status+')');
   const fresh=assetMark(response.headers);
-  if(!cached||!headOK||!local||fresh!==local){await cache.put(url,response.clone());updated++;}
+  if(!cached||!local||fresh!==local){await cache.put(url,response.clone());updated++;}
   meta[url]=fresh||remote;checked++;downloadProgress.style.width=(checked/files.length*100)+'%';
  }
  writeAssetMeta(meta);return {checked,updated};
