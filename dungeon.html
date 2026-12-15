@@ -35,8 +35,22 @@ const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-pow
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0x9ba99d,0x17100c,.34));
-scene.add(new THREE.AmbientLight(0x778278,.16));
+scene.add(new THREE.HemisphereLight(0x8297c4,0x101629,.42));
+scene.add(new THREE.AmbientLight(0x526b9d,.24));
+// Blue light appears to seep upward through cracks in the cave floor.
+const floorGlowLights=[];
+const floorGlowMat=new THREE.MeshBasicMaterial({color:0x176bff,transparent:true,opacity:.18,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+const floorGlowCoreMat=new THREE.MeshBasicMaterial({color:0x3b8cff,transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+function blueFloorGlow(x,z,r=2.1,y=.012){
+ const glow=new THREE.Group();glow.position.set(x,y,z);
+ const pool=new THREE.Mesh(new THREE.CircleGeometry(r,28),floorGlowMat);pool.rotation.x=-Math.PI/2;glow.add(pool);
+ const core=new THREE.Mesh(new THREE.CircleGeometry(r*.34,20),floorGlowCoreMat);core.rotation.x=-Math.PI/2;core.position.y=.006;glow.add(core);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(r*.72,.045,5,28),floorGlowCoreMat);ring.rotation.x=Math.PI/2;ring.position.y=.008;glow.add(ring);
+ scene.add(glow);
+ const light=new THREE.PointLight(0x2875ff,1.05,8,1.8);light.position.set(x,.32,z);scene.add(light);
+ floorGlowLights.push(light);
+}
+for(const [x,z,r] of [[-10,-43,2.4],[10,-55,2.1],[-7,-61,1.8],[8,-132,2.7],[-13,-145,2.2],[13,-151,2.0],[0,-88,1.8],[-1,-7,1.6],[1,5,1.4]])blueFloorGlow(x,z,r);
 const mat=(c,r=1,metal=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:metal,flatShading:true});
 const rock=mat(0x393a34),rockDark=mat(0x242722),rockLit=mat(0x514e43),floorMat=mat(0x292c27),bone=mat(0xb6ad91),boneDark=mat(0x655e4d),wood=mat(0x49301b),iron=mat(0x292b27,.75,.35);
 const greenPool=new THREE.MeshStandardMaterial({color:0x287b32,emissive:0x0c4b12,emissiveIntensity:.8,roughness:.25,transparent:true,opacity:.83});
@@ -191,8 +205,21 @@ function tick(){
  requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.04),p=player.group.position;
  attackCooldown=Math.max(0,attackCooldown-dt);transitionLock=Math.max(0,transitionLock-dt);stagger=Math.max(0,stagger-dt);queenHitCooldown=Math.max(0,queenHitCooldown-dt);
  if(noticeTimer>0){noticeTimer-=dt;if(noticeTimer<=0)document.getElementById('notice').classList.remove('show');}
- const kx=(keys.KeyA||keys.ArrowLeft?-1:0)+(keys.KeyD||keys.ArrowRight?1:0)+input.x,kz=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)+input.y,len=Math.hypot(kx,kz);
- if(len>.08&&!dead){const sx=kx/Math.max(1,len),sz=-kz/Math.max(1,len),rx=Math.cos(cameraYaw),rz=Math.sin(cameraYaw),fx=-Math.sin(cameraYaw),fz=Math.cos(cameraYaw),dx=rx*sx+fx*sz,dz=rz*sx+fz*sz;p.x+=dx*3.5*dt*(stagger>0?.2:1);p.z+=dz*3.5*dt*(stagger>0?.2:1);player.group.rotation.y=Math.atan2(dx,dz)+Math.PI;player.move='walk_f';}else player.move='idle';
+ const kx=(keys.KeyA||keys.ArrowLeft?-1:0)+(keys.KeyD||keys.ArrowRight?1:0)+input.x;
+ const ky=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)+input.y;
+ const len=Math.hypot(kx,ky);
+ if(len>.12&&!dead){
+  const sx=kx/len,forwardInput=-ky/len;
+  // Camera-relative axes: screen-right stays right, and forward moves away from the camera.
+  const rx=-Math.cos(cameraYaw),rz=-Math.sin(cameraYaw);
+  const fx=-Math.sin(cameraYaw),fz=Math.cos(cameraYaw);
+  const dx=rx*sx+fx*forwardInput,dz=rz*sx+fz*forwardInput;
+  const moveScale=3.5*dt*(stagger>0?.2:1);
+  p.x+=dx*moveScale;p.z+=dz*moveScale;
+  // The character model faces +Z; the previous extra half-turn made it walk backwards.
+  player.group.rotation.y=Math.atan2(dx,dz);
+  player.move='walk_f';
+ }else player.move='idle';
  clampToPath(p);player.update(dt);
  if(stage==='room1'||stage==='room2'||stage==='guardian'){for(const e of [...enemies])enemyAI(e,p,dt);}
  if(stage==='hall2'&&p.z<-78){p.z=-78;startRoom2();}
