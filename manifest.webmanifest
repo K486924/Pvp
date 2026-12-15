@@ -1,0 +1,30 @@
+{
+  "id": "./",
+  "name": "PVP — The First Reach",
+  "short_name": "PVP",
+  "description": "The First Reach — a medieval fantasy adventure.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "fullscreen"
+  ],
+  "orientation": "any",
+  "background_color": "#111b16",
+  "theme_color": "#111b16",
+  "icons": [
+    {
+      "src": "./icons/pvp.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/pvp.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
