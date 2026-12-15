@@ -127,7 +127,7 @@ debrisRoom(ROOM1.x,ROOM1.z,ROOM1.r,18);debrisRoom(ROOM2.x,ROOM2.z,ROOM2.r,34);
 // Extra broken remains and venom trails around the approaches.
 bonesAt(-2,-12,1.1);bonesAt(2,-91,.9);venomPool(-2,-19,.65);venomPool(2,-101,.8);
 
-const player=createPeasant({female:false,cls:'starter',tier:0});scene.add(player.group);player.group.position.set(0,0,24);player.group.rotation.y=0;
+const player=createPeasant({female:false,cls:'starter',tier:0});scene.add(player.group);player.group.position.set(0,0,24);player.group.rotation.y=Math.PI;
 const smallMat=mat(0x48221c),bigMat=mat(0x33201b),legMat=mat(0x211512),eyeMat=new THREE.MeshBasicMaterial({color:0xff3828});
 const enemies=[];const projectiles=[];let stage='room1',wave=0,killed1=0,killed2=0,health=100,dead=false,attackCooldown=0,transitionLock=0,noticeTimer=0,stagger=0,queen=null,queenAttackTimer=2,queenMode='idle',queenTell=0,queenHitCooldown=0;
 const keys={},input={x:0,y:0};
