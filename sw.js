@@ -1,5 +1,6 @@
 const SW_CACHE_PREFIX = 'first-reach-sw-';
-const SW_CACHE_NAME = 'first-reach-sw-v49';
+const SW_CACHE_NAME = 'first-reach-sw-v50';
+const GAME_ASSET_CACHE = 'first-reach-assets-v42';
 const LEGACY_GAME_CACHE = 'first-reach-assets-v20';
 
 self.addEventListener('install', event => {
@@ -33,14 +34,19 @@ self.addEventListener('fetch', event => {
 
   event.respondWith((async () => {
     const cache = await caches.open(SW_CACHE_NAME);
+    const gameAssets = await caches.open(GAME_ASSET_CACHE);
     const legacyCache = await caches.open(LEGACY_GAME_CACHE);
 
     const findCachedResponse = async () => {
+      // The explicit game/map downloader owns this cache. Read it first so
+      // updated assets are used instead of an older service-worker copy.
+      const downloaded = await gameAssets.match(request);
+      if (downloaded) return downloaded;
+
       const current = await cache.match(request);
       if (current) return current;
 
-      // Preserve offline access to files cached by the game's existing
-      // download/update screen before this service-worker version.
+      // Preserve offline access to files cached by older downloader versions.
       const legacy = await legacyCache.match(request);
       if (legacy) {
         await cache.put(request, legacy.clone());
