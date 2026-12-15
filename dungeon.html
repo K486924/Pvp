@@ -26,53 +26,192 @@
 <script type="module">
 import * as THREE from 'three';
 import {createPeasant} from './starter-character.js';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x090c0d);scene.fog=new THREE.FogExp2(0x090c0d,.035);
-const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,100);
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0x9ca9a0,0x17120d,.35));
-const ambient=new THREE.AmbientLight(0x81908a,.22);scene.add(ambient);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x080b0a);
+scene.fog=new THREE.FogExp2(0x080b0a,.009);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,180);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0x9ba99d,0x17100c,.34));
+scene.add(new THREE.AmbientLight(0x778278,.16));
+const mat=(c,r=1,metal=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:metal,flatShading:true});
+const rock=mat(0x393a34),rockDark=mat(0x242722),rockLit=mat(0x514e43),floorMat=mat(0x292c27),bone=mat(0xb6ad91),boneDark=mat(0x655e4d),wood=mat(0x49301b),iron=mat(0x292b27,.75,.35);
+const greenPool=new THREE.MeshStandardMaterial({color:0x287b32,emissive:0x0c4b12,emissiveIntensity:.8,roughness:.25,transparent:true,opacity:.83});
 const torchLights=[];
-function torch(x,y,z,rotation=0){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rotation;const mount=new THREE.Mesh(new THREE.BoxGeometry(.18,.12,.22),new THREE.MeshStandardMaterial({color:0x51402c,roughness:1}));mount.position.z=-.09;g.add(mount);const stick=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,.48,6),new THREE.MeshStandardMaterial({color:0x49301b,roughness:1}));stick.position.y=.18;g.add(stick);const flame=new THREE.Mesh(new THREE.ConeGeometry(.105,.32,6),new THREE.MeshBasicMaterial({color:0xff9a37}));flame.position.y=.52;g.add(flame);scene.add(g);const l=new THREE.PointLight(0xffa34b,2.0,8,2);l.position.set(x,y+.58,z);scene.add(l);torchLights.push({l,flame,phase:Math.random()*8});}
-const mat=(c,r=1)=>new THREE.MeshStandardMaterial({color:c,roughness:r,flatShading:true});
-const stone=mat(0x3a3b37),floorMat=mat(0x292b27),trim=mat(0x565247),dark=mat(0x070908);
-const player=createPeasant({female:false,cls:'starter',tier:0});scene.add(player.group);player.group.position.set(0,0,7);
-const rooms=[];
-function wall(x,y,z,sx,sy,sz,material=stone){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);scene.add(m);return m;}
-function makeRoom(level,room,x,z){const w=18,d=18,h=4.5;const floor=new THREE.Mesh(new THREE.BoxGeometry(w,.35,d),floorMat);floor.position.set(x,-.18,z);scene.add(floor);
- wall(x, h/2,z-d/2,w,h,.7);wall(x,h/2,z+d/2,w,h,.7);wall(x-w/2,h/2,z,.7,h,d);wall(x+w/2,h/2,z,.7,h,d);
- for(let i=0;i<4;i++){const xx=x+(i%2?1:-1)*8.2,zz=z+(i<2?-8.2:8.2);wall(xx,1.1,zz,.8,2.2,.8,trim);}
- torch(x-8.52,2.0,z,Math.PI/2);torch(x+8.52,2.0,z,-Math.PI/2);torch(x,2.0,z-8.52,0);torch(x,2.0,z+8.52,Math.PI);
- const ceiling=new THREE.Mesh(new THREE.BoxGeometry(w,.35,d),dark);ceiling.position.set(x,h,z);scene.add(ceiling);
- rooms.push({level,room,x,z,w,d});
+function torch(x,y,z,rot=0,scale=1){
+ const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;g.scale.setScalar(scale);
+ const plate=new THREE.Mesh(new THREE.BoxGeometry(.34,.42,.12),iron);plate.position.z=-.12;g.add(plate);
+ const arm=new THREE.Mesh(new THREE.CylinderGeometry(.045,.065,.42,6),wood);arm.rotation.x=Math.PI/2;arm.position.set(0,-.12,.04);g.add(arm);
+ const cup=new THREE.Mesh(new THREE.CylinderGeometry(.11,.07,.13,7),iron);cup.position.set(0,.12,.22);g.add(cup);
+ const flame=new THREE.Mesh(new THREE.ConeGeometry(.12,.38,7),new THREE.MeshBasicMaterial({color:0xff9b3e}));flame.position.set(0,.36,.22);g.add(flame);scene.add(g);
+ const light=new THREE.PointLight(0xffa04a,3.2,15,1.8);light.position.set(x,y+.5,z+.35);scene.add(light);torchLights.push({light,flame,phase:Math.random()*7});
 }
-for(let lv=1;lv<=5;lv++){const baseZ=-(lv-1)*25;makeRoom(lv,1,0,baseZ);makeRoom(lv,2,0,baseZ-21);if(lv<5){const stair=new THREE.Group();for(let i=0;i<6;i++){const step=new THREE.Mesh(new THREE.BoxGeometry(3,.25,1.2),trim);step.position.set(0,-.65-i*.18,baseZ-13-i*1.2);stair.add(step);}scene.add(stair);}}
-const playerSpawn={x:0,z:7};let levelNow=1,roomNow=1,health=100,dead=false,attackCooldown=0,attackPulse=0,roomUnlocked=false,transitionLock=0;
-const spiders=[];let wave=0,killed=0,waveSpawned=0,endingReached=false;const totalWaves=5;
-const spiderMat=mat(0x4b211d),legMat=mat(0x241714),eyeMat=new THREE.MeshBasicMaterial({color:0xff3828});
-function makeSpider(x,z){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.SphereGeometry(.36,8,6),spiderMat);body.scale.set(1.25,.7,1);body.position.y=.42;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),spiderMat);head.position.set(0,.43,.38);g.add(head);for(let i=0;i<8;i++){const side=i%2?1:-1,row=Math.floor(i/2);const leg=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,.58,5),legMat);leg.position.set(side*(.35+row*.035),.28,(row-1.5)*.22);leg.rotation.z=side*.85;leg.rotation.x=(row-1.5)*.22;g.add(leg);}for(let i=0;i<2;i++){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,6,5),eyeMat);eye.position.set(i?.1:-.1,.52,.56);g.add(eye);}g.position.set(x,0,z);scene.add(g);return {g,hp:1,speed:1.05,hit:0,phase:Math.random()*8};}
-function spawnWave(){if(levelNow!==1||roomNow!==1)return;if(wave>=totalWaves)return;wave++;waveSpawned=0;for(let i=0;i<3;i++){const a=(Math.PI*2/3)*i+wave*.47,r=5.6;spiders.push(makeSpider(Math.cos(a)*r,Math.sin(a)*r-2));waveSpawned++;}updateHUD();say('WAVE '+wave+' · THREE SPIDERS');}
-function updateHUD(){document.getElementById('level').textContent='LEVEL '+levelNow+' · ROOM '+roomNow;document.getElementById('hp').textContent=health+' / 100';document.getElementById('hpbar').style.width=health+'%';document.getElementById('objective').textContent=levelNow===1&&roomNow===1?'CLEAR THE NEST':(roomNow===2?'FIND THE DESCENT':'EXPLORE THE CHAMBER');document.getElementById('wave').textContent=levelNow===1&&roomNow===1?'WAVE '+Math.min(wave,totalWaves)+' / 5 · '+killed+' / 15':'CHAMBER CLEAR';}
-let noticeTimer=0;function say(t){const n=document.getElementById('notice');n.textContent=t;n.classList.add('show');noticeTimer=1.8;}
-function startWaves(){wave=0;killed=0;spawnWave();}
-function clearRoom(){roomUnlocked=true;updateHUD();say('NEST CLEARED · PASSAGE OPEN');}
-function attack(){if(attackCooldown>0||dead)return;attackCooldown=.58;attackPulse=.22;player.triggerSkill('slash');const p=player.group.position;const fx=Math.sin(player.group.rotation.y),fz=Math.cos(player.group.rotation.y);let target=null,best=2.15;for(const s of spiders){if(s.hp<=0)continue;const dx=s.g.position.x-p.x,dz=s.g.position.z-p.z,dist=Math.hypot(dx,dz),dot=dist?(dx*fx+dz*fz)/dist:0;if(dist<best&&dot>-.1){best=dist;target=s;}}if(target){target.hp--;target.hit=.14;target.g.scale.setScalar(.82);setTimeout(()=>target.g?.scale.setScalar(1),100);if(target.hp<=0){scene.remove(target.g);spiders.splice(spiders.indexOf(target),1);killed++;if(levelNow===1&&roomNow===1){if(spiders.length===0){if(wave<totalWaves){setTimeout(spawnWave,500);}else clearRoom();}}updateHUD();}}}
-function setRoom(lv,rm){levelNow=lv;roomNow=rm;const baseZ=-(lv-1)*25;player.group.position.set(0,0,baseZ+(rm===1?7:-14));player.group.rotation.y=Math.PI;spiders.splice(0).forEach(s=>scene.remove(s.g));if(lv===1&&rm===1){roomUnlocked=false;startWaves();}else{roomUnlocked=true;say('LEVEL '+lv+' · ROOM '+rm);}updateHUD();}
-function nextRoom(){if(transitionLock>0)return;transitionLock=1.2;if(levelNow===1&&roomNow===1&&!roomUnlocked)return;if(roomNow===1){setRoom(levelNow,2);}else if(levelNow<5){setRoom(levelNow+1,1);}else{say('THE FIFTH DEPTH · END OF DESCENT');}}
+function addRock(x,y,z,sx,sy,sz,material=rock){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.set(Math.random(),Math.random()*6,Math.random());scene.add(m);return m;}
+function floorDisk(x,z,r){const f=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.65,64),floorMat);f.position.set(x,-.33,z);scene.add(f);const rim=new THREE.Mesh(new THREE.TorusGeometry(r,.8,8,64),rockDark);rim.rotation.x=Math.PI/2;rim.position.set(x,.05,z);scene.add(rim);}
+function cavern(x,z,r){
+ floorDisk(x,z,r);
+ // Uneven segmented cave walls and a high, dark vaulted ceiling.
+ for(let i=0;i<64;i++){const a=i*Math.PI*2/64,rr=r+(Math.sin(i*2.31)*1.1)+(Math.cos(i*.73)*.65);
+  const h=17.6+Math.sin(i*1.7)*1.3;
+  const b=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.9,h,5),i%4===0?rockLit:rock);
+  b.position.set(x+Math.cos(a)*rr,h/2,z+Math.sin(a)*rr);b.rotation.z=(Math.random()-.5)*.22;scene.add(b);
+ }
+ const roof=new THREE.Mesh(new THREE.CylinderGeometry(r-1,r-1,1.1,48),rockDark);roof.position.set(x,18,z);scene.add(roof);
+ for(let i=0;i<18;i++){const a=i*2.399,rr=r*(.25+Math.random()*.68),px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr;
+  const h=1.5+Math.random()*4.5,stal=new THREE.Mesh(new THREE.ConeGeometry(.45+Math.random()*.65,h,6),rockDark);stal.position.set(px,17.5-h/2,pz);stal.rotation.x=(Math.random()-.5)*.3;scene.add(stal);
+ }
+ // Wall-mounted torches spaced around the cavern perimeter.
+ for(let i=0;i<12;i++){const a=i*Math.PI*2/12,px=x+Math.cos(a)*(r-1.7),pz=z+Math.sin(a)*(r-1.7);torch(px,3.1,pz,a+Math.PI/2,.9);}
+}
+function corridor(z1,z2,width=8){
+ const len=Math.abs(z2-z1),mid=(z1+z2)/2;
+ const f=new THREE.Mesh(new THREE.BoxGeometry(width,.55,len),floorMat);f.position.set(0,-.34,mid);scene.add(f);
+ for(const side of [-1,1]){
+  const w=new THREE.Mesh(new THREE.BoxGeometry(1.1,18,len),rock);w.position.set(side*(width/2+.45),8.5,mid);scene.add(w);
+  for(let z=z1+3;z<z2;z+=10)torch(side*(width/2-.35),3.1,z,side<0?Math.PI/2:-Math.PI/2,.85);
+ }
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(width,1.1,len),rockDark);roof.position.set(0,18,mid);scene.add(roof);
+}
+function stairs(zTop,zBottom){
+ for(let i=0;i<13;i++){const t=i/12,z=zTop+(zBottom-zTop)*t,y=-t*2.1;
+  const step=new THREE.Mesh(new THREE.BoxGeometry(5,.28,1.05),i%2?rockLit:rock);step.position.set(0,y,z);scene.add(step);
+ }
+ // Craggy entrance arch behind the player.
+ for(const side of [-1,1])addRock(side*3.2,3.5,zTop+3,1.1,3.6,1.1,rockLit);
+ addRock(0,7,zTop+3,4.2,1.1,1.2,rockLit);
+ torch(-2.7,2.8,zTop-1,Math.PI/2);torch(2.7,2.8,zTop-1,-Math.PI/2);
+}
+function bonesAt(x,z,scale=1){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=Math.random()*Math.PI*2;g.scale.setScalar(scale);
+ const skull=new THREE.Mesh(new THREE.SphereGeometry(.32,8,6),bone);skull.scale.set(1,.82,.9);skull.position.y=.32;g.add(skull);
+ for(const eyeX of [-.13,.13]){const hole=new THREE.Mesh(new THREE.SphereGeometry(.075,6,5),rockDark);hole.position.set(eyeX,.37,.26);g.add(hole);}
+ const spine=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.9,7),bone);spine.rotation.x=Math.PI/2;spine.position.set(0,.18,-.42);g.add(spine);
+ for(let i=0;i<5;i++){const rib=new THREE.Mesh(new THREE.TorusGeometry(.24,.045,5,8,Math.PI),bone);rib.rotation.x=Math.PI/2;rib.position.set(0,.2,-.12-i*.14);g.add(rib);}
+ for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.07,.045,.9,6),bone);leg.rotation.z=side*.25;leg.position.set(side*.36,.12,-1.05);g.add(leg);const arm=new THREE.Mesh(new THREE.CylinderGeometry(.055,.04,.75,6),boneDark);arm.rotation.z=side*.9;arm.position.set(side*.48,.3,.05);g.add(arm);}
+ scene.add(g);
+}
+function venomPool(x,z,r=.8){
+ const g=new THREE.Group();g.position.set(x,.015,z);
+ const pool=new THREE.Mesh(new THREE.CircleGeometry(r,18),greenPool);pool.rotation.x=-Math.PI/2;pool.scale.set(1,.55,1);g.add(pool);
+ const bubbles=new THREE.Mesh(new THREE.SphereGeometry(.12,7,5),new THREE.MeshBasicMaterial({color:0x75e64b}));bubbles.position.set(.2,.06,-.1);g.add(bubbles);
+ scene.add(g);const glow=new THREE.PointLight(0x35b83c,.6,4);glow.position.set(x,.3,z);scene.add(glow);
+}
+function debrisRoom(cx,cz,r,count){
+ for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,rr=3+Math.random()*(r-6),x=cx+Math.cos(a)*rr,z=cz+Math.sin(a)*rr;
+  if(Math.random()<.58)bonesAt(x,z,.65+Math.random()*.5);else venomPool(x,z,.45+Math.random()*.75);
+ }
+ for(let i=0;i<25;i++){const a=Math.random()*Math.PI*2,rr=r-1.5+Math.random()*1.5;addRock(cx+Math.cos(a)*rr,.45,cz+Math.sin(a)*rr,.7+Math.random(),.8+Math.random()*1.8,.8+Math.random(),i%3?rock:rockLit);}
+}
+
+// Floor 1 only. Player height is roughly 1.8 world units; cavern ceiling is 18 units.
+const ROOM1={x:0,z:-49,r:23},ROOM2={x:0,z:-139,r:29};
+stairs(28,13);corridor(13,-26,8);cavern(ROOM1.x,ROOM1.z,ROOM1.r);corridor(-72,-108,8);cavern(ROOM2.x,ROOM2.z,ROOM2.r);
+debrisRoom(ROOM1.x,ROOM1.z,ROOM1.r,18);debrisRoom(ROOM2.x,ROOM2.z,ROOM2.r,34);
+// Extra broken remains and venom trails around the approaches.
+bonesAt(-2,-12,1.1);bonesAt(2,-91,.9);venomPool(-2,-19,.65);venomPool(2,-101,.8);
+
+const player=createPeasant({female:false,cls:'starter',tier:0});scene.add(player.group);player.group.position.set(0,0,24);
+const smallMat=mat(0x48221c),bigMat=mat(0x33201b),legMat=mat(0x211512),eyeMat=new THREE.MeshBasicMaterial({color:0xff3828});
+const enemies=[];const projectiles=[];let stage='room1',wave=0,killed1=0,killed2=0,health=100,dead=false,attackCooldown=0,transitionLock=0,noticeTimer=0,stagger=0,queen=null,queenAttackTimer=2,queenMode='idle',queenTell=0,queenHitCooldown=0;
+const keys={},input={x:0,y:0};
+function say(t){const n=document.getElementById('notice');n.textContent=t;n.classList.add('show');noticeTimer=2.3;}
+function updateHUD(){
+ document.getElementById('level').textContent='FLOOR 1 · '+(stage==='room1'?'CIRCULAR NEST':stage==='room2'?'THE LOWER CAVERN':stage==='guardian'?'CAVERN GUARDIAN':'SPIDER QUEEN');
+ document.getElementById('hp').textContent=Math.ceil(health)+' / 100';document.getElementById('hpbar').style.width=health+'%';
+ document.getElementById('objective').textContent=stage==='room1'?'CLEAR THE FIRST NEST':stage==='room2'?'CLEAR THE LOWER NEST':stage==='guardian'?'DEFEAT THE LARGE SPIDER':stage==='queen'?'KILL THE SPIDER QUEEN':'FLOOR 1 COMPLETE';
+ document.getElementById('wave').textContent=stage==='room1'?'WAVE '+Math.max(1,wave)+' / 5 · '+killed1+' / 15':stage==='room2'?'WAVE '+Math.max(1,wave)+' / 7 · '+killed2+' / 21':stage==='guardian'?'CAVERN GUARDIAN':stage==='queen'?'BOSS ENCOUNTER':'DESCENT COMPLETE';
+}
+function makeSpider(x,z,size=1,hp=1,kind='small'){
+ const g=new THREE.Group(),bodyMat=kind==='small'?smallMat:bigMat;
+ const abdomen=new THREE.Mesh(new THREE.SphereGeometry(.38*size,10,7),bodyMat);abdomen.scale.set(1.35,.72,1);abdomen.position.y=.46*size;g.add(abdomen);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.24*size,9,7),bodyMat);head.position.set(0,.48*size,.42*size);g.add(head);
+ for(let i=0;i<8;i++){const side=i%2?1:-1,row=Math.floor(i/2),leg=new THREE.Mesh(new THREE.CylinderGeometry(.035*size,.06*size,.78*size,5),legMat);leg.position.set(side*(.34+row*.05)*size,.27*size,(row-1.5)*.24*size);leg.rotation.z=side*.92;leg.rotation.x=(row-1.5)*.22;g.add(leg);}
+ for(let i=0;i<4;i++){const eye=new THREE.Mesh(new THREE.SphereGeometry(.055*size,6,5),eyeMat);eye.position.set((i-1.5)*.12*size,.57*size,.61*size);g.add(eye);}
+ g.position.set(x,0,z);scene.add(g);
+ return {g,hp,maxHp:hp,size,kind,speed:kind==='small'?1.35:kind==='guardian'?1.05:1.15,hit:0,phase:Math.random()*8,attack:0,alive:true};
+}
+function spawnSmallWave(room){
+ wave++;const cx=room===1?ROOM1.x:ROOM2.x,cz=room===1?ROOM1.z:ROOM2.z,r=room===1?10:13;
+ for(let i=0;i<3;i++){const a=(i/3)*Math.PI*2+wave*.61;enemies.push(makeSpider(cx+Math.cos(a)*r,cz+Math.sin(a)*r,1,1,'small'));}
+ updateHUD();say('THREE SPIDERS APPROACH');
+}
+function clearEnemies(){for(const e of enemies)scene.remove(e.g);enemies.length=0;}
+function startRoom1(){stage='room1';wave=0;killed1=0;clearEnemies();spawnSmallWave(1);}
+function startRoom2(){stage='room2';wave=0;killed2=0;clearEnemies();spawnSmallWave(2);say('THE LOWER CAVERN · SOMETHING LARGER STIRS');}
+function startGuardian(){stage='guardian';clearEnemies();const g=makeSpider(ROOM2.x,ROOM2.z-2,2.35,12,'guardian');g.speed=.9;enemies.push(g);say('A CAVERN GUARDIAN BLOCKS THE WAY');updateHUD();}
+function startQueen(){stage='queen';clearEnemies();queen=makeSpider(ROOM2.x,ROOM2.z-3,3.4,30,'queen');queen.speed=0;queenAttackTimer=2;queenMode='idle';say('THE SPIDER QUEEN HAS AWAKENED');updateHUD();}
+function damagePlayer(amount){if(queenHitCooldown>0||dead)return;health=Math.max(0,health-amount);updateHUD();if(health<=0){dead=true;say('YOU HAVE FALLEN · RETURNING TO THE CAVE');setTimeout(()=>{health=100;dead=false;stagger=0;player.group.position.set(0,0,24);startRoom1();updateHUD();},1500);}}
+function attack(){
+ if(attackCooldown>0||dead)return;attackCooldown=.58;player.triggerSkill('slash');
+ const p=player.group.position,fx=Math.sin(player.group.rotation.y),fz=Math.cos(player.group.rotation.y);let target=null,best=2.7;
+ for(const e of enemies){if(!e.alive)continue;const dx=e.g.position.x-p.x,dz=e.g.position.z-p.z,d=Math.hypot(dx,dz),dot=d?(dx*fx+dz*fz)/d:0;if(d<best&&dot>-.25){best=d;target=e;}}
+ if(stage==='queen'&&queen&&queen.alive){const dx=queen.g.position.x-p.x,dz=queen.g.position.z-p.z,d=Math.hypot(dx,dz),dot=d?(dx*fx+dz*fz)/d:0;if(d<3.8&&dot>-.3)target=queen;}
+ if(target){target.hp--;target.hit=.22;target.g.scale.setScalar(target.size*.88);if(target.hp<=0){target.alive=false;scene.remove(target.g);if(target===queen){queen=null;stage='done';say('THE QUEEN IS DEAD · FLOOR 1 CLEARED');updateHUD();}else{enemies.splice(enemies.indexOf(target),1);if(stage==='room1'){killed1++;if(enemies.length===0){if(wave<5)setTimeout(()=>spawnSmallWave(1),650);else{stage='hall2';say('THE FIRST NEST IS SILENT · DESCEND');updateHUD();}}}else if(stage==='room2'){killed2++;if(enemies.length===0){if(wave<7)setTimeout(()=>spawnSmallWave(2),650);else startGuardian();}}else if(stage==='guardian'&&enemies.length===0)startQueen();updateHUD();}}}
+}
+function venomShot(from,to){const g=new THREE.Mesh(new THREE.SphereGeometry(.24,8,6),new THREE.MeshStandardMaterial({color:0x55d62f,emissive:0x267d12,emissiveIntensity:1.4,roughness:.2}));g.position.copy(from);scene.add(g);const d=new THREE.Vector3().subVectors(to,from).normalize();projectiles.push({g,v:d.multiplyScalar(10),life:3});}
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');
 function moveStick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),k=Math.min(1,len/48);input.x=len?dx/len*k:0;input.y=len?dy/len*k:0;knob.style.left=(50+input.x*35)+'%';knob.style.top=(50+input.y*35)+'%';}
-const stick=document.getElementById('stick'),knob=document.getElementById('knob'),input={x:0,y:0};let stickId=null;stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);moveStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e)});function resetStick(){stickId=null;input.x=input.y=0;knob.style.left='50%';knob.style.top='50%';}stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+let stickId=null;stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);moveStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e)});function resetStick(){stickId=null;input.x=input.y=0;knob.style.left='50%';knob.style.top='50%';}stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
 document.getElementById('attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});
-document.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='KeyJ'){attack();e.preventDefault();}keys[e.code]=true;});document.addEventListener('keyup',e=>keys[e.code]=false);const keys={};
+document.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='KeyJ'){attack();e.preventDefault();}keys[e.code]=true;});document.addEventListener('keyup',e=>keys[e.code]=false);
 document.getElementById('back').onclick=()=>{if(window.parent!==window)window.parent.postMessage('pvp-dungeon-exit',location.origin);else location.href='./index.html';};
-document.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';startWaves();};
-const clock=new THREE.Clock();function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.04);attackCooldown=Math.max(0,attackCooldown-dt);transitionLock=Math.max(0,transitionLock-dt);if(noticeTimer>0){noticeTimer-=dt;if(noticeTimer<=0)document.getElementById('notice').classList.remove('show');}
- const kx=(keys.KeyA||keys.ArrowLeft?-1:0)+(keys.KeyD||keys.ArrowRight?1:0)+input.x, kz=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)-input.y;const len=Math.hypot(kx,kz);if(len>.08&&!dead){const dx=kx/Math.max(1,len),dz=kz/Math.max(1,len);player.group.position.x+=dx*3.1*dt;player.group.position.z+=dz*3.1*dt;player.group.rotation.y=Math.atan2(dx,dz);player.move='walk_f';}else player.move='idle';player.update(dt);
- const p=player.group.position;const roomZ=-(levelNow-1)*25-(roomNow===2?21:0);p.x=THREE.MathUtils.clamp(p.x,-7.9,7.9);p.z=THREE.MathUtils.clamp(p.z,roomZ-7.9,roomZ+7.9);
- if(levelNow===1&&roomNow===1){for(const s of spiders){const dx=p.x-s.g.position.x,dz=p.z-s.g.position.z,d=Math.hypot(dx,dz);if(d>1.05){s.g.position.x+=dx/d*s.speed*dt;s.g.position.z+=dz/d*s.speed*dt;s.g.rotation.y=Math.atan2(dx,dz);}s.g.position.y=Math.sin(clock.elapsedTime*5+s.phase)*.04;if(d<.9&&s.hit<=0){health=Math.max(0,health-5);s.hit=.85;updateHUD();if(health===0){health=100;setRoom(1,1);say('YOU FELL · THE NEST RESET');}}s.hit=Math.max(0,s.hit-dt);}}
- if(roomUnlocked&&p.z<roomZ-7.1&&!endingReached){if(levelNow===5&&roomNow===2){endingReached=true;say('THE FIFTH DEPTH · END OF DESCENT');}else nextRoom();}
- const desired=new THREE.Vector3(p.x,4.3,p.z+7.4);camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(p.x,1.1,p.z);
- for(const t of torchLights){const f=1+Math.sin(clock.elapsedTime*7+t.phase)*.08;t.l.intensity=2.1*f;t.flame.scale.y=f;}
- renderer.render(scene,camera);}
+document.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';say('FOLLOW THE TORCHLIGHT DOWN');updateHUD();};
+function clampToPath(p){
+ // Entrance stairs and connecting passages are narrow; the chambers open into broad circular spaces.
+ if(p.z>13)p.x=THREE.MathUtils.clamp(p.x,-2.35,2.35);
+ else if(p.z<=13&&p.z>-26)p.x=THREE.MathUtils.clamp(p.x,-3.45,3.45);
+ else if(p.z<=-26&&p.z>=-72){const dz=p.z-ROOM1.z,maxX=Math.sqrt(Math.max(0,ROOM1.r*ROOM1.r-dz*dz));p.x=THREE.MathUtils.clamp(p.x,-maxX,maxX);}
+ else if(p.z<-72&&p.z>-108)p.x=THREE.MathUtils.clamp(p.x,-3.45,3.45);
+ else if(p.z<=-108&&p.z>=-168){const dz=p.z-ROOM2.z,maxX=Math.sqrt(Math.max(0,ROOM2.r*ROOM2.r-dz*dz));p.x=THREE.MathUtils.clamp(p.x,-maxX,maxX);}
+ else p.z=THREE.MathUtils.clamp(p.z,-168,31);
+ p.z=THREE.MathUtils.clamp(p.z,-168,31);
+}
+function enemyAI(e,p,dt){
+ if(!e.alive)return;const dx=p.x-e.g.position.x,dz=p.z-e.g.position.z,d=Math.hypot(dx,dz)||.001;
+ if(e.hit>0)e.hit=Math.max(0,e.hit-dt);
+ const speed=e.speed*(stagger>0?.22:1);
+ if(d>1.25){e.g.position.x+=dx/d*speed*dt;e.g.position.z+=dz/d*speed*dt;e.g.rotation.y=Math.atan2(dx,dz);}
+ e.g.position.y=Math.sin(clock.elapsedTime*6+e.phase)*.045;
+ if(d<1.5&&e.attack<=0){e.attack=.9;damagePlayer(e.kind==='guardian'?13:5);}
+ e.attack=Math.max(0,e.attack-dt);
+}
+const clock=new THREE.Clock();
+function tick(){
+ requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.04),p=player.group.position;
+ attackCooldown=Math.max(0,attackCooldown-dt);transitionLock=Math.max(0,transitionLock-dt);stagger=Math.max(0,stagger-dt);queenHitCooldown=Math.max(0,queenHitCooldown-dt);
+ if(noticeTimer>0){noticeTimer-=dt;if(noticeTimer<=0)document.getElementById('notice').classList.remove('show');}
+ const kx=(keys.KeyA||keys.ArrowLeft?-1:0)+(keys.KeyD||keys.ArrowRight?1:0)+input.x,kz=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)-input.y,len=Math.hypot(kx,kz);
+ if(len>.08&&!dead){const dx=kx/Math.max(1,len),dz=kz/Math.max(1,len);p.x+=dx*3.5*dt*(stagger>0?.2:1);p.z+=dz*3.5*dt*(stagger>0?.2:1);player.group.rotation.y=Math.atan2(dx,dz);player.move='walk_f';}else player.move='idle';
+ clampToPath(p);player.update(dt);
+ if(stage==='room1'||stage==='room2'||stage==='guardian'){for(const e of [...enemies])enemyAI(e,p,dt);}
+ if(stage==='hall2'&&p.z<-78){p.z=-78;startRoom2();}
+ if(stage==='room1'&&p.z<-72){p.z=-72;}
+ if(stage==='room2'&&p.z<-168)p.z=-168;
+ if(stage==='queen'&&queen){
+  const q=queen.g,dx=p.x-q.position.x,dz=p.z-q.position.z,d=Math.hypot(dx,dz)||.001;q.rotation.y=Math.atan2(dx,dz);
+  queenAttackTimer-=dt;
+  if(queenMode==='idle'&&queenAttackTimer<=0){
+   if(d<8){queenMode='pounceTell';queenTell=.72;say('THE QUEEN COILS TO POUNCE');}
+   else{queenMode='venomTell';queenTell=.9;say('THE QUEEN RAISES HER VENOMOUS FANGS');}
+  }
+  if(queenMode==='pounceTell'){queenTell-=dt;q.scale.set(queen.size*(1+.08*Math.sin(clock.elapsedTime*18)));if(queenTell<=0){queenMode='pounce';queenTell=.38;}}
+  else if(queenMode==='pounce'){
+   const vx=dx/d,vz=dz/d;q.position.x+=vx*15*dt;q.position.z+=vz*15*dt;q.position.y=Math.sin((.38-queenTell)/.38*Math.PI)*2.2;queenTell-=dt;
+   if(d<3.8){damagePlayer(22);stagger=1.35;queenHitCooldown=.8;say('THE POUNCE STAGGERS YOU');}
+   if(queenTell<=0){q.position.y=0;queenMode='recover';queenTell=.85;}
+  }else if(queenMode==='venomTell'){queenTell-=dt;q.position.y=.35+Math.sin(clock.elapsedTime*20)*.12;if(queenTell<=0){const from=q.position.clone();from.y+=1.4;const to=p.clone();to.y+=.9;venomShot(from,to);queenMode='recover';queenTell=1.15;}}
+  else if(queenMode==='recover'){queenTell-=dt;q.position.y=Math.max(0,q.position.y-dt*2);if(queenTell<=0){queenMode='idle';queenAttackTimer=d<8?1.5:1.0;}}
+  if(d<2.5&&queenHitCooldown<=0&&queenMode==='idle'){damagePlayer(12);queenHitCooldown=1;}
+ }
+ for(let i=projectiles.length-1;i>=0;i--){const b=projectiles[i];b.g.position.addScaledVector(b.v,dt);b.life-=dt;if(b.life<=0){scene.remove(b.g);projectiles.splice(i,1);continue;}if(b.g.position.distanceTo(new THREE.Vector3(p.x,.9,p.z))<.85){scene.remove(b.g);projectiles.splice(i,1);damagePlayer(12);stagger=.55;say('VENOM STRIKES · YOU STAGGER');}}
+ const desired=new THREE.Vector3(p.x,Math.min(8,p.y+5.2),p.z+8.2);camera.position.lerp(desired,1-Math.exp(-4.5*dt));camera.lookAt(p.x,2,p.z);
+ for(const t of torchLights){const f=1+Math.sin(clock.elapsedTime*7+t.phase)*.1;t.light.intensity=3.1*f;t.flame.scale.y=f;}
+ renderer.render(scene,camera);
+}
 function onResize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}addEventListener('resize',onResize);
-for(let lv=1;lv<=5;lv++){const z=-(lv-1)*25;/* room layouts are prebuilt above */}updateHUD();tick();
+updateHUD();tick();
 </script>
 </body></html>
