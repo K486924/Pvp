@@ -113,10 +113,18 @@ debrisRoom(ROOM1.x,ROOM1.z,ROOM1.r,18);debrisRoom(ROOM2.x,ROOM2.z,ROOM2.r,34);
 // Extra broken remains and venom trails around the approaches.
 bonesAt(-2,-12,1.1);bonesAt(2,-91,.9);venomPool(-2,-19,.65);venomPool(2,-101,.8);
 
-const player=createPeasant({female:false,cls:'starter',tier:0});scene.add(player.group);player.group.position.set(0,0,24);player.group.rotation.y=Math.PI;
+const player=createPeasant({female:false,cls:'starter',tier:0});scene.add(player.group);player.group.position.set(0,0,24);player.group.rotation.y=0;
 const smallMat=mat(0x48221c),bigMat=mat(0x33201b),legMat=mat(0x211512),eyeMat=new THREE.MeshBasicMaterial({color:0xff3828});
 const enemies=[];const projectiles=[];let stage='room1',wave=0,killed1=0,killed2=0,health=100,dead=false,attackCooldown=0,transitionLock=0,noticeTimer=0,stagger=0,queen=null,queenAttackTimer=2,queenMode='idle',queenTell=0,queenHitCooldown=0;
 const keys={},input={x:0,y:0};
+// Free orbit camera, matching the main game's drag-to-look and pinch/wheel zoom.
+let cameraYaw=Math.PI,cameraPitch=.34,cameraRadius=6.2;
+const cameraPointers=new Map();let cameraLast=null,cameraPinch=0;
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.target!==renderer.domElement)return;renderer.domElement.setPointerCapture(e.pointerId);cameraPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});cameraLast={x:e.clientX,y:e.clientY};});
+renderer.domElement.addEventListener('pointermove',e=>{if(!cameraPointers.has(e.pointerId))return;const prev=cameraPointers.get(e.pointerId);cameraPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(cameraPointers.size===1&&cameraLast){cameraYaw-=(e.clientX-cameraLast.x)*.005;cameraPitch=THREE.MathUtils.clamp(cameraPitch+(e.clientY-cameraLast.y)*.004,.06,1.15);}else if(cameraPointers.size===2){const pts=[...cameraPointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);if(cameraPinch)cameraRadius=THREE.MathUtils.clamp(cameraRadius-(dist-cameraPinch)*.025,3.5,10);cameraPinch=dist;}cameraLast={x:e.clientX,y:e.clientY};});
+function endCameraPointer(e){cameraPointers.delete(e.pointerId);cameraLast=null;if(cameraPointers.size<2)cameraPinch=0;}
+renderer.domElement.addEventListener('pointerup',endCameraPointer);renderer.domElement.addEventListener('pointercancel',endCameraPointer);
+renderer.domElement.addEventListener('wheel',e=>{cameraRadius=THREE.MathUtils.clamp(cameraRadius+e.deltaY*.008,3.5,10);},{passive:true});
 function say(t){const n=document.getElementById('notice');n.textContent=t;n.classList.add('show');noticeTimer=2.3;}
 function updateHUD(){
  document.getElementById('level').textContent='FLOOR 1 · '+(stage==='room1'?'CIRCULAR NEST':stage==='room2'?'THE LOWER CAVERN':stage==='guardian'?'CAVERN GUARDIAN':stage==='hall2'?'DESCENDING PASSAGE':stage==='done'?'FLOOR 1 CLEARED':'SPIDER QUEEN');
@@ -184,7 +192,7 @@ function tick(){
  attackCooldown=Math.max(0,attackCooldown-dt);transitionLock=Math.max(0,transitionLock-dt);stagger=Math.max(0,stagger-dt);queenHitCooldown=Math.max(0,queenHitCooldown-dt);
  if(noticeTimer>0){noticeTimer-=dt;if(noticeTimer<=0)document.getElementById('notice').classList.remove('show');}
  const kx=(keys.KeyA||keys.ArrowLeft?-1:0)+(keys.KeyD||keys.ArrowRight?1:0)+input.x,kz=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)+input.y,len=Math.hypot(kx,kz);
- if(len>.08&&!dead){const dx=kx/Math.max(1,len),dz=kz/Math.max(1,len);p.x+=dx*3.5*dt*(stagger>0?.2:1);p.z+=dz*3.5*dt*(stagger>0?.2:1);player.group.rotation.y=Math.atan2(dx,dz);player.move='walk_f';}else player.move='idle';
+ if(len>.08&&!dead){const sx=kx/Math.max(1,len),sz=-kz/Math.max(1,len),rx=Math.cos(cameraYaw),rz=Math.sin(cameraYaw),fx=-Math.sin(cameraYaw),fz=Math.cos(cameraYaw),dx=rx*sx+fx*sz,dz=rz*sx+fz*sz;p.x+=dx*3.5*dt*(stagger>0?.2:1);p.z+=dz*3.5*dt*(stagger>0?.2:1);player.group.rotation.y=Math.atan2(dx,dz)+Math.PI;player.move='walk_f';}else player.move='idle';
  clampToPath(p);player.update(dt);
  if(stage==='room1'||stage==='room2'||stage==='guardian'){for(const e of [...enemies])enemyAI(e,p,dt);}
  if(stage==='hall2'&&p.z<-78){p.z=-78;startRoom2();}
@@ -207,7 +215,7 @@ function tick(){
   if(d<2.5&&queenHitCooldown<=0&&queenMode==='idle'){damagePlayer(12);queenHitCooldown=1;}
  }
  for(let i=projectiles.length-1;i>=0;i--){const b=projectiles[i];b.g.position.addScaledVector(b.v,dt);b.life-=dt;if(b.life<=0){scene.remove(b.g);projectiles.splice(i,1);continue;}if(b.g.position.distanceTo(new THREE.Vector3(p.x,.9,p.z))<.85){scene.remove(b.g);projectiles.splice(i,1);damagePlayer(12);stagger=.55;say('VENOM STRIKES · YOU STAGGER');}}
- const desired=new THREE.Vector3(p.x,Math.min(8,p.y+5.2),p.z+8.2);camera.position.lerp(desired,1-Math.exp(-4.5*dt));camera.lookAt(p.x,2,p.z);
+ const cp=Math.cos(cameraPitch),cameraTarget=new THREE.Vector3(p.x,p.y+1.35,p.z),cameraOffset=new THREE.Vector3(Math.sin(cameraYaw)*cp,Math.sin(cameraPitch),-Math.cos(cameraYaw)*cp).multiplyScalar(cameraRadius);const desired=cameraTarget.clone().add(cameraOffset);camera.position.lerp(desired,1-Math.exp(-9*dt));camera.lookAt(cameraTarget);
  for(const t of torchLights){const f=1+Math.sin(clock.elapsedTime*7+t.phase)*.1;t.light.intensity=3.1*f;t.flame.scale.y=f;}
  renderer.render(scene,camera);
 }
