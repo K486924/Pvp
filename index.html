@@ -1255,6 +1255,7 @@ function animate(now=0){
  player.group.rotation.y=playerHeading;
  // The character rig resolves its local foot clearance during update(); add the terrain elevation afterward.
  player.group.position.y+=heightAt(player.group.position.x,player.group.position.z);
+  if(Math.abs(player.group.position.x+48)<1.45&&player.group.position.z<-107.45&&player.group.position.z>-110.8){location.href='./dungeon.html';return;}
  updateVillageNPCs(dt);if(networkState.peer&&!networkState.host)updateRemoteVillageNPCs(dt);
  for(let i=0;i<stableHorses.length;i++){
   const item=stableHorses[i],following=activeLeadHorse===i&&!activeInterior();
