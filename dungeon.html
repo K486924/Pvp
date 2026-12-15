@@ -32,7 +32,7 @@ const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-pow
 scene.add(new THREE.HemisphereLight(0x9ca9a0,0x17120d,.35));
 const ambient=new THREE.AmbientLight(0x81908a,.22);scene.add(ambient);
 const torchLights=[];
-function torch(x,z){const g=new THREE.Group();g.position.set(x,2.25,z);const stick=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,.65,6),new THREE.MeshStandardMaterial({color:0x49301b}));g.add(stick);const flame=new THREE.Mesh(new THREE.ConeGeometry(.13,.42,6),new THREE.MeshBasicMaterial({color:0xff9a37}));flame.position.y=.42;g.add(flame);scene.add(g);const l=new THREE.PointLight(0xffa34b,2.2,9,2);l.position.set(x,2.7,z);scene.add(l);torchLights.push({l,flame,phase:Math.random()*8});}
+function torch(x,y,z,rotation=0){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rotation;const mount=new THREE.Mesh(new THREE.BoxGeometry(.18,.12,.22),new THREE.MeshStandardMaterial({color:0x51402c,roughness:1}));mount.position.z=-.09;g.add(mount);const stick=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,.48,6),new THREE.MeshStandardMaterial({color:0x49301b,roughness:1}));stick.position.y=.18;g.add(stick);const flame=new THREE.Mesh(new THREE.ConeGeometry(.105,.32,6),new THREE.MeshBasicMaterial({color:0xff9a37}));flame.position.y=.52;g.add(flame);scene.add(g);const l=new THREE.PointLight(0xffa34b,2.0,8,2);l.position.set(x,y+.58,z);scene.add(l);torchLights.push({l,flame,phase:Math.random()*8});}
 const mat=(c,r=1)=>new THREE.MeshStandardMaterial({color:c,roughness:r,flatShading:true});
 const stone=mat(0x3a3b37),floorMat=mat(0x292b27),trim=mat(0x565247),dark=mat(0x070908);
 const player=createPeasant({female:false,cls:'starter',tier:0});scene.add(player.group);player.group.position.set(0,0,7);
@@ -41,7 +41,7 @@ function wall(x,y,z,sx,sy,sz,material=stone){const m=new THREE.Mesh(new THREE.Bo
 function makeRoom(level,room,x,z){const w=18,d=18,h=4.5;const floor=new THREE.Mesh(new THREE.BoxGeometry(w,.35,d),floorMat);floor.position.set(x,-.18,z);scene.add(floor);
  wall(x, h/2,z-d/2,w,h,.7);wall(x,h/2,z+d/2,w,h,.7);wall(x-w/2,h/2,z,.7,h,d);wall(x+w/2,h/2,z,.7,h,d);
  for(let i=0;i<4;i++){const xx=x+(i%2?1:-1)*8.2,zz=z+(i<2?-8.2:8.2);wall(xx,1.1,zz,.8,2.2,.8,trim);}
- torch(x-7,z-7);torch(x+7,z+7);
+ torch(x-8.52,2.0,z,Math.PI/2);torch(x+8.52,2.0,z,-Math.PI/2);torch(x,2.0,z-8.52,0);torch(x,2.0,z+8.52,Math.PI);
  const ceiling=new THREE.Mesh(new THREE.BoxGeometry(w,.35,d),dark);ceiling.position.set(x,h,z);scene.add(ceiling);
  rooms.push({level,room,x,z,w,d});
 }
@@ -62,7 +62,7 @@ function moveStick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left
 const stick=document.getElementById('stick'),knob=document.getElementById('knob'),input={x:0,y:0};let stickId=null;stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);moveStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e)});function resetStick(){stickId=null;input.x=input.y=0;knob.style.left='50%';knob.style.top='50%';}stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
 document.getElementById('attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});
 document.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='KeyJ'){attack();e.preventDefault();}keys[e.code]=true;});document.addEventListener('keyup',e=>keys[e.code]=false);const keys={};
-document.getElementById('back').onclick=()=>location.href='./index.html';
+document.getElementById('back').onclick=()=>{if(window.parent!==window)window.parent.postMessage('pvp-dungeon-exit',location.origin);else location.href='./index.html';};
 document.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';startWaves();};
 const clock=new THREE.Clock();function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.04);attackCooldown=Math.max(0,attackCooldown-dt);transitionLock=Math.max(0,transitionLock-dt);if(noticeTimer>0){noticeTimer-=dt;if(noticeTimer<=0)document.getElementById('notice').classList.remove('show');}
  const kx=(keys.KeyA||keys.ArrowLeft?-1:0)+(keys.KeyD||keys.ArrowRight?1:0)+input.x, kz=(keys.KeyW||keys.ArrowUp?-1:0)+(keys.KeyS||keys.ArrowDown?1:0)-input.y;const len=Math.hypot(kx,kz);if(len>.08&&!dead){const dx=kx/Math.max(1,len),dz=kz/Math.max(1,len);player.group.position.x+=dx*3.1*dt;player.group.position.z+=dz*3.1*dt;player.group.rotation.y=Math.atan2(dx,dz);player.move='walk_f';}else player.move='idle';player.update(dt);
