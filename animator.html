@@ -98,7 +98,7 @@ const grid=new THREE.GridHelper(10,20,0x829078,0x465044);grid.material.transpare
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,1,0);
 const gizmo=new TransformControls(camera,renderer.domElement);gizmo.setMode("rotate");gizmo.setSpace("local");gizmo.setSize(1.05);scene.add(gizmo.getHelper());
 gizmo.addEventListener("dragging-changed",e=>{controls.enabled=!e.value});
-gizmo.addEventListener("objectChange",()=>{if(!playing&&keys[selectedKey]){keys[selectedKey]=capturePose(keys[selectedKey].frame);renderTimeline();selectJoint(selectedJoint)}});
+gizmo.addEventListener("objectChange",()=>{if(!playing&&keys[selectedKey]){keys[selectedKey]=capturePose(keys[selectedKey].frame);renderTimeline()}});
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 const clock=new THREE.Clock();let actor=null,group=null,joints={},jointNames=[],selectedJoint="",keys=[],selectedKey=0,playing=false,playTime=0,clipDuration=1,raf=0;
 $("modelType").value="peasant-m";$("classType").value="starter";$("tier").value="0";
