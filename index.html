@@ -1178,11 +1178,17 @@ async function downloadMap(){
 mapDownloadButton.addEventListener('click',downloadMap);
 (async()=>{
  if(await checkGameCache()){
-  gameAssetsReady=true;downloadProgress.style.width='100%';downloadButton.textContent='CHECK / UPDATE GAME';startButton.style.opacity='1';
-  if(fullMapMode){startButton.disabled=!fullMapReady;mapDownloadButton.textContent='MAP DOWNLOADED';downloadStatus.textContent=fullMapReady?'Entire map loaded: terrain, grass and distant T2 forest are ready.':'Full-map mode enabled. Preparing all world chunks...'}
-  else{downloadStatus.textContent='Game files already cached on this device.';startButton.disabled=false}
- }else{downloadStatus.textContent='Download the game files once to enable play.';startButton.disabled=true}
-})();
+  gameAssetsReady=true;downloadProgress.style.width='100%';downloadButton.textContent='CHECK FOR UPDATES';startButton.style.opacity='1';startButton.disabled=false;
+  try{
+   const gameUpdate=await syncAssetFiles(GAME_FILES,'GAME FILES');
+   let changed=gameUpdate.updated;
+   if(fullMapMode){const mapUpdate=await syncAssetFiles([...GAME_FILES,...MAP_FILES],'MAP FILES');changed+=mapUpdate.updated;mapDownloadButton.textContent='UPDATE MAP';}
+   else{mapDownloadButton.textContent='DOWNLOAD MAP';}
+   downloadStatus.textContent=changed?changed+' changed file(s) updated. Ready to play.':'Game files are already up to date. No downloads needed.';
+   if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
+  }catch(e){downloadStatus.textContent='Update check failed. Using your saved files.';}
+ }else{downloadStatus.textContent='Download the game once to save it on this device.';startButton.disabled=true;}
+})();;
 let selectedFemale=characterLook.female;
 const maleChoice=document.getElementById('gender-male'),femaleChoice=document.getElementById('gender-female');
 const customizeButton=document.getElementById('customize-character'),customizer=document.getElementById('character-customizer'),hairStyleSelect=document.getElementById('character-hair-style'),hairColorInput=document.getElementById('character-hair-color'),skinColorInput=document.getElementById('character-skin-color'),topColorInput=document.getElementById('character-top-color'),bottomColorInput=document.getElementById('character-bottom-color'),accentColorInput=document.getElementById('character-accent-color');
