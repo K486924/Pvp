@@ -61,7 +61,7 @@ self.addEventListener('fetch', event => {
 
     // Always check the network for page navigations so a newly deployed
     // index.html is not trapped behind an old cached copy.
-    const networkFirst = forceUpdate || isHtml;
+    const networkFirst = forceUpdate || isHtml || request.destination === 'script';
 
     if (networkFirst) {
       try {
