@@ -235,7 +235,7 @@ function villageGrassAllowed(x,z){
 }
 function grassCell(ix,iz,step=GRASS_STEP){
  const jx=(hash(ix+SEED,iz)-.5)*.52,jz=(hash(ix,iz-SEED)-.5)*.52;
- const x=-HALF+(ix+.5)*step+jx,z=-HALF+(iz+.5)*step+jz;
+ const x=MAP_ORIGIN+(ix+.5)*step+jx,z=MAP_ORIGIN+(iz+.5)*step+jz;
  return {x,z,y:heightAt(x,z),rotation:hash(ix+17,iz-31)*Math.PI*2,scale:.72+hash(ix-43,iz+79)*.62};
 }
 let grassTemplate=null,grassMaterialTemplate=null;
