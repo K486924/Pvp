@@ -1154,19 +1154,11 @@ async function downloadGameAssets(){
  downloadButton.disabled=true;mapDownloadButton.disabled=true;startButton.disabled=true;gameAssetsReady=false;
  try{
   if('serviceWorker'in navigator)await navigator.serviceWorker.register('./sw.js');
-  const cache=await caches.open(GAME_CACHE);let done=0,total=GAME_FILES.length;
-  for(const path of GAME_FILES){
-   const url=new URL(path,location.href).href;
-   downloadStatus.textContent='Downloading '+(done+1)+' / '+total+' · '+path.split('/').pop();
-   let response=await fetch(url,{cache:'no-cache'});
-   if(!response.ok)throw new Error('Download failed: '+path+' ('+response.status+')');
-   await cache.put(url,response.clone())
-   done++;downloadProgress.style.width=(done/total*100)+'%';
-  }
-  gameAssetsReady=true;downloadStatus.textContent='All game files cached. '+done+' files ready.';
-  startButton.disabled=false;startButton.style.opacity='1';downloadButton.textContent='CHECK / UPDATE GAME';
+  const result=await syncAssetFiles(GAME_FILES,'GAME FILES');
+  gameAssetsReady=true;downloadStatus.textContent=result.updated?result.updated+' changed game file(s) updated.':'Game is up to date. No files needed downloading.';
+  startButton.disabled=false;startButton.style.opacity='1';downloadButton.textContent='CHECK FOR UPDATES';
   if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
- }catch(error){downloadStatus.textContent='Download error: '+(error.message||error)+' · Check connection and retry.';startButton.disabled=true;startButton.style.opacity='.45';}
+ }catch(error){downloadStatus.textContent='Update failed: '+(error.message||error)+' · Existing cached files were kept.';startButton.disabled=!(await checkGameCache());startButton.style.opacity=startButton.disabled?'.45':'1';}
  finally{downloadButton.disabled=false;mapDownloadButton.disabled=false}
 }
 downloadButton.addEventListener('click',downloadGameAssets);
@@ -1174,25 +1166,14 @@ async function downloadMap(){
  mapDownloadButton.disabled=true;downloadButton.disabled=true;startButton.disabled=true;gameAssetsReady=false;fullMapReady=false;
  try{
   if('serviceWorker'in navigator)await navigator.serviceWorker.register('./sw.js');
-  const cache=await caches.open(GAME_CACHE),files=[...new Set([...GAME_FILES,...MAP_FILES])];
-  let done=0;
-  for(const path of files){
-   const url=new URL(path,location.href).href;
-   downloadStatus.textContent='Preparing map assets '+(done+1)+' / '+files.length+' · '+path.split('/').pop();
-   const response=await fetch(url,{cache:'no-cache'});
-   if(!response.ok)throw new Error('Map asset download failed: '+path+' ('+response.status+')');
-   await cache.put(url,response.clone());done++;
-   downloadProgress.style.width=(done/files.length*100)+'%';
-  }
+  const result=await syncAssetFiles([...GAME_FILES,...MAP_FILES],'MAP FILES');
   try{localStorage.setItem('first-reach-full-map-v1','1')}catch(e){}
   fullMapMode=true;fullMapQueued=false;gameAssetsReady=true;
-  downloadStatus.textContent='Map assets saved. Building all '+FULL_MAP_CHUNKS+' world chunks...';
-  downloadButton.textContent='CHECK / UPDATE GAME';mapDownloadButton.textContent='MAP DOWNLOADED';
+  downloadStatus.textContent=result.updated?result.updated+' changed map/game asset(s) updated. Building world chunks...':'Map is already up to date. Building world chunks...';
+  downloadButton.textContent='CHECK FOR UPDATES';mapDownloadButton.textContent='UPDATE MAP';
   if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
- }catch(error){
-  downloadStatus.textContent='Map download failed: '+(error.message||error);
-  startButton.disabled=true;startButton.style.opacity='.45';
- }finally{downloadButton.disabled=false;mapDownloadButton.disabled=false}
+ }catch(error){downloadStatus.textContent='Map update failed: '+(error.message||error)+' · Existing cached files were kept.';startButton.disabled=!(await checkGameCache());startButton.style.opacity=startButton.disabled?'.45':'1';}
+ finally{downloadButton.disabled=false;mapDownloadButton.disabled=false}
 }
 mapDownloadButton.addEventListener('click',downloadMap);
 (async()=>{
