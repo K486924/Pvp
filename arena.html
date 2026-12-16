@@ -99,7 +99,7 @@ document.getElementById("frost").addEventListener("pointerdown",e=>{e.preventDef
 document.getElementById("bolt").addEventListener("pointerdown",e=>{e.preventDefault();castSpell("bolt")});
 let pointers=new Map(),last=null,lastPinch=0;
 renderer.domElement.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;renderer.domElement.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});last={x:e.clientX,y:e.clientY}});
-renderer.domElement.addEventListener("pointermove",e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1&&last){playerCamYaw+=(e.clientX-last.x)*.005;playerCamPitch=Math.max(.06,Math.min(.72,playerCamPitch+(e.clientY-last.y)*.004));}else if(pointers.size===2){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);if(lastPinch)playerCamRadius=Math.max(3.2,Math.min(6.5,playerCamRadius-(dist-lastPinch)*.025));lastPinch=dist;}last={x:e.clientX,y:e.clientY}});
+renderer.domElement.addEventListener("pointermove",e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1&&last){playerCamYaw+=(e.clientX-last.x)*.005;playerCamPitch=Math.max(.06,Math.min(.72,playerCamPitch+(e.clientY-last.y)*.004));}else if(pointers.size===2){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);if(lastPinch)playerCamRadius=Math.max(2.7,Math.min(5.5,playerCamRadius-(dist-lastPinch)*.025));lastPinch=dist;}last={x:e.clientX,y:e.clientY}});
 function endPointer(e){pointers.delete(e.pointerId);last=null;if(pointers.size<2)lastPinch=0;}renderer.domElement.addEventListener("pointerup",endPointer);renderer.domElement.addEventListener("pointercancel",endPointer);
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);player.update(dt);updateGuards(dt);
@@ -108,7 +108,7 @@ function animate(){
  player.group.position.x=THREE.MathUtils.clamp(player.group.position.x,-9.5,9.5);player.group.position.z=THREE.MathUtils.clamp(player.group.position.z,-9.5,9.5);player.group.rotation.y=playerHeading;
  const cp=Math.cos(playerCamPitch),px=player.group.position.x,pz=player.group.position.z,py=player.group.position.y;
  // Shift the camera target to the player's right so the player stays left of screen centre.
- cameraTarget.set(px+Math.cos(playerCamYaw)*.85,py+1.28,pz+Math.sin(playerCamYaw)*.85);
+ cameraTarget.set(px+Math.cos(playerCamYaw)*.85,py+2.0,pz+Math.sin(playerCamYaw)*.85);
  cameraDirection.set(Math.sin(playerCamYaw)*cp,Math.sin(playerCamPitch),-Math.cos(playerCamYaw)*cp).normalize();
  camera.position.copy(cameraTarget).addScaledVector(cameraDirection,playerCamRadius);camera.lookAt(cameraTarget);
  for(let i=effects.length-1;i>=0;i--){const e=effects[i];e.life-=dt;e.mesh.position.addScaledVector(e.dir,e.speed*dt);if(e.life<=0){scene.remove(e.mesh);e.mesh.geometry.dispose();e.mesh.material.dispose();effects.splice(i,1);continue;}for(const g of guards){if(e.mesh.position.distanceTo(g.actor.group.position.clone().add(new THREE.Vector3(0,1,0)))<.65){g.health-=e.damage;g.actor.stagger();e.life=0;break;}}}
