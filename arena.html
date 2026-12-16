@@ -22,7 +22,7 @@
 .combo-btn:active,.archer-skill:active{background:#80683c}
 #archer-pad{position:absolute;right:18px;bottom:calc(112px + env(safe-area-inset-bottom));display:flex;gap:6px;pointer-events:auto}
 .archer-skill{width:76px;border-color:#9fc8d8;background:#10232ce8;color:#d9f4ff}
-#class-picker{position:fixed;z-index:58;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:5px;pointer-events:auto}
+#class-picker{position:fixed;z-index:58;top:calc(48px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:5px;pointer-events:auto}
 .class-choice{height:31px;padding:0 11px;border:1px solid #d8b66a88;border-radius:7px;background:#101712e8;color:#e8d8b1;font:800 10px system-ui;letter-spacing:.08em}
 .class-choice.active{background:#c29b4c;color:#17140d;border-color:#f5d88c}
 #crosshair{position:fixed;left:50%;top:50%;width:20px;height:20px;transform:translate(-50%,-50%);pointer-events:none;z-index:50}
@@ -3507,7 +3507,7 @@ function updateProjectiles(dt){
   let hit=false;
   if(p.owner){if(p.mesh.position.distanceTo(player.group.position.clone().add(new THREE.Vector3(0,1,0)))<.7){damagePlayer(p.damage);hit=true;}}
   else for(const g of guards){if(g.dead)continue;const target=g.actor.group.position.clone().add(new THREE.Vector3(0,1,0));if(p.mesh.position.distanceTo(target)<.72){applyGuardDamage(g,p.damage,p.mesh.position.clone());hit=true;break;}}
-  if(hit||p.life<=0){scene.remove(p.mesh);p.mesh.geometry.dispose();if(Array.isArray(p.mesh.material))p.mesh.material.forEach(m=>m.dispose());else p.mesh.material.dispose();projectiles.splice(i,1);}
+  if(hit||p.life<=0){scene.remove(p.mesh);p.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});projectiles.splice(i,1);}
  }
  for(let i=arenaFX.length-1;i>=0;i--){const f=arenaFX[i];f.life-=dt;if(f.step)f.step(f,dt);if(f.life<=0){scene.remove(f.mesh);f.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});arenaFX.splice(i,1);}}
 }
