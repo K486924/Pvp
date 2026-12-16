@@ -240,6 +240,17 @@ function spawnHit(point){
  const ring=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshBasicMaterial({color:0xffd27c}));
  ring.position.copy(point);scene.add(ring);fx.push({obj:ring,life:.22,update:(f,dt)=>{f.obj.scale.multiplyScalar(1+dt*5);f.obj.material.opacity=Math.max(0,f.life/.22)}});
 }
+function spellRing(point){
+ const ring=new THREE.Mesh(new THREE.RingGeometry(.32,.48,32),new THREE.MeshBasicMaterial({color:0x8fd8ff,transparent:true,opacity:.9,side:THREE.DoubleSide}));
+ ring.rotation.x=-Math.PI/2;ring.position.set(point.x,.045,point.z);scene.add(ring);
+ fx.push({obj:ring,life:.72,update:f=>{const k=1-f.life/.72;ring.scale.setScalar(1+k*3.2);ring.material.opacity=(1-k)*.9;}});
+}
+function lightningArc(start,end){
+ const points=[];const delta=end.clone().sub(start);
+ for(let i=0;i<=8;i++){const t=i/8;const p=start.clone().addScaledVector(delta,t);if(i>0&&i<8){p.x+=(Math.random()-.5)*.48;p.y+=(Math.random()-.5)*.32;p.z+=(Math.random()-.5)*.35;}points.push(p);}
+ const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:0xdff4ff,transparent:true,opacity:.95}));
+ scene.add(line);fx.push({obj:line,life:.22,update:f=>{line.material.opacity=Math.max(0,f.life/.22);}});
+}
 function damageBot(amount,point){
  if(!bot||bot.health<=0)return;
  bot.health=Math.max(0,bot.health-amount);botHealth=bot.health;
@@ -280,13 +291,17 @@ function combatEvent(owner,act,anchors,root,isBot){
   }
   spawnProjectile(kind,start,end,isBot?'bot':'player');
  }else if(act==='bolt'){
-  if(isBot){damagePlayer(18);}
-  else{
-   const aim=getAimPoint(38);if(aim.hit)damageBot(damage.bolt,aim.point);
-   else addStatus('LIGHTNING MISSED');
+  if(isBot){
+   const target=player.actor.group.position.clone().add(new THREE.Vector3(0,1,0));
+   lightningArc(pos.clone().add(new THREE.Vector3(0,5,0)),target);
+   damagePlayer(18);
+  }else{
+   const aim=getAimPoint(38);lightningArc(pos.clone().add(new THREE.Vector3(0,5,0)),aim.point);
+   if(aim.hit)damageBot(damage.bolt,aim.point);else addStatus('LIGHTNING MISSED');
   }
  }else if(act==='frost'){
   const target=isBot?player.actor.group.position:(bot?.actor.group.position);
+  if(target)spellRing(target);
   if(target&&pos.distanceTo(target)<5.2){
    if(isBot)damagePlayer(22);else damageBot(damage.frost,target.clone().add(new THREE.Vector3(0,1,0)));
   }
@@ -355,7 +370,7 @@ function updatePlayer(dt){
   move.normalize();a.group.position.addScaledVector(move,dt*4.2);
   a.group.rotation.y=Math.atan2(-move.x,move.z);
   a.move='walk_f';
- }else a.move='idle';
+ }else{a.move='idle';a.group.rotation.y=cameraYaw;}
  a.update(dt);
  if(player.shield){
   const target=playerBlocking?1:0;
@@ -384,7 +399,7 @@ function animate(){
   if(bot)botHealth=bot.health;
   if(hitFlash>0){hitFlash-=dt;if(hitFlash<=0)$('crosshair').classList.remove('hit');}
  }
- for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.life-=dt;if(f.update)f.update(f,dt);if(f.life<=0){scene.remove(f.obj);fx.splice(i,1);}}
+ for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.life-=dt;if(f.update)f.update(f,dt);if(f.life<=0){scene.remove(f.obj);f.obj.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});fx.splice(i,1);}}
  updateCamera(dt);
  renderer.render(scene,camera);
 }
