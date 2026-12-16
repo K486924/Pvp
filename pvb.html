@@ -39,7 +39,7 @@ canvas{display:block;width:100%;height:100%}
 #gameover.show{display:grid}#gameover button{padding:12px 22px;border:0;border-radius:9px;background:#d7ad62;color:#171b1d;font-weight:900}
 @media(min-width:800px){#bottom{left:24px;right:24px}#stick{width:124px;height:124px}#knob{left:38px;top:38px}#actions{max-width:520px}.action{min-width:82px;min-height:60px;font-size:12px}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}animate();
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
 </head>
 <body>
@@ -458,6 +458,7 @@ function applyKeyboard(){
  const y=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
  if(x||y){moveX=x;moveY=y;}else if(stickId===null){moveX=0;moveY=0;}
 }
+animate();
 </script>
 </body>
 </html>
