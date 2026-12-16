@@ -231,7 +231,7 @@ function spawnProjectile(kind,start,end,owner){
  const dir=end.clone().sub(start);
  const distance=dir.length();
  if(distance<.1){dir.set(0,0,1);dir.normalize()}else dir.normalize();
- g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),dir);
+ g.quaternion.setFromUnitVectors(new THREE.Vector3(kind==='dagger'?1:0,0,kind==='dagger'?0:1),dir);
  scene.add(g);
  const speed=kind==='dagger'?22:kind==='arrow'?28:kind==='bolt'?34:15;
  projectiles.push({mesh:g,kind,owner,dir,remaining:distance,life:Math.min(2.4,distance/speed+.1),speed,targetPoint:end.clone(),roll:0});
@@ -302,7 +302,7 @@ function updateProjectiles(dt){
   const p=projectiles[i],step=Math.min(p.remaining,p.speed*dt);
   p.mesh.position.addScaledVector(p.dir,step);
   p.remaining-=step;p.life-=dt;
-  if(p.kind==='dagger'){p.roll+=dt*24;p.mesh.rotateZ(dt*24);p.mesh.rotateY(dt*8);}
+  if(p.kind==='dagger'){p.roll+=dt*24;p.mesh.rotateX(dt*24);p.mesh.rotateY(dt*8);}
   if(p.kind==='arrow')p.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),p.dir);
   if(p.remaining<=.05||p.life<=0){
    if(p.owner==='player'&&bot){
@@ -325,7 +325,8 @@ function updateBot(dt){
  const yaw=Math.atan2(-delta.x,-delta.z);
  b.group.rotation.y=THREE.MathUtils.lerp(b.group.rotation.y,yaw,Math.min(1,dt*7));
  bot.attack-=dt;
- if(dist>4.2){
+ const preferredRange=bot.cls==='knight'?2.15:bot.cls==='archer'?10.5:7.5;
+ if(dist>preferredRange){
   delta.normalize();b.group.position.addScaledVector(delta,dt*1.65);
   b.move='walk_f';
  }else{
@@ -377,7 +378,7 @@ function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.04);simTime+=dt;
  if(started&&!dead){
-  updatePlayer(dt);updateBot(dt);updateProjectiles(dt);
+  applyKeyboard();updatePlayer(dt);updateBot(dt);updateProjectiles(dt);
   attackCooldown=Math.max(0,attackCooldown-dt);
   botAttackCooldown=Math.max(0,botAttackCooldown-dt);
   if(bot)botHealth=bot.health;
@@ -436,15 +437,12 @@ addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')playerBlocki
 addEventListener('blur',()=>{moveX=moveY=0;playerBlocking=false;lookPointer=null;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){moveX=moveY=0;playerBlocking=false;lookPointer=null;}});
 
-const oldUpdatePlayer=updatePlayer;
-const nativeUpdatePlayer=updatePlayer;
 function applyKeyboard(){
  if(!started||!player)return;
  const x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
  const y=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
  if(x||y){moveX=x;moveY=y;}else if(stickId===null){moveX=0;moveY=0;}
 }
-const originalAnimate=animate;
 </script>
 </body>
 </html>
