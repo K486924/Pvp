@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>PVP — Sheathe Beta</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18211b;color:#f0eadb;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}canvas{display:block;width:100%;height:100%}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18211b;color:#f0eadb;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}canvas{display:block;width:100%;height:100%}#diagnostic{display:none;position:fixed;z-index:20;left:12px;right:12px;top:64px;padding:12px;border:1px solid #e08b78;border-radius:8px;background:#241512;color:#ffe2d8;font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:32vh;overflow:auto}
 #heading{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:5;padding:8px 14px;border:1px solid #d8b66a88;border-radius:8px;background:#101711df;font-size:11px;font-weight:800;letter-spacing:.18em;white-space:nowrap}
 #panel{position:fixed;z-index:5;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));padding:10px;border:1px solid #d8b66a66;border-radius:12px;background:#101711ed;box-shadow:0 8px 30px #0008;max-height:43vh;overflow:auto;touch-action:pan-y}
 .row{display:flex;gap:6px;margin:6px 0}.row button{flex:1;min-width:0;padding:10px 5px;border:1px solid #a99b7a66;border-radius:7px;background:#263027;color:#eee4cb;font-size:11px;font-weight:750}.row button.active{background:#c5a45d;color:#17150e;border-color:#f0d28a}.row button:active{transform:scale(.97)}
@@ -16,6 +16,10 @@
 </head>
 <body>
 <div id="heading">PVP · SHEATHE SYSTEM TEST</div>
+<div id="diagnostic"></div>
+<script>
+(()=>{const box=document.getElementById("diagnostic");const show=(label,detail)=>{box.style.display="block";box.textContent=label+"\\n"+String(detail||"Unknown error");};window.addEventListener("error",e=>show("3D STARTUP ERROR",e.message+"\\n"+(e.filename||"")+" "+(e.lineno||"")+":"+(e.colno||"")));window.addEventListener("unhandledrejection",e=>show("3D MODULE ERROR",e.reason?.stack||e.reason));})();
+</script>
 <div id="panel">
   <div class="row" id="classes">
     <button data-class="knight" class="active">KNIGHT</button>
@@ -57,6 +61,7 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.12;
 document.body.appendChild(renderer.domElement);
+renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();const box=document.getElementById("diagnostic");box.style.display="block";box.textContent="WEBGL CONTEXT LOST\\nThe browser or device stopped the 3D graphics context.";});
 
 scene.add(new THREE.HemisphereLight(0xe5f0d8,0x53604d,2));
 const key=new THREE.DirectionalLight(0xffedcf,2.2);key.position.set(-4,8,5);scene.add(key);
