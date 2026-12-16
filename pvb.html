@@ -151,8 +151,8 @@ const centerNdc=new THREE.Vector2(0,0);
 const tmp=new THREE.Vector3();
 let chosenClass=document.documentElement.dataset.pvbClass||'knight',player=null,playerHealth=100,bot=null,botHealth=100,botIndex=0,started=false,dead=false;
 let cameraYaw=0,cameraPitch=.32,cameraDistance=5.8,cameraCurrentDistance=5.8,simTime=0,playerBlocking=false,shieldPivot=null;
-let moveX=0,moveY=0,attackCooldown=0,botAttackCooldown=0,hitFlash=0;
-const cameraPointers=new Map();let cameraLast=null,cameraLastPinch=0;
+let moveX=0,moveY=0,playerHeading=0,attackCooldown=0,botAttackCooldown=0,hitFlash=0;
+let pointers=new Map(),last=null,lastPinch=0;
 const projectiles=[];
 const fx=[];
 const keys={};
@@ -229,7 +229,7 @@ function restart(){
  player.actor.group.position.set(0,0,0);
  player.actor.group.rotation.y=0;
  playerHealth=100;botHealth=100;botIndex=0;bot=null;dead=false;playerBlocking=false;
- cameraYaw=0;cameraPitch=.32;cameraCurrentDistance=cameraDistance;attackCooldown=0;botAttackCooldown=0;
+ cameraYaw=0;cameraPitch=.32;cameraCurrentDistance=cameraDistance;playerHeading=0;attackCooldown=0;botAttackCooldown=0;
  $('gameover').classList.remove('show');
  $('start').hidden=true;
  started=true;
@@ -423,17 +423,19 @@ function updateBot(dt){
 }
 function updatePlayer(dt){
  if(!player||dead)return;
- const a=player.actor,forward=new THREE.Vector3(-Math.sin(cameraYaw),0,Math.cos(cameraYaw));
- const right=new THREE.Vector3(Math.cos(cameraYaw),0,Math.sin(cameraYaw));
- const move=forward.multiplyScalar(moveY).addScaledVector(right,moveX);
- if(move.lengthSq()>.01){
-  move.normalize();a.group.position.addScaledVector(move,dt*4.2);
-  a.group.rotation.y=Math.atan2(-move.x,move.z);
+ const a=player.actor,ix=-moveX,iz=moveY,mag=Math.hypot(ix,iz);
+ if(mag>.001){
+  const sx=ix/mag,sz=iz/mag;
+  const fx=-Math.sin(cameraYaw),fz=Math.cos(cameraYaw);
+  const rx=Math.cos(cameraYaw),rz=Math.sin(cameraYaw);
+  const dx=rx*sx+fx*sz,dz=rz*sx+fz*sz;
+  a.group.position.x+=dx*4.2*dt;a.group.position.z+=dz*4.2*dt;
+  playerHeading=Math.atan2(dx,dz);
   a.move='walk_f';
  }else{a.move='idle';}
  a.update(dt);
+ a.group.rotation.y=playerHeading;
  if(player.shield){
-  const target=playerBlocking?1:0;
   player.shield.visible=playerBlocking||player.shield.rotation.x>-.17;
   player.shield.rotation.z=THREE.MathUtils.damp(player.shield.rotation.z,playerBlocking?-.08:-.42,13,dt);
   player.shield.rotation.x=THREE.MathUtils.damp(player.shield.rotation.x,playerBlocking?-.72:-.18,13,dt);
@@ -477,43 +479,20 @@ $('retry').addEventListener('click',restart);
 const stick=$('stick'),knob=$('knob');let stickId=null,stickRect=null;
 function setStick(e){
  if(stickId!==null&&e.pointerId!==stickId)return;
- const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
- let dx=e.clientX-cx,dy=e.clientY-cy;const max=34,len=Math.hypot(dx,dy);
- if(len>max){dx=dx/len*max;dy=dy/len*max;}
- moveX=dx/max;moveY=-dy/max;
- knob.style.transform='translate('+dx+'px,'+dy+'px)';
+ const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,limit=r.width*.32,len=Math.hypot(dx,dy)||1,k=Math.min(1,limit/len),x=dx*k,y=dy*k;
+ knob.style.transform='translate('+x+'px,'+y+'px)';
+ moveX=x< -limit*.2?-1:x>limit*.2?1:0;
+ moveY=y< -limit*.2?1:y>limit*.2?-1:0;
 }
 stick.addEventListener('pointerdown',e=>{e.preventDefault();stickId=e.pointerId;stick.setPointerCapture(e.pointerId);setStick(e)});
 stick.addEventListener('pointermove',e=>{if(stickId===e.pointerId)setStick(e)});
 function releaseStick(e){if(stickId===null||e.pointerId!==stickId)return;stickId=null;moveX=moveY=0;knob.style.transform='translate(0,0)'}
 stick.addEventListener('pointerup',releaseStick);stick.addEventListener('pointercancel',releaseStick);stick.addEventListener('lostpointercapture',releaseStick);
 
-renderer.domElement.addEventListener('pointerdown',e=>{
- if(!started)return;
- renderer.domElement.setPointerCapture(e.pointerId);
- cameraPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
- cameraLast={x:e.clientX,y:e.clientY};
-});
-renderer.domElement.addEventListener('pointermove',e=>{
- if(!cameraPointers.has(e.pointerId))return;
- cameraPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(cameraPointers.size===1&&cameraLast){
-  cameraYaw+=(e.clientX-cameraLast.x)*.005;
-  cameraPitch=THREE.MathUtils.clamp(cameraPitch+(e.clientY-cameraLast.y)*.004,.06,.72);
- }else if(cameraPointers.size===2){
-  const pts=[...cameraPointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-  if(cameraLastPinch)cameraDistance=THREE.MathUtils.clamp(cameraDistance-(dist-cameraLastPinch)*.025,4,8);
-  cameraLastPinch=dist;
- }
- cameraLast={x:e.clientX,y:e.clientY};
-});
-function releaseCameraPointer(e){
- cameraPointers.delete(e.pointerId);cameraLast=null;
- if(cameraPointers.size<2)cameraLastPinch=0;
-}
-renderer.domElement.addEventListener('pointerup',releaseCameraPointer);
-renderer.domElement.addEventListener('pointercancel',releaseCameraPointer);
-renderer.domElement.addEventListener('lostpointercapture',releaseCameraPointer);
+renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;renderer.domElement.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});last={x:e.clientX,y:e.clientY}});
+renderer.domElement.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1&&last){cameraYaw+=(e.clientX-last.x)*.005;cameraPitch=Math.max(.06,Math.min(.72,cameraPitch+(e.clientY-last.y)*.004))}else if(pointers.size===2){const pts=[...pointers.values()],dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);if(lastPinch)cameraDistance=Math.max(4,Math.min(8,cameraDistance-(dist-lastPinch)*.025));lastPinch=dist}last={x:e.clientX,y:e.clientY}});
+function endPointer(e){pointers.delete(e.pointerId);last=null;if(pointers.size<2)lastPinch=0}
+renderer.domElement.addEventListener('pointerup',endPointer);renderer.domElement.addEventListener('pointercancel',endPointer);renderer.domElement.addEventListener('lostpointercapture',endPointer);
 renderer.domElement.addEventListener('wheel',e=>{cameraDistance=THREE.MathUtils.clamp(cameraDistance+e.deltaY*.008,4,8)},{passive:true});
 
 addEventListener('keydown',e=>{
@@ -525,8 +504,8 @@ addEventListener('keydown',e=>{
  if(e.code==='Digit3'&&chosenClass==='mage')useSkill('bolt');
 });
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')playerBlocking=false});
-addEventListener('blur',()=>{moveX=moveY=0;playerBlocking=false;cameraPointers.clear();cameraLast=null;});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){moveX=moveY=0;playerBlocking=false;cameraPointers.clear();cameraLast=null;cameraLastPinch=0;}});
+addEventListener('blur',()=>{moveX=moveY=0;playerBlocking=false;pointers.clear();last=null;lastPinch=0;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){moveX=moveY=0;playerBlocking=false;pointers.clear();last=null;lastPinch=0;}});
 
 function applyKeyboard(){
  if(!started||!player)return;
