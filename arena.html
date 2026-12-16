@@ -792,7 +792,7 @@ export function createKnightCharacter(opt = {}) {
           box(A[k].kn, F ? 0.125 : 0.145, 0.09, F ? 0.25 : 0.28, steel, 0, -0.45, 0.06);
         }
       }
-      if (tier >= 5) {
+      if (tier >= 5 && !opt.noHelmet) {
         // Great Knight's Helm + Plume (hides hair cleanly)
         cyl(head, 0.165, 0.175, 0.21, steel, 0, 0.18, -0.01, 8).scale.z = 1.1;
         mesh(head, new THREE.ConeGeometry(0.175, 0.20, 8), steel, 0, 0.37, -0.01).scale.z = 1.1;
@@ -3302,7 +3302,7 @@ function addNameTag(actor,name){
  const texture=new THREE.CanvasTexture(canvas),tag=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));tag.scale.set(1.45,.36,1);tag.position.y=2.45;actor.group.add(tag);
 }
 function makeGuard(name,x,z,female,hairColor){
- const actor=createKnightCharacter({cls:"knight",tier:5,female,hairColor});
+ const actor=createKnightCharacter({cls:"knight",tier:5,female,hairColor,noHelmet:true});
  actor.group.name="GUARD_"+name.toUpperCase();actor.group.position.set(x,0,z);actor.group.rotation.y=Math.PI;actor.revive("idle");scene.add(actor.group);addNameTag(actor,name);
  const guard={name,actor,x,z,heading:Math.PI,health:100,combo:null,blockTime:0,blockCooldown:0,attackCooldown:1.2+Math.random(),knifeCooldown:3+Math.random()*2,dead:false};
  actor.onCombatFX=(skill,anchors)=>{if(skill==="knife")launchGuardKnife(guard,anchors);};
@@ -3416,12 +3416,12 @@ function applyKnightBlockPose(g){
 function updateGuards(dt){
  for(const g of guards){
   if(g.dead){g.actor.update(dt);continue;}g.clock=(g.clock||0)+dt;g.attackCooldown-=dt;g.knifeCooldown-=dt;g.blockCooldown-=dt;g.blockTime=Math.max(0,g.blockTime-dt);g.slowTime=Math.max(0,(g.slowTime||0)-dt);
-  const p=g.actor.group.position,dx=player.group.position.x-g.x,dz=player.group.position.z-g.z,dist=Math.hypot(dx,dz);g.heading=Math.atan2(dx,dz);
+  const p=g.actor.group.position,dx=player.group.position.x-g.x,dz=player.group.position.z-g.z,dist=Math.hypot(dx,dz),moveX=dx/(dist||1),moveZ=dz/(dist||1);g.heading=Math.atan2(moveX,moveZ);
   if(player.isBusy()&&dist<7&&g.blockCooldown<=0&&!g.combo&&Math.random()<.12){g.blockTime=.85;g.blockCooldown=2.2;}
   if(g.combo){
    g.actor.move="idle";g.actor.update(dt);tickGuardCombo(g,dt);
   }else{
-   if(g.blockTime<=0&&dist>1.75){const speed=(g.slowTime>0?.85:1.55);g.x+=dx/(dist||1)*speed*dt;g.z+=dz/(dist||1)*speed*dt;g.actor.move="walk_f";}
+   if(g.blockTime<=0&&dist>1.75){const speed=(g.slowTime>0?.85:1.55);g.x+=moveX*speed*dt;g.z+=moveZ*speed*dt;g.actor.move="walk_f";}
    else g.actor.move="idle";
    g.actor.group.position.set(g.x,0,g.z);g.actor.update(dt);g.actor.group.position.set(g.x,0,g.z);g.actor.group.rotation.y=g.heading;
    if(g.blockTime>0){g.actor.group.position.set(g.x,0,g.z);g.actor.group.rotation.y=g.heading;applyKnightBlockPose(g);}
