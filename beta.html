@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>PVP — Sheathe Beta</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18211b;color:#f0eadb;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}canvas{display:block;width:100%;height:100%}
+#heading{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:5;padding:8px 14px;border:1px solid #d8b66a88;border-radius:8px;background:#101711df;font-size:11px;font-weight:800;letter-spacing:.18em;white-space:nowrap}
+#panel{position:fixed;z-index:5;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));padding:10px;border:1px solid #d8b66a66;border-radius:12px;background:#101711ed;box-shadow:0 8px 30px #0008;max-height:43vh;overflow:auto;touch-action:pan-y}
+.row{display:flex;gap:6px;margin:6px 0}.row button{flex:1;min-width:0;padding:10px 5px;border:1px solid #a99b7a66;border-radius:7px;background:#263027;color:#eee4cb;font-size:11px;font-weight:750}.row button.active{background:#c5a45d;color:#17150e;border-color:#f0d28a}.row button:active{transform:scale(.97)}
+#status{padding:5px 2px;color:#d7c69a;font-size:10px;letter-spacing:.06em;text-align:center}
+.hint{color:#aeb7a5;font-size:9px;text-align:center;margin-top:5px}
+@media(min-width:700px){#panel{left:50%;right:auto;transform:translateX(-50%);width:min(520px,94vw)}}
+</style>
+</head>
+<body>
+<div id="heading">PVP · SHEATHE SYSTEM TEST</div>
+<div id="panel">
+  <div class="row" id="classes">
+    <button data-class="knight" class="active">KNIGHT</button>
+    <button data-class="mage">MAGE</button>
+    <button data-class="archer">ARCHER</button>
+  </div>
+  <div class="row" id="tiers">
+    <button data-tier="1" class="active">TIER 1</button>
+    <button data-tier="3">TIER 3</button>
+    <button data-tier="5">TIER 5</button>
+  </div>
+  <div class="row" id="poses">
+    <button data-move="idle" class="active">IDLE</button>
+    <button data-move="walk_f">WALK</button>
+    <button data-move="sprint_f">RUN</button>
+  </div>
+  <div class="row">
+    <button id="toggle">SHEATHE</button>
+    <button id="view">VIEW BACK</button>
+  </div>
+  <div id="status">KNIGHT · TIER 1 · SHEATHED</div>
+  <div class="hint">Drag the scene to rotate the camera. Switch between idle, walk and run to inspect weapon movement.</div>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from "three";
+import { createPeasant } from "./starter-character.js";
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x899b83);
+scene.fog=new THREE.Fog(0x899b83,12,32);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"low-power"});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xe5f0d8,0x53604d,2));
+const key=new THREE.DirectionalLight(0xffedcf,2.2);key.position.set(-4,8,5);scene.add(key);
+const rim=new THREE.DirectionalLight(0xb4d0e8,1.1);rim.position.set(4,5,-5);scene.add(rim);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:0x607354,roughness:1}));
+floor.rotation.x=-Math.PI/2;floor.position.y=-.015;scene.add(floor);
+const grid=new THREE.GridHelper(30,30,0xd0c69c,0x829078);grid.position.y=.002;scene.add(grid);
+
+let actor=null,cls="knight",tier=1,sheathed=true,move="idle";
+let yaw=0,pitch=.12,distance=5.2;
+const target=new THREE.Vector3(0,1.02,0);
+function placeCamera(){
+ const cp=Math.max(-.25,Math.min(.9,pitch));
+ camera.position.set(target.x+Math.sin(yaw)*Math.cos(cp)*distance,target.y+Math.sin(cp)*distance,target.z+Math.cos(yaw)*Math.cos(cp)*distance);
+ camera.lookAt(target);
+}
+function makeActor(){
+ if(actor){scene.remove(actor.group);actor=null;}
+ actor=createPeasant({cls,tier,female:false});
+ actor.group.position.set(0,0,0);
+ scene.add(actor.group);
+ actor.setWeaponSheathed(sheathed);
+ actor.move=move;
+ updateStatus();
+}
+function updateStatus(){
+ const weapon=cls==="knight"?"SWORD":cls==="mage"?(tier===1?"WAND":"STAFF"):"BOW";
+ document.getElementById("status").textContent=cls.toUpperCase()+" · TIER "+tier+" · "+weapon+" · "+(sheathed?"SHEATHED":"DRAWN");
+ document.getElementById("toggle").textContent=sheathed?"DRAW WEAPON":"SHEATHE";
+ document.getElementById("toggle").classList.toggle("active",!sheathed);
+}
+function setActive(group,attr,value){
+ group.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset[attr]===String(value)));
+}
+document.getElementById("classes").addEventListener("click",e=>{
+ const b=e.target.closest("button[data-class]");if(!b)return;
+ cls=b.dataset.class;
+ if(cls==="mage"&&tier===1)tier=2;
+ if(cls!=="mage"&&tier===2)tier=1;
+ setActive(document.getElementById("classes"),"class",cls);
+ setActive(document.getElementById("tiers"),"tier",tier);
+ sheathed=true;makeActor();
+});
+document.getElementById("tiers").addEventListener("click",e=>{
+ const b=e.target.closest("button[data-tier]");if(!b)return;
+ tier=Number(b.dataset.tier);
+ if(cls==="mage"&&tier===1)tier=2;
+ setActive(document.getElementById("tiers"),"tier",tier);
+ sheathed=true;makeActor();
+});
+document.getElementById("poses").addEventListener("click",e=>{
+ const b=e.target.closest("button[data-move]");if(!b)return;
+ move=b.dataset.move;actor.move=move;
+ setActive(document.getElementById("poses"),"move",move);
+});
+document.getElementById("toggle").addEventListener("click",()=>{
+ sheathed=!sheathed;actor.setWeaponSheathed(sheathed);updateStatus();
+});
+document.getElementById("view").addEventListener("click",()=>{
+ yaw=yaw>Math.PI/2?0:Math.PI;placeCamera();
+ document.getElementById("view").textContent=yaw===0?"VIEW BACK":"VIEW FRONT";
+});
+let drag=null;
+renderer.domElement.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId);});
+renderer.domElement.addEventListener("pointermove",e=>{
+ if(!drag)return;
+ yaw-=(e.clientX-drag.x)*.008;
+ pitch+=(e.clientY-drag.y)*.006;
+ drag={x:e.clientX,y:e.clientY};placeCamera();
+});
+renderer.domElement.addEventListener("pointerup",()=>drag=null);
+renderer.domElement.addEventListener("pointercancel",()=>drag=null);
+renderer.domElement.addEventListener("wheel",e=>{distance=Math.max(3.2,Math.min(8,distance+e.deltaY*.006));placeCamera();},{passive:true});
+window.addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+makeActor();placeCamera();
+let previous=performance.now();
+function animate(now){
+ requestAnimationFrame(animate);
+ const dt=Math.min((now-previous)/1000,.05);previous=now;
+ actor?.update(dt);
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
