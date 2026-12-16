@@ -1382,7 +1382,8 @@ function animate(now=0){
  if(currentInterior){currentInterior.update(dt,player.group.position,time,dayTime);leaveHouseIfAtExit();}
  else enterHouseAIfReady();
  for(const shader of grassShaders)shader.uniforms.uGrassTime.value=time;
- if(spawnWindTestMaterial)spawnWindTestMaterial.uniforms.uWindTime.value=time;
+ const windTimeUniform=spawnWindTestMaterial?.uniforms?.uWindTime;
+ if(windTimeUniform)windTimeUniform.value=time;
  updateWorldChunks(player.group.position.x,player.group.position.z,now);
  if(chunkBuildQueue.length){const next=chunkBuildQueue.shift();if(next.cx>=CHUNK_MIN&&next.cz>=CHUNK_MIN&&next.cx<=CHUNK_MAX&&next.cz<=CHUNK_MAX)createWorldChunk(next.cx,next.cz);}
  if(fullMapMode&&mapStatusElement){
