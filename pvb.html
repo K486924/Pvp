@@ -151,7 +151,7 @@ const centerNdc=new THREE.Vector2(0,0);
 const tmp=new THREE.Vector3();
 let chosenClass=document.documentElement.dataset.pvbClass||'knight',player=null,playerHealth=100,bot=null,botHealth=100,botIndex=0,started=false,dead=false;
 let cameraYaw=0,cameraPitch=.32,cameraDistance=5.8,cameraCurrentDistance=5.8,simTime=0,playerBlocking=false,shieldPivot=null;
-let moveX=0,moveY=0,playerHeading=0,attackCooldown=0,botAttackCooldown=0,hitFlash=0;
+let moveLeft=false,moveRight=false,moveForward=false,moveBack=false,playerHeading=0,attackCooldown=0,botAttackCooldown=0,hitFlash=0;
 let pointers=new Map(),last=null,lastPinch=0;
 const projectiles=[];
 const fx=[];
@@ -423,13 +423,13 @@ function updateBot(dt){
 }
 function updatePlayer(dt){
  if(!player||dead)return;
- const a=player.actor,ix=-moveX,iz=moveY,mag=Math.hypot(ix,iz);
+ const a=player.actor,ix=(moveRight?1:0)-(moveLeft?1:0),iz=(moveForward?1:0)-(moveBack?1:0),mag=Math.hypot(ix,iz);
  if(mag>.001){
   const sx=ix/mag,sz=iz/mag;
   const fx=-Math.sin(cameraYaw),fz=Math.cos(cameraYaw);
   const rx=Math.cos(cameraYaw),rz=Math.sin(cameraYaw);
   const dx=rx*sx+fx*sz,dz=rz*sx+fz*sz;
-  a.group.position.x+=dx*4.2*dt;a.group.position.z+=dz*4.2*dt;
+  a.group.position.x+=dx*3.15*dt;a.group.position.z+=dz*3.15*dt;
   playerHeading=Math.atan2(dx,dz);
   a.move='walk_f';
  }else{a.move='idle';}
@@ -481,12 +481,12 @@ function setStick(e){
  if(stickId!==null&&e.pointerId!==stickId)return;
  const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,limit=r.width*.32,len=Math.hypot(dx,dy)||1,k=Math.min(1,limit/len),x=dx*k,y=dy*k;
  knob.style.transform='translate('+x+'px,'+y+'px)';
- moveX=x< -limit*.2?-1:x>limit*.2?1:0;
- moveY=y< -limit*.2?1:y>limit*.2?-1:0;
+ moveLeft=x< -limit*.2;moveRight=x>limit*.2;
+ moveForward=y< -limit*.2;moveBack=y>limit*.2;
 }
 stick.addEventListener('pointerdown',e=>{e.preventDefault();stickId=e.pointerId;stick.setPointerCapture(e.pointerId);setStick(e)});
 stick.addEventListener('pointermove',e=>{if(stickId===e.pointerId)setStick(e)});
-function releaseStick(e){if(stickId===null||e.pointerId!==stickId)return;stickId=null;moveX=moveY=0;knob.style.transform='translate(0,0)'}
+function releaseStick(e){if(stickId===null||e.pointerId!==stickId)return;stickId=null;moveLeft=moveRight=moveForward=moveBack=false;knob.style.transform='translate(0,0)'}
 stick.addEventListener('pointerup',releaseStick);stick.addEventListener('pointercancel',releaseStick);stick.addEventListener('lostpointercapture',releaseStick);
 
 renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;renderer.domElement.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});last={x:e.clientX,y:e.clientY}});
@@ -504,14 +504,14 @@ addEventListener('keydown',e=>{
  if(e.code==='Digit3'&&chosenClass==='mage')useSkill('bolt');
 });
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')playerBlocking=false});
-addEventListener('blur',()=>{moveX=moveY=0;playerBlocking=false;pointers.clear();last=null;lastPinch=0;});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){moveX=moveY=0;playerBlocking=false;pointers.clear();last=null;lastPinch=0;}});
+addEventListener('blur',()=>{moveLeft=moveRight=moveForward=moveBack=false;playerBlocking=false;pointers.clear();last=null;lastPinch=0;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){moveLeft=moveRight=moveForward=moveBack=false;playerBlocking=false;pointers.clear();last=null;lastPinch=0;}});
 
 function applyKeyboard(){
  if(!started||!player)return;
  const x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
  const y=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
- if(x||y){moveX=x;moveY=y;}else if(stickId===null){moveX=0;moveY=0;}
+ if(x||y){moveLeft=x<0;moveRight=x>0;moveForward=y>0;moveBack=y<0;}else if(stickId===null){moveLeft=moveRight=moveForward=moveBack=false;}
 }
 animate();
 </script>
