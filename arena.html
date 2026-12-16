@@ -3474,7 +3474,8 @@ function animate(){
  player.group.position.x=THREE.MathUtils.clamp(player.group.position.x,-9.45,9.45);player.group.position.z=THREE.MathUtils.clamp(player.group.position.z,-9.45,9.45);player.group.rotation.y=playerHeading;
  const cp=Math.cos(playerCamPitch),px=player.group.position.x,pz=player.group.position.z,py=player.group.position.y;
  // Keep the same camera orbit direction as index.html, with a rightward target offset to frame the player left of centre.
- const halfHorizontal=Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*camera.aspect),screenShift=Math.tan(halfHorizontal*.28)*playerCamRadius;\n cameraTarget.set(px+Math.cos(playerCamYaw)*screenShift,py+1.62,pz+Math.sin(playerCamYaw)*screenShift);
+ const halfHorizontal=Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*camera.aspect),screenShift=Math.tan(halfHorizontal*.28)*playerCamRadius;
+ cameraTarget.set(px+Math.cos(playerCamYaw)*screenShift,py+1.62,pz+Math.sin(playerCamYaw)*screenShift);
  cameraDirection.set(Math.sin(playerCamYaw)*cp,Math.sin(playerCamPitch),-Math.cos(playerCamYaw)*cp).normalize();
  camera.position.copy(cameraTarget).addScaledVector(cameraDirection,playerCamRadius);camera.lookAt(cameraTarget);
  cameraForward.copy(cameraDirection).negate();
