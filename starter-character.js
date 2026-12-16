@@ -527,6 +527,37 @@ export function createPeasant(opt = {}) {
       bowString: null
     };
 
+    let weaponSheathedOverride = null;
+    let handWeapon = null;
+    let handWeaponHome = null;
+    const registerHandWeapon = g => {
+      handWeapon = g;
+      handWeaponHome = {
+        parent: g.parent,
+        position: g.position.clone(),
+        quaternion: g.quaternion.clone(),
+        scale: g.scale.clone()
+      };
+    };
+    const moveHandWeapon = sheathed => {
+      if (!handWeapon || !handWeaponHome) return;
+      if (sheathed) {
+        torso.add(handWeapon);
+        if (K) {
+          handWeapon.position.set(0.22, 0.10, -0.255);
+          handWeapon.rotation.set(0.04, 0, -0.52);
+        } else {
+          handWeapon.position.set(0.19, 0.12, -0.275);
+          handWeapon.rotation.set(0.08, 0, -0.12);
+        }
+      } else {
+        handWeaponHome.parent.add(handWeapon);
+        handWeapon.position.copy(handWeaponHome.position);
+        handWeapon.quaternion.copy(handWeaponHome.quaternion);
+        handWeapon.scale.copy(handWeaponHome.scale);
+      }
+    };
+
     // Throwing knife (used by Starter, Knight & Archer)
     const throwHand = R ? A.R.hd : A.L.hd;
     const kf = grp(throwHand, 0, 0, 0);
@@ -548,6 +579,7 @@ export function createPeasant(opt = {}) {
       tipCone.rotation.y = 0.785;
       ball(g, 0.028, guardMat, 0, -0.115, 0);
       fxAnchors.swordTip = grp(g, 0, 0.96, 0);
+      registerHandWeapon(g);
     }
 
     function buildWand() {
@@ -556,6 +588,7 @@ export function createPeasant(opt = {}) {
       cyl(g, 0.011, 0.019, 0.42, wood, 0, 0.16, 0, 6);
       ball(g, 0.028, mat(0x9fe8ff, 0.2, 0.3, 0x226a80), 0, 0.38, 0, 1);
       fxAnchors.tip = grp(g, 0, 0.41, 0);
+      registerHandWeapon(g);
     }
 
     function buildStaff(isArchmage) {
@@ -573,6 +606,7 @@ export function createPeasant(opt = {}) {
         ball(g, 0.056, wood, 0, 0.67, 0);
       }
       fxAnchors.tip = grp(g, 0, 0.78, 0);
+      registerHandWeapon(g);
     }
 
     function buildBow(radius) {
@@ -1123,6 +1157,12 @@ export function createPeasant(opt = {}) {
       },
       colliders,
       move: 'idle',
+      setWeaponSheathed(sheathed) {
+        weaponSheathedOverride = !!sheathed;
+        if (R && fxAnchors.setBowInHand) fxAnchors.setBowInHand(!weaponSheathedOverride);
+        else moveHandWeapon(weaponSheathedOverride);
+        return true;
+      },
       onCombatFX: null,
       onBloodBurst: null,
       hair: setHair,
@@ -1467,8 +1507,12 @@ export function createPeasant(opt = {}) {
         if (fxAnchors.arrow) {
           fxAnchors.arrow.visible = (combatAct === 'shoot' || combatAct === 'shootc') && combatTimer > 1.20 && combatTimer < COMBAT_ACTS[combatAct].evTime;
         }
+        const bowCombatDraw = (combatAct === 'shoot' || combatAct === 'shootc') && combatTimer >= 0.45 && combatTimer < 3.0;
         if (fxAnchors.setBowInHand) {
-          fxAnchors.setBowInHand((combatAct === 'shoot' || combatAct === 'shootc') && combatTimer >= 0.45 && combatTimer < 3.0);
+          fxAnchors.setBowInHand(bowCombatDraw || (weaponSheathedOverride === null ? false : !weaponSheathedOverride));
+        }
+        if (handWeapon && weaponSheathedOverride !== null) {
+          moveHandWeapon(weaponSheathedOverride && !combatAct);
         }
         updateBowString(stringPull);
 
