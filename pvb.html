@@ -39,7 +39,8 @@ canvas{display:block;width:100%;height:100%}
 #gameover.show{display:grid}#gameover button{padding:12px 22px;border:0;border-radius:9px;background:#d7ad62;color:#171b1d;font-weight:900}
 @media(min-width:800px){#bottom{left:24px;right:24px}#stick{width:124px;height:124px}#knob{left:38px;top:38px}#actions{max-width:520px}.action{min-width:82px;min-height:60px;font-size:12px}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}animate();
+</script>
 </head>
 <body>
 <div id="hud">
@@ -277,9 +278,9 @@ function damagePlayer(amount){
  }
 }
 function combatEvent(owner,act,anchors,root,isBot){
- const pos=owner.actor.group.position;
- const forward=new THREE.Vector3(-Math.sin(owner.actor.group.rotation.y),0,Math.cos(owner.actor.group.rotation.y));
- const start=owner.actor.group.localToWorld(new THREE.Vector3(0,1.15,.38));
+ const pos=owner.group.position;
+ const forward=new THREE.Vector3(-Math.sin(owner.group.rotation.y),0,Math.cos(owner.group.rotation.y));
+ const start=owner.group.localToWorld(new THREE.Vector3(0,1.15,.38));
  if(act==='knife'||act==='shoot'||act==='shootc'||act==='fire'){
   let kind=act==='knife'?'dagger':act==='shoot'||act==='shootc'?'arrow':'fire';
   let end;
@@ -403,7 +404,6 @@ function animate(){
  updateCamera(dt);
  renderer.render(scene,camera);
 }
-animate();
 
 $('classes').addEventListener('click',e=>{
  const b=e.target.closest('[data-class]');if(!b)return;
