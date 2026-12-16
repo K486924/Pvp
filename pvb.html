@@ -492,7 +492,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')playerBlocking=false});
 addEventListener('blur',()=>{moveX=moveY=0;playerBlocking=false;cameraPointers.clear();cameraLast=null;});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){moveX=moveY=0;playerBlocking=false;lookPointer=null;}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){moveX=moveY=0;playerBlocking=false;cameraPointers.clear();cameraLast=null;cameraLastPinch=0;}});
 
 function applyKeyboard(){
  if(!started||!player)return;
