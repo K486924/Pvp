@@ -1405,14 +1405,14 @@ export function createPeasant(opt = {}) {
           });
 
           // Class Weapon Carry Adjustments during Locomotion
-          if (K && tier >= 1) {
+          if (K && tier >= 1 && weaponSheathedOverride !== true) {
             T.shR = [-0.36 + s * 0.22, 0.1, -0.22];
             T.elR = [-0.82, 0, 0];
-          } else if (M && tier >= 2) {
+          } else if (M && tier >= 2 && weaponSheathedOverride !== true) {
             // Lift mage staff slightly off ground while walking/sprinting
             T.shR = [-0.52 + s * 0.18, 0, -0.22];
             T.elR = [-0.85, 0, 0];
-          } else if (R && tier >= 1) {
+          } else if (R && tier >= 1 && weaponSheathedOverride !== true) {
             // Bow carried angled across torso while running
             T.shL = [-0.55 - s * 0.22, 0.25, 0.28];
             T.elL = [-0.95, 0, 0];
@@ -1430,7 +1430,7 @@ export function createPeasant(opt = {}) {
             shL: [-0.14, 0, 0.14 + b * 0.015]
           });
 
-          if (K && tier >= 1) {
+          if (K && tier >= 1 && weaponSheathedOverride !== true) {
             // Knight Swordsman Ready Stance
             T.hips = [0, 0.14, 0];
             T.torso = [0.04 + b * 0.015, 0.16, 0];
@@ -1443,7 +1443,7 @@ export function createPeasant(opt = {}) {
             // Mage Wand Ready Stance
             T.shR = [-0.38 + b * 0.03, 0, -0.22];
             T.elR = [-0.78, 0, 0];
-          } else if (M && tier >= 2) {
+          } else if (M && tier >= 2 && weaponSheathedOverride !== true) {
             // Mage Grounded Staff Idle:
             // Shoulder height (~1.53m) + upper arm (-0.32m) + forearm/hand (-0.29m) = ~0.92m hand height -> staff bottom (-0.92m) plants flush on floor (y=0)!
             T.torso = [0.02 + b * 0.008, sw * 0.02, 0];
