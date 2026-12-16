@@ -37,6 +37,7 @@ canvas{display:block;width:100%;height:100%}
 #hint{position:absolute;left:50%;bottom:calc(132px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:10px;color:#e4e8dfaa;white-space:nowrap;text-shadow:0 2px 4px #000}
 #gameover{position:fixed;inset:0;z-index:4;background:#090e12b8;display:none;place-items:center}
 #gameover.show{display:grid}#gameover button{padding:12px 22px;border:0;border-radius:9px;background:#d7ad62;color:#171b1d;font-weight:900}
+#bootError{position:fixed;z-index:20;left:10px;right:10px;bottom:10px;max-height:38vh;overflow:auto;padding:12px;background:#401d20;border:1px solid #ff7777;border-radius:10px;color:#fff;font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap;pointer-events:auto}#bootError[hidden]{display:none}
 @media(min-width:800px){#bottom{left:24px;right:24px}#stick{width:124px;height:124px}#knob{left:38px;top:38px}#actions{max-width:520px}.action{min-width:82px;min-height:60px;font-size:12px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
@@ -68,6 +69,29 @@ canvas{display:block;width:100%;height:100%}
  </div>
 </div>
 <div id="gameover"><div class="pill" style="text-align:center;padding:24px"><h2 style="margin:0 0 8px">YOU WERE DEFEATED</h2><p id="finalText">Try again.</p><button id="retry">RETRY</button></div></div>
+<pre id="bootError" hidden></pre>
+<script>
+(() => {
+ const errorBox=document.getElementById('bootError');
+ const showError=message=>{
+  errorBox.textContent='GAME STARTUP ERROR\n'+String(message);
+  errorBox.hidden=false;
+ };
+ window.addEventListener('error',e=>{
+  showError((e.message||'Unknown error')+(e.filename?'\n'+e.filename+':'+e.lineno+':'+e.colno:''));
+ });
+ window.addEventListener('unhandledrejection',e=>{
+  const reason=e.reason;
+  showError(reason&&reason.stack?reason.stack:(reason&&reason.message)||reason||'Unhandled promise rejection');
+ });
+ document.getElementById('classes').addEventListener('click',e=>{
+  const button=e.target.closest('[data-class]');
+  if(!button)return;
+  document.documentElement.dataset.pvbClass=button.dataset.class;
+  document.querySelectorAll('.classBtn').forEach(item=>item.classList.toggle('selected',item===button));
+ });
+})();
+</script>
 <script type="module">
 import * as THREE from 'three';
 import { createPeasant } from './starter-character.js';
@@ -96,7 +120,7 @@ const clock=new THREE.Clock();
 const raycaster=new THREE.Raycaster();
 const centerNdc=new THREE.Vector2(0,0);
 const tmp=new THREE.Vector3();
-let chosenClass='knight',player=null,playerHealth=100,bot=null,botHealth=100,botIndex=0,started=false,dead=false;
+let chosenClass=document.documentElement.dataset.pvbClass||'knight',player=null,playerHealth=100,bot=null,botHealth=100,botIndex=0,started=false,dead=false;
 let cameraYaw=0,cameraPitch=.20,cameraDistance=6.3,simTime=0,playerBlocking=false,shieldPivot=null;
 let moveX=0,moveY=0,lookPointer=null,lastLookX=0,lastLookY=0,attackCooldown=0,botAttackCooldown=0,hitFlash=0;
 const projectiles=[];
