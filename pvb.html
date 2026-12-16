@@ -121,7 +121,7 @@ const raycaster=new THREE.Raycaster();
 const centerNdc=new THREE.Vector2(0,0);
 const tmp=new THREE.Vector3();
 let chosenClass=document.documentElement.dataset.pvbClass||'knight',player=null,playerHealth=100,bot=null,botHealth=100,botIndex=0,started=false,dead=false;
-let cameraYaw=0,cameraPitch=.20,cameraDistance=6.3,simTime=0,playerBlocking=false,shieldPivot=null;
+let cameraYaw=0,cameraPitch=.32,cameraDistance=5.8,cameraCurrentDistance=5.8,simTime=0,playerBlocking=false,shieldPivot=null;
 let moveX=0,moveY=0,lookPointer=null,lastLookX=0,lastLookY=0,attackCooldown=0,botAttackCooldown=0,hitFlash=0;
 const projectiles=[];
 const fx=[];
@@ -194,7 +194,7 @@ function restart(){
  player.actor.group.position.set(0,0,0);
  player.actor.group.rotation.y=0;
  playerHealth=100;botHealth=100;botIndex=0;bot=null;dead=false;playerBlocking=false;
- cameraYaw=0;cameraPitch=.20;attackCooldown=0;botAttackCooldown=0;
+ cameraYaw=0;cameraPitch=.32;cameraCurrentDistance=cameraDistance;attackCooldown=0;botAttackCooldown=0;
  $('gameover').classList.remove('show');
  $('start').hidden=true;
  started=true;
@@ -395,7 +395,7 @@ function updatePlayer(dt){
   move.normalize();a.group.position.addScaledVector(move,dt*4.2);
   a.group.rotation.y=Math.atan2(-move.x,move.z);
   a.move='walk_f';
- }else{a.move='idle';a.group.rotation.y=cameraYaw;}
+ }else{a.move='idle';}
  a.update(dt);
  if(player.shield){
   const target=playerBlocking?1:0;
@@ -409,10 +409,12 @@ function updatePlayer(dt){
 function updateCamera(dt){
  if(!player)return;
  const p=player.actor.group.position;
- const horizontal=Math.cos(cameraPitch)*cameraDistance;
- const desired=new THREE.Vector3(p.x+Math.sin(cameraYaw)*horizontal,p.y+2.15+Math.sin(cameraPitch)*cameraDistance,p.z-Math.cos(cameraYaw)*horizontal);
- camera.position.lerp(desired,Math.min(1,dt*8));
- camera.lookAt(p.x,p.y+1.25,p.z);
+ const cameraTarget=new THREE.Vector3(p.x,p.y+1.42,p.z);
+ const cp=Math.cos(cameraPitch);
+ const cameraDirection=new THREE.Vector3(Math.sin(cameraYaw)*cp,Math.sin(cameraPitch),-Math.cos(cameraYaw)*cp).normalize();
+ cameraCurrentDistance=THREE.MathUtils.damp(cameraCurrentDistance,cameraDistance,5,dt);
+ camera.position.copy(cameraTarget).addScaledVector(cameraDirection,cameraCurrentDistance);
+ camera.lookAt(cameraTarget);
 }
 function animate(){
  requestAnimationFrame(animate);
@@ -452,14 +454,14 @@ function releaseStick(e){if(stickId===null||e.pointerId!==stickId)return;stickId
 stick.addEventListener('pointerup',releaseStick);stick.addEventListener('pointercancel',releaseStick);stick.addEventListener('lostpointercapture',releaseStick);
 
 renderer.domElement.addEventListener('pointerdown',e=>{
- if(!started||e.pointerType==='touch'&&e.clientX<innerWidth*.35)return;
+ if(!started)return;
  lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;
  renderer.domElement.setPointerCapture(e.pointerId);
 });
 renderer.domElement.addEventListener('pointermove',e=>{
  if(lookPointer!==e.pointerId)return;
  const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;
- cameraYaw-=dx*.006;cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*.004,-.12,.72);
+ cameraYaw+=dx*.005;cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*.004,.06,.72);
 });
 function releaseLook(e){if(lookPointer===e.pointerId)lookPointer=null}
 renderer.domElement.addEventListener('pointerup',releaseLook);renderer.domElement.addEventListener('pointercancel',releaseLook);renderer.domElement.addEventListener('lostpointercapture',releaseLook);
