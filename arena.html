@@ -23,6 +23,9 @@
 #status{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;z-index:55;padding:7px 10px;background:#101712d9;border:1px solid #d8b66a77;border-radius:6px;font:800 10px system-ui;letter-spacing:.08em;pointer-events:none}
 #guard-status{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:55;padding:7px 10px;background:#101712d9;border:1px solid #d8b66a77;border-radius:6px;font:700 9px/1.6 system-ui;pointer-events:none;text-align:right}
 @media(max-width:380px){#stick-base{left:14px;width:122px;height:122px}#run-toggle{left:150px}#attack-button{right:14px;width:72px;height:72px} .spell{right:16px}}
+
+#arena-error{display:none;position:fixed;z-index:100;left:10px;right:10px;top:10px;max-height:42vh;overflow:auto;padding:12px;background:#210d0df2;border:1px solid #ff7777;border-radius:8px;color:#fff;font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:auto}
+#arena-error strong{display:block;color:#ffb2a8;margin-bottom:6px;font:700 13px system-ui}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
@@ -35,6 +38,21 @@
  <button class="spell" id="bolt" type="button">LIGHTNING</button>
 </div>
 <div id="crosshair"></div>
+<div id="arena-error" role="alert"><strong>ARENA ERROR</strong><span id="arena-error-detail"></span></div>
+<script>
+(function(){
+ const panel=document.getElementById("arena-error"),detail=document.getElementById("arena-error-detail");
+ window.reportArenaError=function(error,source,line,column){
+  const message=error&&error.message?error.message:String(error||"Unknown error");
+  const location=source?(source.split("/").pop()+":"+line+":"+column):"";
+  const stack=error&&error.stack?error.stack:"";
+  detail.textContent=message+(location?"\\n"+location:"")+(stack?"\\n"+stack:"");
+  panel.style.display="block";
+ };
+ window.addEventListener("error",function(e){if(e.error||e.message)window.reportArenaError(e.error||e.message,e.filename,e.lineno,e.colno);});
+ window.addEventListener("unhandledrejection",function(e){window.reportArenaError(e.reason||"Unhandled promise rejection");});
+})();
+</script>
 <div id="status">MAGE · LEVEL 5 · HP 100</div>
 <div id="guard-status">EPIK · 100 HP<br>KARA · 100 HP</div>
 <script type="module">
@@ -3459,7 +3477,8 @@ renderer.domElement.addEventListener("wheel",e=>{playerCamRadius=Math.max(2.0,Ma
 
 const clock=new THREE.Clock();
 function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);
+ requestAnimationFrame(animate);
+ try{const dt=Math.min(clock.getDelta(),.05);
  player.update(dt);
  const ix=(playerInput.left?1:0)-(playerInput.right?1:0),iz=(playerInput.forward?1:0)-(playerInput.back?1:0);
  const mag=Math.hypot(ix,iz);
@@ -3481,6 +3500,7 @@ function animate(){
  cameraForward.copy(cameraDirection).negate();
  updateGuards(dt);updateProjectiles(dt);updateHUD();
  renderer.render(scene,camera);
+ }catch(error){window.reportArenaError(error);}
 }
 requestAnimationFrame(animate);
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
