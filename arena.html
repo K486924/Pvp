@@ -49,7 +49,7 @@ function makeGuard(name,x,z,female,hairColor,topColor){
  const tex=new THREE.CanvasTexture(label),sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));sprite.scale.set(1.45,.36,1);sprite.position.y=2.45;actor.group.add(sprite);
  // A visible guard shield attached to the left forearm; block pose is driven by the Knight's guard stance.
  const shield=new THREE.Group(),wood=new THREE.MeshStandardMaterial({color:0x60432d,roughness:.85}),iron=new THREE.MeshStandardMaterial({color:0xb9c0c7,metalness:.72,roughness:.35});
- const plate=new THREE.Mesh(new THREE.BoxGeometry(.48,.62,.09),wood);shield.add(plate);const boss=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.035,10),iron);boss.rotation.x=Math.PI/2;boss.position.z=.06;shield.add(boss);shield.position.set(0,-.23,.13);actor.group.add(shield);
+ const plate=new THREE.Mesh(new THREE.BoxGeometry(.48,.62,.09),wood);shield.add(plate);const boss=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.035,10),iron);boss.rotation.x=Math.PI/2;boss.position.z=.06;shield.add(boss);shield.position.set(0,-.23,.13);actor.joints.elL.add(shield);
  return {name,actor,shield,attackCooldown:1+Math.random(),blockTime:0,think:0,phase:Math.random()*6,health:100};
 }
 guards.push(makeGuard("Epik",-3,-3,false,0x3a241e,0x777b7c),makeGuard("Kara",3,-3,true,0x9f1f32,0x777b7c));
@@ -75,13 +75,12 @@ function updateGuards(dt){
   g.phase+=dt;g.attackCooldown-=dt;g.blockTime=Math.max(0,g.blockTime-dt);g.think-=dt;
   if(dist>1.65){const speed=1.65;p.x+=dx/(dist||1)*speed*dt;p.z+=dz/(dist||1)*speed*dt;a.move="walk_f";a.group.rotation.y=heading;}
   else{a.move="idle";a.group.rotation.y=heading;}
-  if(g.blockTime>0){a.joints.shL.rotation.set(-1.25,-.12,.35);a.joints.elL.rotation.x=-1.15;g.shield.visible=true;}
-  else{g.shield.visible=false;}
+  g.shield.visible=g.blockTime>0;
   if(g.attackCooldown<=0&&dist<2.05&&!a.isBusy()){
    if(Math.random()<.42){g.blockTime=.72;g.attackCooldown=.8;}
    else{a.triggerSkill("slash");g.attackCooldown=1.05;const toward=player.group.position.clone().sub(p).normalize();const impact=player.group.position.clone().sub(p).length();if(impact<1.9){playerHealth=Math.max(0,playerHealth-9);document.getElementById("status").textContent="MAGE · HP "+playerHealth;}}
   }
-  a.update(dt);a.group.rotation.y=heading;
+  a.update(dt);if(g.blockTime>0){a.joints.shL.rotation.set(-1.25,-.12,.35);a.joints.elL.rotation.x=-1.15;}a.group.rotation.y=heading;
  }
 }
 const stickBase=document.getElementById("stick-base"),stickKnob=document.getElementById("stick-knob");let stickPointer=null,runEnabled=false;
