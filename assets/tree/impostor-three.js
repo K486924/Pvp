@@ -13,6 +13,9 @@ export const IMPOSTOR_VERTEX = `
 uniform vec3 uCenter;
 uniform float uRadius;
 uniform vec3 uLightDir;
+uniform float uWindTime;
+uniform float uWindStrength;
+uniform float uWindSpeed;
 varying vec3 vOrigin;
 varying vec3 vRay;
 varying vec3 vView;
@@ -29,6 +32,10 @@ void main() {
   vec3 r = normalize(cross(upRef, d));
   vec3 u = cross(d, r);
   vec3 p = (r * position.x + u * position.y) * s;
+  float windHeight = clamp(position.y * 0.5 + 0.5, 0.0, 1.0);
+  float windPhase = modelMatrix[3].x * 0.13 + modelMatrix[3].z * 0.17;
+  float windWave = sin(uWindTime * uWindSpeed + windPhase);
+  p += r * windWave * windHeight * windHeight * uWindStrength;
   vOrigin = p;
   vRay = ortho ? -d : p - camPos;
   vView = d;
@@ -145,6 +152,9 @@ export function createImpostor(meta, albedo, normalDepth, opts = {}) {
       uHemi: { value: meta.mode === 'hemi' ? 1 : 0 },
       uRadius: { value: meta.radius },
       uCenter: { value: new THREE.Vector3().fromArray(meta.center) },
+      uWindTime: { value: 0 },
+      uWindStrength: { value: 0 },
+      uWindSpeed: { value: 1.25 },
       uCellUV: { value: meta.cellSize / meta.atlasSize },
       uPadUV: { value: meta.padding / meta.atlasSize },
       uParallax: { value: opts.parallax === false ? 0 : 1 },
