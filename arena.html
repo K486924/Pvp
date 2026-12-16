@@ -16,7 +16,7 @@
 #attack-button{position:absolute;right:25px;bottom:calc(35px + env(safe-area-inset-bottom));width:82px;height:82px;border:1px solid #e8c77c;border-radius:50%;background:radial-gradient(circle at 35% 25%,#765b3d,#241c16 72%);color:#f4dfaa;box-shadow:0 5px 20px #0008;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:auto;touch-action:none}
 #attack-button span{font-size:29px;line-height:1}#attack-button small{font-size:9px;font-weight:800;letter-spacing:.12em}
 .spell{position:absolute;right:27px;width:68px;height:39px;border:1px solid #8cc8e0;border-radius:8px;background:#10232ce8;color:#d9f4ff;font-size:10px;font-weight:800;pointer-events:auto;touch-action:manipulation}
-#fire{bottom:calc(126px + env(safe-area-inset-bottom))}#frost{bottom:calc(172px + env(safe-area-inset-bottom))}#bolt{bottom:calc(218px + env(safe-area-inset-bottom))}
+#frost{bottom:calc(126px + env(safe-area-inset-bottom))}#bolt{bottom:calc(172px + env(safe-area-inset-bottom))}
 #crosshair{position:fixed;left:50%;top:50%;width:20px;height:20px;transform:translate(-50%,-50%);pointer-events:none;z-index:50}
 #crosshair:before,#crosshair:after{content:"";position:absolute;background:#f7f4e8;box-shadow:0 0 3px #000}
 #crosshair:before{width:2px;height:20px;left:9px;top:0}#crosshair:after{height:2px;width:20px;top:9px;left:0}
@@ -31,7 +31,6 @@
  <div id="stick-base"><div id="stick-knob"></div></div>
  <button id="run-toggle" type="button" aria-pressed="false">RUN</button>
  <button id="attack-button" type="button" aria-label="Fireball"><span>✦</span><small>FIREBALL</small></button>
- <button class="spell" id="fire" type="button">FIREBALL</button>
  <button class="spell" id="frost" type="button">FROST NOVA</button>
  <button class="spell" id="bolt" type="button">LIGHTNING</button>
 </div>
@@ -135,7 +134,7 @@ function castFrost(){
 }
 function castLightning(){
  const origin=worldAnchor(null,new THREE.Vector3(0,1.3,0)),dir=aimDirection();let chosen=null,best=Infinity;
- for(const g of guards){if(g.dead)continue;const target=g.actor.group.position.clone().add(new THREE.Vector3(0,1,0)),v=target.clone().sub(camera.position),along=v.dot(dir);if(along<0||along>24)continue;const miss=target.distanceTo(origin.clone().addScaledVector(dir,along));if(miss<1.25&&along<best){best=along;chosen=g;}}
+ for(const g of guards){if(g.dead)continue;const target=g.actor.group.position.clone().add(new THREE.Vector3(0,1,0)),v=target.clone().sub(origin),along=v.dot(dir);if(along<0||along>24)continue;const miss=target.distanceTo(origin.clone().addScaledVector(dir,along));if(miss<1.25&&along<best){best=along;chosen=g;}}
  if(!chosen)chosen=guards.filter(g=>!g.dead).sort((a,b)=>a.actor.group.position.distanceTo(player.group.position)-b.actor.group.position.distanceTo(player.group.position))[0];
  if(!chosen)return;
  const end=chosen.actor.group.position.clone().add(new THREE.Vector3(0,1.05,0)),points=[];for(let i=0;i<=12;i++){const p=origin.clone().lerp(end,i/12);if(i>0&&i<12)p.add(new THREE.Vector3((Math.random()-.5)*.22,(Math.random()-.5)*.22,(Math.random()-.5)*.22));points.push(p);}
@@ -247,7 +246,6 @@ addEventListener("keydown",e=>{setPlayerKey(e.code,true);if(["ArrowUp","ArrowDow
 addEventListener("keyup",e=>setPlayerKey(e.code,false));
 addEventListener("blur",()=>{Object.keys(playerInput).forEach(k=>playerInput[k]=false);resetStick();});
 document.getElementById("attack-button").addEventListener("pointerdown",e=>{e.preventDefault();castMageSkill("fire");});
-document.getElementById("fire").addEventListener("pointerdown",e=>{e.preventDefault();castMageSkill("fire");});
 document.getElementById("frost").addEventListener("pointerdown",e=>{e.preventDefault();castMageSkill("frost");});
 document.getElementById("bolt").addEventListener("pointerdown",e=>{e.preventDefault();castMageSkill("bolt");});
 
