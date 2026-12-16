@@ -3423,7 +3423,7 @@ function updateGuards(dt){
   }else{
    if(g.blockTime<=0&&dist>1.75){const speed=(g.slowTime>0?.85:1.55);g.x+=dx/(dist||1)*speed*dt;g.z+=dz/(dist||1)*speed*dt;g.actor.move="walk_f";}
    else g.actor.move="idle";
-   g.actor.group.position.set(g.x,0,g.z);g.actor.group.rotation.y=g.heading;g.actor.update(dt);
+   g.actor.group.position.set(g.x,0,g.z);g.actor.update(dt);g.actor.group.position.set(g.x,0,g.z);g.actor.group.rotation.y=g.heading;
    if(g.blockTime>0){g.actor.group.position.set(g.x,0,g.z);g.actor.group.rotation.y=g.heading;applyKnightBlockPose(g);}
    else if(g.attackCooldown<=0&&dist<2.4&&!g.actor.isBusy()){beginGuardCombo(g);g.attackCooldown=1.2+Math.random()*.7;}
    else if(g.knifeCooldown<=0&&dist>=2.4&&dist<7&&!g.actor.isBusy()){if(g.actor.triggerSkill("knife"))g.knifeCooldown=4.5+Math.random()*1.8;}
