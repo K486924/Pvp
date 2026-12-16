@@ -280,6 +280,30 @@ function buildGrassChunk(group,cx,cz){
  }
 }
 let forestImpostorTemplate=null;
+let spawnWindTestMaterial=null;
+const spawnWindTestTrees=new THREE.Group();
+spawnWindTestTrees.name='SPAWN_WIND_TEST_TREES';
+scene.add(spawnWindTestTrees);
+function buildSpawnWindTestTrees(){
+ if(!forestImpostorTemplate||spawnWindTestTrees.children.length)return;
+ spawnWindTestMaterial=forestImpostorTemplate.material.clone();
+ spawnWindTestMaterial.uniforms.uWindStrength.value=.42;
+ spawnWindTestMaterial.uniforms.uWindSpeed.value=1.25;
+ const windGeometry=new THREE.PlaneGeometry(2,2,1,8);
+ windGeometry.boundingSphere=forestImpostorTemplate.geometry.boundingSphere.clone();
+ const placements=[[-72,0,58],[-23,0,60],[-73,0,17],[-20,0,23]];
+ placements.forEach(([x,y,z],i)=>{
+  const tree=forestImpostorTemplate.clone();
+  tree.geometry=windGeometry;
+  tree.material=spawnWindTestMaterial;
+  tree.position.set(x,heightAt(x,z),z);
+  tree.rotation.y=hash(910+i*17,430-i*11)*Math.PI*2;
+  tree.scale.setScalar(.92+hash(720+i*13,280-i*7)*.18);
+  tree.name='SPAWN_WIND_TEST_IMPOSTOR_'+(i+1);
+  tree.frustumCulled=true;
+  spawnWindTestTrees.add(tree);
+ });
+}
 function buildForestChunk(group,cx,cz){
  if(!forestImpostorTemplate||group.userData.forestBuilt)return;
  group.userData.forestBuilt=true;
@@ -343,6 +367,7 @@ function loadGrass(){
 loadGrass();
 loadImpostor('./assets/tree/',{light:{dir:[-.45,.8,.55],intensity:2,ambient:.8}}).then(tree=>{
  forestImpostorTemplate=tree;forestLoaded=true;
+ buildSpawnWindTestTrees();
  for(const ch of worldChunks.values())buildForestChunk(ch.group,ch.cx,ch.cz);
 }).catch(error=>console.error('T2 forest impostor failed to load:',error));
 const rockGeo=new THREE.DodecahedronGeometry(1,0),rockMat=new THREE.MeshStandardMaterial({color:0x77766b,roughness:1,flatShading:true});
@@ -1357,6 +1382,7 @@ function animate(now=0){
  if(currentInterior){currentInterior.update(dt,player.group.position,time,dayTime);leaveHouseIfAtExit();}
  else enterHouseAIfReady();
  for(const shader of grassShaders)shader.uniforms.uGrassTime.value=time;
+ if(spawnWindTestMaterial)spawnWindTestMaterial.uniforms.uWindTime.value=time;
  updateWorldChunks(player.group.position.x,player.group.position.z,now);
  if(chunkBuildQueue.length){const next=chunkBuildQueue.shift();if(next.cx>=CHUNK_MIN&&next.cz>=CHUNK_MIN&&next.cx<=CHUNK_MAX&&next.cz<=CHUNK_MAX)createWorldChunk(next.cx,next.cz);}
  if(fullMapMode&&mapStatusElement){
