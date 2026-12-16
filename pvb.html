@@ -39,6 +39,27 @@ canvas{display:block;width:100%;height:100%}
 #gameover.show{display:grid}#gameover button{padding:12px 22px;border:0;border-radius:9px;background:#d7ad62;color:#171b1d;font-weight:900}
 #bootError{position:fixed;z-index:20;left:10px;right:10px;bottom:10px;max-height:38vh;overflow:auto;padding:12px;background:#401d20;border:1px solid #ff7777;border-radius:10px;color:#fff;font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap;pointer-events:auto}#bootError[hidden]{display:none}
 @media(min-width:800px){#bottom{left:24px;right:24px}#stick{width:124px;height:124px}#knob{left:38px;top:38px}#actions{max-width:520px}.action{min-width:82px;min-height:60px;font-size:12px}}
+#rotateNotice{display:none}
+@media(orientation:portrait) and (max-width:900px){
+ #rotateNotice{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:#101820;color:#f3eee3;text-align:center;padding:28px;font-weight:800;letter-spacing:.06em}
+ #rotateNotice span{display:block;margin-top:10px;font-size:13px;font-weight:500;letter-spacing:0;color:#b8c0c3}
+}
+@media(orientation:landscape) and (max-height:500px){
+ #top{top:calc(5px + env(safe-area-inset-top));left:8px;right:8px}
+ #status{top:calc(48px + env(safe-area-inset-top));font-size:10px}
+ #bottom{left:12px;right:12px;bottom:calc(6px + env(safe-area-inset-bottom));gap:6px}
+ #stick{width:88px;height:88px}
+ #knob{width:37px;height:37px;left:25px;top:25px}
+ #actions{max-width:60vw;gap:5px}
+ .action{min-width:58px;min-height:44px;padding:5px 7px;font-size:10px}
+ #hint{bottom:calc(101px + env(safe-area-inset-bottom));font-size:9px}
+ #start{padding:8px}
+ #startPanel{padding:14px;max-width:480px}
+ #startPanel h1{font-size:19px;margin-bottom:3px}
+ #startPanel p{margin-bottom:9px;font-size:11px}
+ .classBtn{padding:9px 5px}
+ #begin{margin-top:9px;padding:10px}
+}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
@@ -70,6 +91,7 @@ canvas{display:block;width:100%;height:100%}
 </div>
 <div id="gameover"><div class="pill" style="text-align:center;padding:24px"><h2 style="margin:0 0 8px">YOU WERE DEFEATED</h2><p id="finalText">Try again.</p><button id="retry">RETRY</button></div></div>
 <pre id="bootError" hidden></pre>
+<div id="rotateNotice">PLEASE ROTATE YOUR DEVICE<span>This game is designed to be played in landscape.</span></div>
 <script>
 (() => {
  const errorBox=document.getElementById('bootError');
@@ -104,6 +126,13 @@ const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,120);
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
 renderer.setSize(innerWidth,innerHeight);
+function resizeGame(){
+ const w=window.innerWidth,h=window.innerHeight;
+ camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();
+ renderer.setSize(w,h);
+}
+window.addEventListener('resize',resizeGame,{passive:true});
+window.addEventListener('orientationchange',()=>setTimeout(resizeGame,120),{passive:true});
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.shadowMap.enabled=false;
 document.body.prepend(renderer.domElement);
@@ -186,7 +215,12 @@ function clearBot(){
  setHealth();
  setTimeout(()=>{if(started&&!dead&&!bot)spawnBot()},850);
 }
+async function requestLandscape(){
+ try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();}catch(e){}
+ try{if(screen.orientation?.lock)await screen.orientation.lock('landscape');}catch(e){}
+}
 function restart(){
+ requestLandscape();
  if(player)scene.remove(player.actor.group);
  if(bot)scene.remove(bot.actor.group);
  projectiles.forEach(p=>{scene.remove(p.mesh);});
