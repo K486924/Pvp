@@ -20,8 +20,9 @@
 #combo-pad{position:absolute;right:12px;bottom:calc(114px + env(safe-area-inset-bottom));width:204px;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;pointer-events:auto}
 .combo-btn,.archer-skill{min-width:0;height:30px;padding:0 2px;border:1px solid #c4a76c;border-radius:6px;background:#171d19ef;color:#f3e4c1;font:800 8px/1 system-ui;letter-spacing:.01em;touch-action:manipulation}
 .combo-btn:active,.archer-skill:active{background:#80683c}
-#archer-pad{position:absolute;right:18px;bottom:calc(112px + env(safe-area-inset-bottom));display:flex;gap:6px;pointer-events:auto}
+#archer-pad,#mage-pad{position:absolute;right:18px;bottom:calc(112px + env(safe-area-inset-bottom));display:flex;gap:6px;pointer-events:auto}
 .archer-skill{width:76px;border-color:#9fc8d8;background:#10232ce8;color:#d9f4ff}
+.mage-skill{width:66px;height:34px;border:1px solid #9fc8d8;border-radius:7px;background:#18243ae8;color:#e1eaff;font:800 9px system-ui;touch-action:manipulation}
 #class-picker{position:fixed;z-index:58;top:calc(48px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:5px;pointer-events:auto}
 .class-choice{height:31px;padding:0 11px;border:1px solid #d8b66a88;border-radius:7px;background:#101712e8;color:#e8d8b1;font:800 10px system-ui;letter-spacing:.08em}
 .class-choice.active{background:#c29b4c;color:#17140d;border-color:#f5d88c}
@@ -46,10 +47,11 @@
   <button class="combo-btn" data-combo="4">WHIRLWIND</button><button class="combo-btn" data-combo="5">LION LUNGE</button><button class="combo-btn" data-combo="6">SKYFALL</button><button class="combo-btn" data-combo="7">WOLF FURY</button>
  </div>
  <div id="archer-pad"><button class="archer-skill" id="crouch-shot">CROUCH SHOT</button><button class="archer-skill" id="archer-knife">THROW KNIFE</button></div>
+ <div id="mage-pad"><button class="mage-skill" id="mage-fire">FIREBALL</button><button class="mage-skill" id="mage-frost">FROST</button><button class="mage-skill" id="mage-bolt">LIGHTNING</button></div>
  <button id="attack-button" type="button" aria-label="Attack"><span>⚔</span><small>ATTACK</small></button>
  <button id="block-button" type="button" aria-label="Block"><span>▣</span><small>BLOCK</small></button>
 </div>
-<div id="class-picker"><button class="class-choice active" id="choose-archer" type="button">ARCHER</button><button class="class-choice" id="choose-knight" type="button">KNIGHT</button></div>
+<div id="class-picker"><button class="class-choice active" id="choose-archer" type="button">ARCHER</button><button class="class-choice" id="choose-knight" type="button">KNIGHT</button><button class="class-choice" id="choose-mage" type="button">MAGE</button></div>
 <div id="crosshair"></div>
 <div id="arena-error" role="alert"><strong>ARENA ERROR</strong><span id="arena-error-detail"></span></div>
 <script>
@@ -3298,19 +3300,37 @@ export function createMageCharacter(opt = {}) {
   ];
   const KNIGHT_UNLOCK = [3, 4, 5, 6, 8];
 
-const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9c0a0);scene.fog=new THREE.Fog(0xa9c0a0,25,48);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eaa9a);scene.fog=new THREE.Fog(0x9eaa9a,24,52);
 const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,100);
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"low-power"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe5f0d8,0x66745a,1.6));const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(-12,20,10);scene.add(sun);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshStandardMaterial({color:0x789b5b,roughness:1}));ground.rotation.x=-Math.PI/2;scene.add(ground);
-const grid=new THREE.GridHelper(20,20,0x435d3d,0x6d8958);grid.position.y=.012;scene.add(grid);
-const wallMat=new THREE.MeshStandardMaterial({color:0x4b5b43,roughness:1});
-for(const [x,z,w,d] of [[0,-10,20,.18],[0,10,20,.18],[-10,0,.18,20],[10,0,.18,20]]){const wall=new THREE.Mesh(new THREE.BoxGeometry(w,1.3,d),wallMat);wall.position.set(x,.65,z);scene.add(wall);}
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:"low-power"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe2e8dc,0x55594b,1.45));const sun=new THREE.DirectionalLight(0xffe0b0,2.0);sun.position.set(-12,20,10);scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshStandardMaterial({color:0x665d43,roughness:1}));ground.rotation.x=-Math.PI/2;scene.add(ground);
+const dirtMat=new THREE.MeshStandardMaterial({color:0x81704e,roughness:1});
+const grassMat=new THREE.MeshStandardMaterial({color:0x566b42,roughness:1});
+const stoneMat=new THREE.MeshStandardMaterial({color:0x77786f,roughness:.96});
+const darkStoneMat=new THREE.MeshStandardMaterial({color:0x555951,roughness:1});
+const woodMat=new THREE.MeshStandardMaterial({color:0x493526,roughness:.95});
+const terrainRng=(()=>{let n=713;return()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};})();
+function terrainBox(w,h,d,material,x,y,z,rz=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.rotation.y=rz;m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
+// Irregular worn earth patches break up the flat ground without adding a visible grid.
+for(let i=0;i<24;i++){const a=terrainRng()*Math.PI*2,r=1+terrainRng()*8,x=Math.cos(a)*r,z=Math.sin(a)*r;const patch=new THREE.Mesh(new THREE.CircleGeometry(.65+terrainRng()*1.1,7),i%3?dirtMat:grassMat);patch.rotation.x=-Math.PI/2;patch.rotation.z=terrainRng()*Math.PI;patch.scale.set(1.2+terrainRng(),.65+terrainRng()*.6,1);patch.position.set(x,.018+i*.0001,z);scene.add(patch);}
+// Broken flagstone track through the battlefield.
+for(let i=0;i<19;i++){const z=-8.8+i*.96,x=Math.sin(i*.43)*.72;const tile=terrainBox(.9+terrainRng()*.65,.075,.65+terrainRng()*.3,stoneMat,x,.055,z,(terrainRng()-.5)*.28);tile.scale.y=1;}
+// Low-poly grass clumps and scattered rubble, kept sparse for mobile GPUs.
+for(let i=0;i<58;i++){const x=(terrainRng()-.5)*18.5,z=(terrainRng()-.5)*18.5;if(Math.abs(x)<2.1&&z>1&&z<5)continue;const g=new THREE.Group();g.position.set(x,.025,z);for(let k=0;k<3;k++){const blade=new THREE.Mesh(new THREE.ConeGeometry(.055,.28+terrainRng()*.2,4),grassMat);blade.position.set((terrainRng()-.5)*.16,.13,(terrainRng()-.5)*.16);blade.rotation.z=(terrainRng()-.5)*.65;g.add(blade);}scene.add(g);}
+for(let i=0;i<34;i++){const x=(terrainRng()-.5)*18,z=(terrainRng()-.5)*18;if(Math.abs(x)<2.2&&z>1&&z<5)continue;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.18+terrainRng()*.28,0),i%3?stoneMat:darkStoneMat);rock.position.set(x,.12,z);rock.scale.set(1.2,.65,.9);rock.rotation.set(terrainRng(),terrainRng(),terrainRng());rock.castShadow=true;scene.add(rock);}
+// Broken defensive walls and corner watch-posts frame the original 20x20 arena.
+for(const [x,z,w,d] of [[-7.7,-9.65,4.6,.55],[-1.1,-9.65,2.4,.55],[5.8,-9.65,4.2,.55],[-8.1,9.65,3.7,.55],[-1.7,9.65,2.8,.55],[5.9,9.65,4.0,.55],[-9.65,-6.7,.55,3.2],[-9.65,1.2,.55,3.8],[9.65,-6.4,.55,3.5],[9.65,2.2,.55,3.0]])terrainBox(w,.72,d,darkStoneMat,x,.36,z,(terrainRng()-.5)*.035);
+for(const [x,z] of [[-9,-9],[9,-9],[-9,9],[9,9]]){terrainBox(1.35,1.5,1.35,stoneMat,x,.75,z);terrainBox(1.65,.22,1.65,darkStoneMat,x,1.58,z);terrainBox(.75,.65,.75,darkStoneMat,x,2.0,z);}
+for(let i=0;i<13;i++){const x=-8.8+i*1.45,z=(i%2?9.1:-9.1);if(i%3===0)continue;terrainBox(.42,.45,.48,stoneMat,x,.65,z,(terrainRng()-.5)*.4);}
+for(let i=0;i<8;i++){const x=(i%2?9.1:-9.1),z=-7.5+i*2.05;if(i%3===1)continue;terrainBox(.48,.38,.48,stoneMat,x,.65,z,(terrainRng()-.5)*.4);}
+// Distant broken standards and charred stakes give the skyline a battlefield silhouette.
+for(const [x,z,h] of [[-7,-8,2.2],[7,-7,1.8],[-8,6,1.6],[8,7,2.1]]){terrainBox(.12,h,.12,woodMat,x,h/2,z);const cloth=new THREE.Mesh(new THREE.PlaneGeometry(.72,.38),new THREE.MeshStandardMaterial({color:0x75423a,side:THREE.DoubleSide,roughness:1}));cloth.position.set(x+.32,h-.2,z);cloth.rotation.y=-.35;scene.add(cloth);}
 
 let playerClass="archer";
 let player=createKnightCharacter({cls:playerClass,tier:5,female:false});
 player.group.name="PLAYER_LEVEL_5_ARCHER";player.group.position.set(0,0,-5.5);player.group.rotation.y=0;scene.add(player.group);
-let playerCombo=null,playerBlockHeld=false;
+let playerCombo=null,playerBlockHeld=false,playerDying=false,playerDead=false,playerFallTimer=0;
 const guards=[];
 function addNameTag(actor,name){
  const canvas=document.createElement("canvas");canvas.width=256;canvas.height=64;const ctx=canvas.getContext("2d");ctx.fillStyle="#101712dd";ctx.fillRect(0,0,256,64);ctx.strokeStyle="#d8b66a";ctx.strokeRect(1,1,254,62);ctx.fillStyle="#f3e4c1";ctx.font="bold 30px system-ui";ctx.textAlign="center";ctx.fillText(name,128,42);
@@ -3347,7 +3367,16 @@ function applyGuardDamage(g,damage,impact){
  if(g.health<=0&&!g.dead){g.dead=true;g.actor.dead();g.actor.group.visible=true;g.blockTime=0;g.combo=null;}
  updateHUD();
 }
-function damagePlayer(damage){const dealt=playerClass==="knight"&&playerBlockHeld?Math.max(1,damage*.18):damage;playerHealth=Math.max(0,playerHealth-dealt);if(playerBlockHeld)addSpark(player.group.position.clone().add(new THREE.Vector3(0,1.1,0)),0xbfe8ff);updateHUD();}
+function damagePlayer(damage){
+ if(playerDead||playerDying)return;
+ const blocked=playerClass==="knight"&&playerBlockHeld;
+ const dealt=blocked?Math.max(1,damage*.18):damage;
+ playerHealth=Math.max(0,playerHealth-dealt);
+ if(blocked)addSpark(player.group.position.clone().add(new THREE.Vector3(0,1.1,0)),0xbfe8ff);
+ else if(playerHealth>0)player.stagger();
+ if(playerHealth<=0){playerDying=true;playerFallTimer=2.2;playerCombo=null;playerBlockHeld=false;playerInput.forward=playerInput.back=playerInput.left=playerInput.right=playerInput.sprint=false;releasePlayerBlock();player.fall();}
+ updateHUD();
+}
 function launchMageProjectile(skill,anchors){
  const from=worldAnchor(anchors?.tip,new THREE.Vector3(0,1.35,.25));
  const dir=aimDirection();
@@ -3381,23 +3410,32 @@ function launchArcherProjectile(skill,anchors){
  shot.position.copy(from);shot.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);scene.add(shot);
  projectiles.push({mesh:shot,dir,speed:isKnife?13:19,life:1.5,damage:isKnife?14:24,skill});
 }
-function wirePlayerCombat(){player.onCombatFX=(skill,anchors)=>{if(skill==="shoot"||skill==="shootc"||skill==="knife")launchArcherProjectile(skill,anchors);};}
+function wirePlayerCombat(){player.onCombatFX=(skill,anchors)=>{
+ if(skill==="shoot"||skill==="shootc"||skill==="knife")launchArcherProjectile(skill,anchors);
+ else if(skill==="fire")launchMageProjectile(skill,anchors);
+ else if(skill==="frost")castFrost();
+ else if(skill==="bolt")castLightning();
+};}
 wirePlayerCombat();
 function setPlayerClass(next){
- if((next!=="archer"&&next!=="knight")||next===playerClass)return;
- const position=player.group.position.clone();scene.remove(player.group);playerCombo=null;playerBlockHeld=false;
- playerClass=next;player=createKnightCharacter({cls:next,tier:5,female:false});
+ if(!["archer","knight","mage"].includes(next)||next===playerClass||playerDying||playerDead)return;
+ const position=player.group.position.clone();scene.remove(player.group);playerCombo=null;playerBlockHeld=false;releasePlayerBlock();
+ playerClass=next;
+ player=next==="mage"?createMageCharacter({cls:"mage",tier:5,female:false}):createKnightCharacter({cls:next,tier:5,female:false});
  player.group.name="PLAYER_LEVEL_5_"+next.toUpperCase();player.group.position.copy(position);player.group.rotation.y=playerHeading;scene.add(player.group);wirePlayerCombat();
- document.getElementById("choose-archer").classList.toggle("active",next==="archer");
- document.getElementById("choose-knight").classList.toggle("active",next==="knight");
+ for(const cls of ["archer","knight","mage"])document.getElementById("choose-"+cls).classList.toggle("active",next===cls);
  document.getElementById("combo-pad").style.display=next==="knight"?"grid":"none";
  document.getElementById("archer-pad").style.display=next==="archer"?"flex":"none";
+ document.getElementById("mage-pad").style.display=next==="mage"?"flex":"none";
  document.getElementById("block-button").style.display=next==="knight"?"flex":"none";
- const attack=document.getElementById("attack-button");attack.querySelector("small").textContent=next==="knight"?"ATTACK":"SHOOT";attack.setAttribute("aria-label",next==="knight"?"Attack":"Shoot arrow");
+ const attack=document.getElementById("attack-button");
+ attack.querySelector("small").textContent=next==="knight"?"ATTACK":next==="mage"?"CAST":"SHOOT";
+ attack.setAttribute("aria-label",next==="knight"?"Attack":next==="mage"?"Cast fireball":"Shoot arrow");
  updateHUD();
 }
 document.getElementById("combo-pad").style.display="none";
 document.getElementById("block-button").style.display="none";
+document.getElementById("mage-pad").style.display="none";
 
 function launchGuardKnife(g,anchors){
  const from=anchors?.knife?.getWorldPosition(new THREE.Vector3())||g.actor.group.position.clone().add(new THREE.Vector3(0,1.1,0));
@@ -3530,13 +3568,17 @@ addEventListener("keyup",e=>setPlayerKey(e.code,false));
 addEventListener("blur",()=>{Object.keys(playerInput).forEach(k=>playerInput[k]=false);resetStick();releasePlayerBlock();});
 document.getElementById("choose-archer").addEventListener("click",()=>setPlayerClass("archer"));
 document.getElementById("choose-knight").addEventListener("click",()=>setPlayerClass("knight"));
-document.getElementById("attack-button").addEventListener("pointerdown",e=>{e.preventDefault();if(playerClass==="knight")startPlayerCombo(0);else if(!player.isBusy()&&playerHealth>0)player.triggerSkill("shoot");});
+document.getElementById("choose-mage").addEventListener("click",()=>setPlayerClass("mage"));
+document.getElementById("attack-button").addEventListener("pointerdown",e=>{e.preventDefault();if(playerDead||playerDying)return;if(playerClass==="knight")startPlayerCombo(0);else if(!player.isBusy()&&playerHealth>0)player.triggerSkill(playerClass==="mage"?"fire":"shoot");});
 document.querySelectorAll(".combo-btn").forEach(button=>button.addEventListener("pointerdown",e=>{e.preventDefault();startPlayerCombo(Number(button.dataset.combo));}));
 document.getElementById("crouch-shot").addEventListener("pointerdown",e=>{e.preventDefault();if(playerClass==="archer"&&!player.isBusy()&&playerHealth>0)player.triggerSkill("shootc");});
-document.getElementById("archer-knife").addEventListener("pointerdown",e=>{e.preventDefault();if(playerClass==="archer"&&!player.isBusy()&&playerHealth>0)player.triggerSkill("knife");});
+document.getElementById("archer-knife").addEventListener("pointerdown",e=>{e.preventDefault();if(playerClass==="archer"&&!playerDead&&!playerDying&&!player.isBusy()&&playerHealth>0)player.triggerSkill("knife");});
+document.getElementById("mage-fire").addEventListener("pointerdown",e=>{e.preventDefault();if(playerClass==="mage"&&!playerDead&&!playerDying&&!player.isBusy()&&playerHealth>0)player.triggerSkill("fire");});
+document.getElementById("mage-frost").addEventListener("pointerdown",e=>{e.preventDefault();if(playerClass==="mage"&&!playerDead&&!playerDying&&!player.isBusy()&&playerHealth>0)player.triggerSkill("frost");});
+document.getElementById("mage-bolt").addEventListener("pointerdown",e=>{e.preventDefault();if(playerClass==="mage"&&!playerDead&&!playerDying&&!player.isBusy()&&playerHealth>0)player.triggerSkill("bolt");});
 const blockButton=document.getElementById("block-button");
 function releasePlayerBlock(){playerBlockHeld=false;blockButton.classList.remove("active");blockButton.setAttribute("aria-pressed","false");}
-blockButton.addEventListener("pointerdown",e=>{e.preventDefault();if(playerClass!=="knight"||playerCombo)return;playerBlockHeld=true;blockButton.classList.add("active");blockButton.setAttribute("aria-pressed","true");});
+blockButton.addEventListener("pointerdown",e=>{e.preventDefault();if(playerDead||playerDying||playerClass!=="knight"||playerCombo)return;playerBlockHeld=true;blockButton.classList.add("active");blockButton.setAttribute("aria-pressed","true");});
 blockButton.addEventListener("pointerup",releasePlayerBlock);blockButton.addEventListener("pointercancel",releasePlayerBlock);blockButton.addEventListener("lostpointercapture",releasePlayerBlock);
 
 let pointers=new Map(),last=null,lastPinch=0;
@@ -3559,17 +3601,18 @@ function animate(){
  player.update(dt);
  const ix=(playerInput.left?1:0)-(playerInput.right?1:0),iz=(playerInput.forward?1:0)-(playerInput.back?1:0);
  const mag=Math.hypot(ix,iz);
- if(mag>.001&&!playerCombo){
+ if(mag>.001&&!playerCombo&&!playerDying&&!playerDead){
   const sx=ix/mag,sz=iz/mag,fx=-Math.sin(playerCamYaw),fz=Math.cos(playerCamYaw);
   // This is the same horizontal camera-relative mapping used by index.html.
   const rx=Math.cos(playerCamYaw),rz=Math.sin(playerCamYaw);
   const dx=(rx*sx+fx*sz),dz=(rz*sx+fz*sz),speed=playerInput.sprint?9:3.15;
   player.group.position.x+=dx*speed*dt;player.group.position.z+=dz*speed*dt;
   playerHeading=Math.atan2(dx,dz);player.group.rotation.y=playerHeading;player.move=playerInput.sprint?"sprint_f":"walk_f";
- }else if(!playerCombo)player.move="idle";
- if(!playerCombo){player.group.position.x=THREE.MathUtils.clamp(player.group.position.x,-9.45,9.45);player.group.position.z=THREE.MathUtils.clamp(player.group.position.z,-9.45,9.45);player.group.rotation.y=playerHeading;}
- tickPlayerCombo(dt);
- if(playerClass==="knight"&&playerBlockHeld&&!playerCombo){player.group.position.y=0;applyKnightBlockPose({actor:player});}
+ }else if(!playerCombo&&!playerDying&&!playerDead)player.move="idle";
+ if(!playerCombo&&!playerDying&&!playerDead){player.group.position.x=THREE.MathUtils.clamp(player.group.position.x,-9.45,9.45);player.group.position.z=THREE.MathUtils.clamp(player.group.position.z,-9.45,9.45);player.group.rotation.y=playerHeading;}
+ if(!playerDying&&!playerDead)tickPlayerCombo(dt);
+ if(playerDying){playerFallTimer-=dt;if(playerFallTimer<=0){playerDying=false;playerDead=true;player.dead();}}
+ if(playerClass==="knight"&&playerBlockHeld&&!playerCombo&&!playerDying&&!playerDead){player.group.position.y=0;applyKnightBlockPose({actor:player});}
  const cp=Math.cos(playerCamPitch),px=player.group.position.x,pz=player.group.position.z,py=player.group.position.y;
  // Keep the same camera orbit direction as index.html, with a rightward target offset to frame the player left of centre.
  const halfHorizontal=Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*camera.aspect),screenShift=Math.tan(halfHorizontal*.28)*playerCamRadius;
