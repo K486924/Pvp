@@ -68,7 +68,7 @@ function castSpell(skill){
  const color=skill==="fire"?0xff7a1a:skill==="frost"?0x9fe8ff:0xbfe0ff;
  addBolt(from,target,color,skill==="fire"?28:skill==="frost"?22:25,skill);
 }
-player.onCombatFX=(skill,anchors,root)=>{if(!["fire","frost","bolt"].includes(skill))return;const from=player.group.position.clone().add(new THREE.Vector3(0,1.35,0));const target=guards.reduce((best,g)=>{const p=g.actor.group.position,d=p.distanceTo(player.group.position);return !best||d<best.d?{p,d}:best},null)?.p||from.clone().add(new THREE.Vector3(0,0,-7));const color=skill==="fire"?0xff7a1a:skill==="frost"?0x9fe8ff:0xbfe0ff;addBolt(from,target.clone().add(new THREE.Vector3(0,1,0)),color,skill==="fire"?28:22,skill);};
+player.onCombatFX=(skill,anchors,root)=>{if(!["fire","frost","bolt"].includes(skill))return;const from=player.group.position.clone().add(new THREE.Vector3(0,1.35,0));const aim=cameraDirection.lengthSq()>.001?cameraDirection.clone().normalize():new THREE.Vector3(Math.sin(playerCamYaw),0,-Math.cos(playerCamYaw));const target=from.clone().addScaledVector(aim,20);const color=skill==="fire"?0xff7a1a:skill==="frost"?0x9fe8ff:0xbfe0ff;addBolt(from,target.clone().add(new THREE.Vector3(0,1,0)),color,skill==="fire"?28:22,skill);};
 function updateGuards(dt){
  for(const g of guards){
   const a=g.actor,p=a.group.position,dx=player.group.position.x-p.x,dz=player.group.position.z-p.z,dist=Math.hypot(dx,dz),heading=Math.atan2(dx,dz);
