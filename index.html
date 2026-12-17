@@ -138,7 +138,6 @@ import { createStableHorse } from "./procedural-horse.js";
 (() => {
 'use strict';
 const gltfLoader=new GLTFLoader();
-const grassShaders=[];
 const SIZE=1500, HALF=750, MAP_ORIGIN=-300, SEED=7319;
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0xa9c0a0);
@@ -215,95 +214,17 @@ for(let z=CHUNK_MIN;z<=CHUNK_MAX;z++)for(let x=CHUNK_MIN;x<=CHUNK_MAX;x++)makeTe
 let rng=SEED;function rand(){rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296}
 function inVillage(x,z){return Math.hypot(x+35,z-25)<100}
 // Compact village footprint matched to the aerial map.
-const GRASS_STEP=.42;
-const villagePatches=[[-62,6,8,6],[-62,15,8,6],[-62,24,9,7],[-37,0,9,7],[-34,7,8,6],[-27,4,9,7],[-47,35,11,8],[-49,-12,8,6],[-13,1,8,6]];
 const PLAYER_HEIGHT_ESTIMATE=2.12;
 const HOUSE_TARGET_HEIGHT=PLAYER_HEIGHT_ESTIMATE*4;
 const HOUSE_SCALE=1.65;
-const villageHouses=[[-62,6,7,7],[-62,15,7,7],[-62,24,8,8],[-37,0,8,8],[-34,7,7,7],[-27,4,9,9]].map(([x,z,w,d])=>[x,z,w*HOUSE_SCALE,d*HOUSE_SCALE]);
-function villageGrassAllowed(x,z){
- if(!inVillage(x,z))return true;
- for(const h of villageHouses)if(Math.abs(x-h[0])<h[2]*.5+1.7&&Math.abs(z-h[1])<h[3]*.5+1.7)return false;
- if(Math.hypot(x+35,z-25)<5.2)return false;
- if(Math.abs(x+108)<2.1&&Math.abs(z+19.7)<1.05)return false;
- for(const p of villagePatches){
-  const dx=(x-p[0])/p[2],dz=(z-p[1])/p[3];
-  const edgeNoise=(hash(Math.floor(x*1.7),Math.floor(z*1.7))-.5)*.20;
-  if(dx*dx+dz*dz<1+edgeNoise)return true;
- }
- return false;
-}
-function grassCell(ix,iz,step=GRASS_STEP){
- const jx=(hash(ix+SEED,iz)-.5)*.52,jz=(hash(ix,iz-SEED)-.5)*.52;
- const x=MAP_ORIGIN+(ix+.5)*step+jx,z=MAP_ORIGIN+(iz+.5)*step+jz;
- return {x,z,y:heightAt(x,z),rotation:hash(ix+17,iz-31)*Math.PI*2,scale:.72+hash(ix-43,iz+79)*.62};
-}
-let grassTemplate=null,grassMaterialTemplate=null;
 const worldChunks=new Map(),chunkBuildQueue=[];
 let lastChunkUpdate=0;
 let fullMapMode=false,fullMapQueued=false,fullMapReady=false;
-let grassLoaded=false,forestLoaded=false,mapStatusElement=null;
+let forestLoaded=false,mapStatusElement=null;
 try{fullMapMode=localStorage.getItem('first-reach-full-map-v1')==='1'}catch(e){fullMapMode=false}
 const FULL_MAP_CHUNKS=(CHUNK_MAX-CHUNK_MIN+1)*(CHUNK_MAX-CHUNK_MIN+1);
 function chunkKey(cx,cz){return cx+','+cz}
-function buildGrassChunk(group,cx,cz){
- if(!grassTemplate)return;
- const chunkShaders=[];group.userData.grassShaders=chunkShaders;
- const root=grassTemplate;root.updateMatrixWorld(true);
- const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),centre=bounds.getCenter(new THREE.Vector3());
- const ns=.78/Math.max(.001,size.y);
- const normalise=new THREE.Matrix4().makeTranslation(-centre.x*ns,-bounds.min.y*ns,-centre.z*ns).multiply(new THREE.Matrix4().makeScale(ns,ns,ns));
- const sources=[];root.traverse(o=>{if(o.isMesh&&o.geometry&&o.material)sources.push(o)});
- const chunkCenterX=MAP_ORIGIN+(cx+.5)*CHUNK_SIZE,chunkCenterZ=MAP_ORIGIN+(cz+.5)*CHUNK_SIZE;
- const playerDistance=Math.hypot(chunkCenterX-player.group.position.x,chunkCenterZ-player.group.position.z);
- const grassStep=fullMapMode&&playerDistance>85?.82:GRASS_STEP;
- const minIx=Math.floor(cx*CHUNK_SIZE/grassStep),maxIx=Math.ceil((cx+1)*CHUNK_SIZE/grassStep)-1;
- const minIz=Math.floor(cz*CHUNK_SIZE/grassStep),maxIz=Math.ceil((cz+1)*CHUNK_SIZE/grassStep)-1;
- const cells=[];
- for(let iz=minIz;iz<=maxIz;iz++)for(let ix=minIx;ix<=maxIx;ix++){const p=grassCell(ix,iz,grassStep);if(Math.abs(p.x)<=HALF&&Math.abs(p.z)<=HALF&&villageGrassAllowed(p.x,p.z))cells.push(p)}
- for(const source of sources){
-  const mats=Array.isArray(source.material)?source.material.map(m=>m.clone()):source.material.clone();
-  for(const material of (Array.isArray(mats)?mats:[mats])){
-   material.roughness=.92;material.userData.chunkOwned=true;
-   material.onBeforeCompile=shader=>{
-    shader.uniforms.uGrassTime={value:0};
-    shader.vertexShader='uniform float uGrassTime;\n'+shader.vertexShader;
-    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\ntransformed.x += sin((instanceMatrix[3].x + instanceMatrix[3].z) * 0.075 + uGrassTime * 1.35) * transformed.y * 0.13;\n#endif');
-    grassShaders.push(shader);chunkShaders.push(shader);
-   };
-  }
-  const mesh=new THREE.InstancedMesh(source.geometry,mats,cells.length);
-  mesh.name='GRASS_CHUNK_'+cx+'_'+cz;mesh.frustumCulled=true;mesh.castShadow=false;mesh.receiveShadow=true;
-  const sourceMatrix=normalise.clone().multiply(source.matrixWorld),dummy=new THREE.Object3D(),world=new THREE.Matrix4();
-  cells.forEach((p,i)=>{dummy.position.set(p.x,p.y+.015,p.z);dummy.rotation.y=p.rotation;dummy.scale.setScalar(p.scale);dummy.updateMatrix();world.multiplyMatrices(dummy.matrix,sourceMatrix);mesh.setMatrixAt(i,world)});
-  mesh.instanceMatrix.needsUpdate=true;mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);mesh.computeBoundingSphere();group.add(mesh);
- }
-}
 let forestImpostorTemplate=null;
-let spawnWindTestMaterial=null;
-const spawnWindTestTrees=new THREE.Group();
-spawnWindTestTrees.name='SPAWN_WIND_TEST_TREES';
-scene.add(spawnWindTestTrees);
-function buildSpawnWindTestTrees(){
- if(!forestImpostorTemplate||spawnWindTestTrees.children.length)return;
- spawnWindTestMaterial=forestImpostorTemplate.material.clone();
- spawnWindTestMaterial.uniforms.uWindStrength.value=.42;
- spawnWindTestMaterial.uniforms.uWindSpeed.value=1.25;
- const windGeometry=new THREE.PlaneGeometry(2,2,1,8);
- windGeometry.boundingSphere=forestImpostorTemplate.geometry.boundingSphere.clone();
- const placements=[[-72,0,58],[-23,0,60],[-73,0,17],[-20,0,23]];
- placements.forEach(([x,y,z],i)=>{
-  const tree=forestImpostorTemplate.clone();
-  tree.geometry=windGeometry;
-  tree.material=spawnWindTestMaterial;
-  tree.position.set(x,heightAt(x,z),z);
-  tree.rotation.y=hash(910+i*17,430-i*11)*Math.PI*2;
-  tree.scale.setScalar(.92+hash(720+i*13,280-i*7)*.18);
-  tree.name='SPAWN_WIND_TEST_IMPOSTOR_'+(i+1);
-  tree.frustumCulled=true;
-  spawnWindTestTrees.add(tree);
- });
-}
 function buildForestChunk(group,cx,cz){
  if(!forestImpostorTemplate||group.userData.forestBuilt)return;
  group.userData.forestBuilt=true;
@@ -326,7 +247,6 @@ function createWorldChunk(cx,cz){
  const key=chunkKey(cx,cz);if(worldChunks.has(key))return;
  const group=new THREE.Group();group.name='WORLD_CHUNK_'+key;group.userData={cx,cz,lastUsed:performance.now()};scene.add(group);
  const chunk={group,cx,cz};worldChunks.set(key,chunk);
- buildGrassChunk(group,cx,cz);
  buildForestChunk(group,cx,cz);
  }
 function queueWorldChunk(cx,cz){
@@ -349,25 +269,13 @@ function updateWorldChunks(px,pz,now){
  for(const [key,ch] of worldChunks){
   if(Math.abs(ch.cx-pcx)>2||Math.abs(ch.cz-pcz)>2){
    scene.remove(ch.group);
-   const owned=new Set(ch.group.userData.grassShaders||[]);
-   for(let i=grassShaders.length-1;i>=0;i--)if(owned.has(grassShaders[i]))grassShaders.splice(i,1);
    ch.group.traverse(o=>{if(o.isMesh&&o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(m.userData?.chunkOwned)m.dispose()})}});
    ch.group.clear();worldChunks.delete(key);
   }
  }
 }
-function loadGrass(){
- gltfLoader.load('./assets/environment/ground/blade.glb',gltf=>{
-  grassTemplate=gltf.scene;grassLoaded=true;
-  for(const ch of worldChunks.values())buildGrassChunk(ch.group,ch.cx,ch.cz);
-  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)queueWorldChunk(Math.floor((player.group.position.x-MAP_ORIGIN)/CHUNK_SIZE)+dx,Math.floor((player.group.position.z-MAP_ORIGIN)/CHUNK_SIZE)+dz);
- },undefined,error=>console.error('Grass blade model failed to load:',error));
-}
-
-loadGrass();
 loadImpostor('./assets/tree/',{light:{dir:[-.45,.8,.55],intensity:2,ambient:.8}}).then(tree=>{
  forestImpostorTemplate=tree;forestLoaded=true;
- buildSpawnWindTestTrees();
  for(const ch of worldChunks.values())buildForestChunk(ch.group,ch.cx,ch.cz);
 }).catch(error=>console.error('T2 forest impostor failed to load:',error));
 const rockGeo=new THREE.DodecahedronGeometry(1,0),rockMat=new THREE.MeshStandardMaterial({color:0x77766b,roughness:1,flatShading:true});
@@ -1381,18 +1289,15 @@ function animate(now=0){
  const currentInterior=activeInterior();
  if(currentInterior){currentInterior.update(dt,player.group.position,time,dayTime);leaveHouseIfAtExit();}
  else enterHouseAIfReady();
- for(const shader of grassShaders)shader.uniforms.uGrassTime.value=time;
- const windTimeUniform=spawnWindTestMaterial?.uniforms?.uWindTime;
- if(windTimeUniform)windTimeUniform.value=time;
  updateWorldChunks(player.group.position.x,player.group.position.z,now);
  if(chunkBuildQueue.length){const next=chunkBuildQueue.shift();if(next.cx>=CHUNK_MIN&&next.cz>=CHUNK_MIN&&next.cx<=CHUNK_MAX&&next.cz<=CHUNK_MAX)createWorldChunk(next.cx,next.cz);}
  if(fullMapMode&&mapStatusElement){
-  const ready=worldChunks.size>=FULL_MAP_CHUNKS&&grassLoaded&&forestLoaded&&chunkBuildQueue.length===0;
+  const ready=worldChunks.size>=FULL_MAP_CHUNKS&&forestLoaded&&chunkBuildQueue.length===0;
   if(ready&&!fullMapReady){
    fullMapReady=true;
-   mapStatusElement.textContent='Entire map loaded: terrain, grass and distant T2 forest are ready.';
+   mapStatusElement.textContent='Entire map loaded: terrain and distant T2 forest are ready.';
   }else if(!fullMapReady){
-   mapStatusElement.textContent='Loading full map: '+worldChunks.size+' / '+FULL_MAP_CHUNKS+' chunks · grass '+(grassLoaded?'ready':'loading')+' · forest '+(forestLoaded?'ready':'loading');
+   mapStatusElement.textContent='Loading full map: '+worldChunks.size+' / '+FULL_MAP_CHUNKS+' chunks · forest '+(forestLoaded?'ready':'loading');
   }
   // Asset downloads and map generation run independently. Either may finish first,
   // so evaluate both readiness flags every frame instead of only on the map transition.
