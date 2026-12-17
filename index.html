@@ -254,7 +254,7 @@ let forestImpostorTemplate=null;
  grassAtlas.colorSpace=THREE.SRGBColorSpace;
  grassAtlas.magFilter=THREE.LinearFilter;grassAtlas.minFilter=THREE.LinearMipmapLinearFilter;
  grassAtlas.generateMipmaps=true;grassAtlas.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
- const grassMaterial=new THREE.MeshStandardMaterial({map:grassAtlas,color:0xd5e7bd,transparent:true,alphaTest:.22,side:THREE.DoubleSide,roughness:1,metalness:0,depthWrite:true});
+ const grassMaterial=new THREE.MeshStandardMaterial({map:grassAtlas,color:0xeaffd2,emissive:0x426b1d,emissiveIntensity:.55,transparent:true,alphaTest:.22,side:THREE.DoubleSide,roughness:1,metalness:0,depthWrite:true});
  grassMaterial.onBeforeCompile=shader=>{
   shader.uniforms.uTime=grassUniforms.uTime;shader.uniforms.uWindStrength=grassUniforms.uWindStrength;
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aAtlasOffset;\nuniform float uTime;\nuniform float uWindStrength;');
