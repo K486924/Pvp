@@ -22,9 +22,9 @@ button.active{background:#b4c987;color:#172015;border-color:#d7e8ae}
 <body>
 <div id="panel">
   <strong>GRASS WORLD · LOD TEST</strong>
-  <span style="font-size:10px;color:#c8d6bd">Near: blade.glb · Mid: crossed cards · Far: clump impostors</span>
+  <span style="font-size:10px;color:#c8d6bd">Near: crossed PNG cards · Mid: paired PNG cards · Far: PNG clump impostors</span>
   <span style="font-size:11px;color:#c8d6bd">Density</span>
-  <button data-count="700">Low</button><button data-count="1600" class="active">Medium</button><button data-count="2200">High</button><button data-count="2800">Extreme</button>
+  <button data-count="900">Low</button><button data-count="1800" class="active">Medium</button><button data-count="2600">High</button><button data-count="3400">Extreme</button>
   <button id="wind" class="active">Wind: ON</button>
   <div id="stats">FPS -- · Calls -- · Tris -- · LOD --</div>
 </div>
@@ -35,7 +35,6 @@ button.active{background:#b4c987;color:#172015;border-color:#d7e8ae}
 <script type="module">
 import * as THREE from 'three';
 import { createPeasant } from './starter-character.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9eb58f);
@@ -62,30 +61,19 @@ scene.add(player);
 playerAPI.move='idle';
 
 const worldSize=120,chunkSize=20,chunkCount=worldSize/chunkSize;
-let density=1600,windOn=true;
+let density=1800,windOn=true;
 const status=document.getElementById('status');
 const stats=document.getElementById('stats');
 const cardUniforms={uTime:{value:0},uWindStrength:{value:1}};
-const bladeUniforms={uTime:{value:0},uWindStrength:{value:1},uBladeHeight:{value:.9}};
 
-function makeAtlasSVG(){
- const palettes=[['#315b27','#568b35','#8ebd4c'],['#28552d','#4b803b','#9bc85b'],['#3c6428','#6f9638','#b4c85a'],['#27502a','#559044','#a4c75a'],['#345b32','#6f9a48','#c0d77a'],['#2e5528','#4d8432','#88b847'],['#3b5f2b','#779d42','#b6ca69'],['#295a36','#57965b','#9dc77c'],['#435c27','#78953a','#b5c65a'],['#28553b','#5d9868','#a4d28a']];
- let defs='',body='';
- for(let i=0;i<10;i++){
-  const ox=(i%5)*128,oy=Math.floor(i/5)*192,p=palettes[i];
-  defs+=`<linearGradient id="g${i}" x1="0" y1="1" x2=".8" y2="0"><stop offset="0" stop-color="${p[0]}"/><stop offset=".55" stop-color="${p[1]}"/><stop offset="1" stop-color="${p[2]}"/></linearGradient>`;
-  let paths='';const n=13+(i%4)*2;
-  for(let j=0;j<n;j++){
-   const root=27+((j*37+i*19)%74),tip=root-30+((j*23+i*11)%62),top=23+((j*29+i*13)%91),w=2.5+((j*7+i*3)%5)*.55,mid=(root+tip)/2+(j%2?8:-8);
-   const d=`M ${root} 184 C ${root-5} 142 ${mid-8} ${top+30} ${tip} ${top} C ${tip+2} ${top+35} ${mid+w} 145 ${root+w} 184 Z`;
-   paths+=`<path d="${d}" fill="url(#g${i})" opacity="${.76+((j*3)%4)*.06}"/><path d="M ${root+1} 181 Q ${mid} 112 ${tip} ${top+5}" fill="none" stroke="${p[2]}" stroke-width=".8" opacity=".32"/>`;
-  }
-  body+=`<g transform="translate(${ox},${oy})">${paths}</g>`;
- }
- return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" viewBox="0 0 640 384"><defs>${defs}</defs>${body}</svg>`;
-}
-const atlas=new THREE.TextureLoader().load('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(makeAtlasSVG()));
-atlas.colorSpace=THREE.SRGBColorSpace;atlas.magFilter=THREE.LinearFilter;atlas.minFilter=THREE.LinearMipmapLinearFilter;atlas.generateMipmaps=true;
+const atlas=new THREE.TextureLoader().load('./assets/environment/ground/grass-atlas.png',()=>{
+ status.textContent='PNG grass loaded · walk around to test automatic LOD';
+});
+atlas.colorSpace=THREE.SRGBColorSpace;
+atlas.magFilter=THREE.LinearFilter;
+atlas.minFilter=THREE.LinearMipmapLinearFilter;
+atlas.generateMipmaps=true;
+atlas.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
 
 function makeCardMaterial(){
  const m=new THREE.MeshStandardMaterial({map:atlas,transparent:true,alphaTest:.2,side:THREE.DoubleSide,roughness:1,metalness:0,depthWrite:true});
@@ -98,53 +86,53 @@ function makeCardMaterial(){
  m.customProgramCacheKey=()=> 'grass-world-cards-v2';return m;
 }
 const cardMat=makeCardMaterial();
-const cardGeo=new THREE.PlaneGeometry(.78,.95,1,5);cardGeo.translate(0,.475,0);
-const farGeo=new THREE.PlaneGeometry(1.2,.9,1,3);farGeo.translate(0,.45,0);
-
-let bladeGeo=null,bladeMat=null;
-function addBladeWind(mat){
- mat.onBeforeCompile=shader=>{
-  shader.uniforms.uTime=bladeUniforms.uTime;shader.uniforms.uWindStrength=bladeUniforms.uWindStrength;shader.uniforms.uBladeHeight=bladeUniforms.uBladeHeight;
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime;\nuniform float uWindStrength;\nuniform float uBladeHeight;');
-  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat h=clamp(position.y/max(uBladeHeight,.001),0.0,1.0);\nfloat phase=uTime*1.55+instanceMatrix[3].x*.3+instanceMatrix[3].z*.24;\ntransformed.x+=sin(phase)*uWindStrength*h*h*.12;\ntransformed.z+=cos(phase*.8)*uWindStrength*h*h*.085;');
- };
- mat.customProgramCacheKey=()=> 'grass-world-blade-v2';
+const cardGeo=new THREE.PlaneGeometry(.92,1.15,1,6);
+cardGeo.translate(0,.575,0);
+const cardPos=cardGeo.attributes.position,cardUV=cardGeo.attributes.uv;
+for(let i=0;i<cardPos.count;i++){
+ const bend=Math.sin(cardUV.getY(i)*Math.PI)*.075;
+ cardPos.setX(i,cardPos.getX(i)+(cardPos.getX(i)<0?-bend:bend));
 }
+cardPos.needsUpdate=true;cardGeo.computeVertexNormals();
+const farGeo=new THREE.PlaneGeometry(1.25,.92,1,3);
+farGeo.translate(0,.46,0);
+
 
 function seeded(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}}
 function atlasOffset(v){return [(v%5)*.2,Math.floor(v/5)===0?.5:0];}
 function clearChunk(chunk){
  for(const o of [...chunk.group.children]){
   chunk.group.remove(o);
-  if(o.geometry&&o.geometry!==cardGeo&&o.geometry!==farGeo&&o.geometry!==bladeGeo)o.geometry.dispose();
+  if(o.geometry&&o.geometry!==cardGeo&&o.geometry!==farGeo)o.geometry.dispose();
  }
  chunk.type='';
 }
 function makeChunkInstances(chunk,type){
- if(type==='near'&&(!bladeGeo||!bladeMat))type='mid';
  clearChunk(chunk);chunk.type=type;
  const count=density,rand=seeded(928371+chunk.cx*719+chunk.cz*997);
  const matrices=[],offsets=[];
  const dummy=new THREE.Object3D();
  for(let i=0;i<count;i++){
   const x=(rand()-.5)*chunkSize*.96,z=(rand()-.5)*chunkSize*.96;
-  // Leave a small walkable starting pocket around the spawned player.
   const wx=chunk.group.position.x+x,wz=chunk.group.position.z+z;
   if(Math.hypot(wx,wz)<1.15)continue;
-  matrices.push({x,y:0,z,yaw:rand()*Math.PI*2,scale:.72+rand()*.65});
+  matrices.push({x,y:0,z,yaw:rand()*Math.PI*2,scale:.78+rand()*.72});
   offsets.push(atlasOffset(Math.floor(rand()*10)));
  }
  const n=matrices.length;
  if(!n)return;
- const angles=type==='mid'?[0,Math.PI/3,2*Math.PI/3]:[0];
+ const angles=type==='near'?[0,Math.PI/3,2*Math.PI/3]:type==='mid'?[0,Math.PI/2]:[0];
  const geoBase=type==='far'?farGeo:cardGeo;
  for(const angle of angles){
   const geo=geoBase.clone();
-  if(type!=='near')geo.setAttribute('aAtlasOffset',new THREE.InstancedBufferAttribute(new Float32Array(offsets.flat()),2));
-  const material=type==='near'?bladeMat:cardMat;
-  const mesh=new THREE.InstancedMesh(type==='near'?bladeGeo:geo,material,n);
+  geo.setAttribute('aAtlasOffset',new THREE.InstancedBufferAttribute(new Float32Array(offsets.flat()),2));
+  const mesh=new THREE.InstancedMesh(geo,cardMat,n);
   for(let i=0;i<n;i++){
-   const t=matrices[i];dummy.position.set(t.x,0,t.z);dummy.rotation.set(0,t.yaw+angle,0);dummy.scale.setScalar(t.scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+   const t=matrices[i];
+   dummy.position.set(t.x,0,t.z);
+   dummy.rotation.set(0,t.yaw+angle,0);
+   dummy.scale.setScalar(type==='far'?t.scale*.82:t.scale);
+   dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
   }
   mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;chunk.group.add(mesh);
  }
@@ -229,8 +217,8 @@ function animate(now){
  const backX=-Math.sin(cameraYaw)*cameraDistance,backZ=-Math.cos(cameraYaw)*cameraDistance;
  camera.position.set(player.position.x+backX,player.position.y+4.1,player.position.z+backZ);
  camera.lookAt(look);
- cardUniforms.uTime.value=bladeUniforms.uTime.value=now*.001;
- cardUniforms.uWindStrength.value=bladeUniforms.uWindStrength.value=windOn?1:0;
+ cardUniforms.uTime.value=now*.001;
+ cardUniforms.uWindStrength.value=windOn?1:0;
  renderer.render(scene,camera);
  frames++;
  if(now-statsAt>700){
@@ -241,21 +229,9 @@ function animate(now){
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(innerWidth,innerHeight)});
 
-new GLTFLoader().load('./assets/environment/ground/blade.glb',gltf=>{
- let found=null;gltf.scene.traverse(o=>{if(!found&&o.isMesh)found=o});
- if(!found){status.textContent='blade.glb loaded but contains no mesh';return;}
- bladeGeo=found.geometry.clone();bladeGeo.computeBoundingBox();
- const b=bladeGeo.boundingBox,h=Math.max(.001,b.max.y-b.min.y);
- bladeGeo.translate(-(b.max.x+b.min.x)/2,-b.min.y,-(b.max.z+b.min.z)/2);bladeGeo.scale(.9/h,.9/h,.9/h);bladeGeo.computeBoundingSphere();
- bladeMat=Array.isArray(found.material)?found.material[0].clone():found.material.clone();
- bladeMat.side=THREE.DoubleSide;bladeMat.roughness=Math.max(bladeMat.roughness??.8,.75);addBladeWind(bladeMat);
- updateLOD(true);
- status.textContent='Player spawned · walk around to test automatic grass LOD';
- requestAnimationFrame(animate);
-},undefined,error=>{console.error(error);status.textContent='Could not load blade.glb';});
-
-// Build the card LODs first so the world is visible while the close-up GLB loads.
 updateLOD(true);
+requestAnimationFrame(animate);
+
 </script>
 </body>
 </html>
