@@ -31,7 +31,7 @@ button.active{background:#b4c987;color:#172015;border-color:#d7e8ae}
 <div id="status">Loading player and grass…</div>
 <div id="stickBase"><div id="stick"></div></div>
 <div id="hint">Use joystick / WASD to move · drag to orbit</div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import { createPeasant } from './starter-character.js';
@@ -121,6 +121,7 @@ function clearChunk(chunk){
  chunk.type='';
 }
 function makeChunkInstances(chunk,type){
+ if(type==='near'&&(!bladeGeo||!bladeMat))type='mid';
  clearChunk(chunk);chunk.type=type;
  const count=density,rand=seeded(928371+chunk.cx*719+chunk.cz*997);
  const matrices=[],offsets=[];
