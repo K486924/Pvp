@@ -1124,7 +1124,7 @@ function attackWithEquippedWeapon(){
  if(hasWoodenSword){
   if(player.triggerSkill('slash')){attackTimer=0;attackHitResolved=false;}
  }else{
-  player.punch();
+  if(player.punch()){attackTimer=0;attackHitResolved=false;}
  }
 }
 attackButton.addEventListener('pointerdown',e=>{e.preventDefault();attackWithEquippedWeapon()});
