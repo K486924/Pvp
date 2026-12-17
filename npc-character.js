@@ -1245,6 +1245,7 @@ export function createNPCCharacter(opt = {}) {
     };
 
     let seq = null;
+    let dashState = null;
     let seqIdx = 0;
     let seqTimer = 0;
     let combatAct = null;
@@ -1258,12 +1259,68 @@ export function createNPCCharacter(opt = {}) {
     function playSeq(s) {
       isDead = false;
       combatAct = null;
+      dashState = null;
       seq = s;
       seqIdx = 0;
       seqTimer = 0;
     }
 
-    function updateBowString(pull) {
+function computeDashPose(dir, u) {
+      const burst = Math.sin(Math.min(1, u / 0.78) * Math.PI);
+      const dive = Math.pow(burst, 0.65);
+      const recover = u > 0.72 ? (u - 0.72) / 0.28 : 0;
+      if (dir === 'n' || dir === 'ne' || dir === 'nw') {
+        const yawBank = dir === 'ne' ? -0.52 : dir === 'nw' ? 0.52 : 0;
+        const rollBank = dir === 'ne' ? -0.26 : dir === 'nw' ? 0.26 : 0;
+        return {
+          hips: [0.14 * dive, yawBank * 0.75 * dive, rollBank * 0.65 * dive],
+          torso: [0.76 * dive - 0.18 * recover, yawBank * 0.35 * dive, rollBank * 0.85 * dive],
+          head: [-0.58 * dive + 0.14 * recover, -yawBank * 0.65 * dive, -rollBank * 0.45 * dive],
+          hipL: [-1.08 * dive - 0.25 * recover, 0, 0.08 + rollBank * 0.2],
+          knL: [1.42 * dive + 0.35 * recover, 0, 0],
+          hipR: [0.92 * dive - 0.35 * recover, 0, -0.08 + rollBank * 0.15],
+          knR: [0.34 * dive + 0.55 * recover, 0, 0],
+          shR: [K && tier >= 1 ? -0.28 : 0.95 * dive, 0.15, -0.36 * dive - 0.14],
+          elR: [K && tier >= 1 ? -1.15 : -0.45 * dive - 0.2, 0, 0],
+          shL: [0.98 * dive, -0.15, 0.42 * dive + 0.14],
+          elL: [-0.48 * dive - 0.2, 0, 0],
+          y: [-0.22 * dive + 0.09 * Math.sin(u * Math.PI) - 0.12 * recover, 0, 0]
+        };
+      }
+      if (dir === 'e' || dir === 'w') {
+        const side = dir === 'e' ? -1 : 1;
+        return {
+          hips: [0.08 * dive, -side * 0.42 * dive, -side * 0.28 * dive],
+          torso: [0.24 * dive, -side * 0.28 * dive, -side * 0.48 * dive + side * 0.15 * recover],
+          head: [-0.18 * dive, side * 0.52 * dive, side * 0.32 * dive],
+          hipL: [dir === 'w' ? -0.58 * dive : 0.22 * dive, 0, dir === 'w' ? 0.62 * dive : 0.12],
+          knL: [dir === 'w' ? 0.95 * dive : 0.22 * dive, 0, 0],
+          hipR: [dir === 'e' ? -0.58 * dive : 0.22 * dive, 0, dir === 'e' ? -0.62 * dive : -0.12],
+          knR: [dir === 'e' ? 0.95 * dive : 0.22 * dive, 0, 0],
+          shR: [-0.35 * dive, 0, -0.65 * dive - 0.18],
+          elR: [-0.85 * dive - 0.25, 0, 0],
+          shL: [-0.35 * dive, 0, 0.65 * dive + 0.18],
+          elL: [-0.85 * dive - 0.25, 0, 0],
+          y: [-0.24 * dive + 0.11 * Math.sin(u * Math.PI) - 0.12 * recover, 0, 0]
+        };
+      }
+      return {
+        hips: [-0.12 * dive, 0.18 * dive, 0],
+        torso: [0.42 * dive - 0.12 * recover, -0.18 * dive, 0],
+        head: [-0.26 * dive, 0.12 * dive, 0],
+        hipL: [-0.88 * dive - 0.2 * recover, 0, 0.12],
+        knL: [1.35 * dive + 0.3 * recover, 0, 0],
+        hipR: [-0.45 * dive, 0, -0.12],
+        knR: [0.92 * dive + 0.3 * recover, 0, 0],
+        shR: [-0.82 * dive, 0, -0.45 * dive - 0.15],
+        elR: [-0.65 * dive - 0.25, 0, 0],
+        shL: [-0.82 * dive, 0, 0.45 * dive + 0.15],
+        elL: [-0.65 * dive - 0.25, 0, 0],
+        y: [-0.18 * dive + 0.16 * Math.sin(u * Math.PI) - 0.14 * recover, 0, 0]
+      };
+    }
+
+        function updateBowString(pull) {
       if (!fxAnchors.bowString) return;
       const r = fxAnchors.bowR;
       const D0 = 0.86 * r + 0.24;                    // hand -> string distance when relaxed
@@ -1381,14 +1438,20 @@ export function createNPCCharacter(opt = {}) {
       triggerSkill(skillName) {
         // Shooting while crouched automatically uses the crouched shot
         if (skillName === 'shoot' && String(api.move || '').startsWith('crouch')) skillName = 'shootc';
-        if (isDead || seq || !COMBAT_ACTS[skillName]) return false;
+        if (isDead || seq || dashState || !COMBAT_ACTS[skillName]) return false;
         combatAct = skillName;
         combatTimer = 0;
         combatFired = false;
         return true;
       },
+      triggerDash(dir = 'n') {
+        if (isDead || seq || combatAct || dashState) return false;
+        const valid = ['n', 's', 'e', 'w', 'ne', 'nw'].includes(dir) ? dir : 'n';
+        dashState = { dir: valid, t: 0, dur: 0.36 };
+        return true;
+      },
       isBusy() {
-        return !!combatAct || !!seq;
+        return !!combatAct || !!seq || !!dashState;
       },
       stagger() {
         if (!isDead && seq !== fallSeq) playSeq(staggerSeq);
@@ -1399,6 +1462,7 @@ export function createNPCCharacter(opt = {}) {
       dead() {
         seq = null;
         combatAct = null;
+        dashState = null;
         isDead = true;
         if (api.onBloodBurst) api.onBloodBurst(root.position);
       },
@@ -1406,17 +1470,19 @@ export function createNPCCharacter(opt = {}) {
         isDead = false;
         seq = null;
         combatAct = null;
+        dashState = null;
         api.move = nextState;
       },
       update(dt) {
         clock += dt;
+        if (dashState) { dashState.t += dt; if (dashState.t >= dashState.dur) dashState = null; }
         const T = JSON.parse(JSON.stringify(base));
         let rate = 13;
         const m = api.move || 'idle';
         // --- locomotion inertia (ramp up to sprint, run-out when stopping) ---
         const locoTarget = m.startsWith('sprint_') ? 2 : m.startsWith('walk_') ? 1 : 0;
         if (locoTarget > 0) lastLocoM = m;
-        if (isDead || seq || combatAct || !(m === 'idle' || locoTarget > 0)) {
+        if (isDead || seq || dashState || combatAct || !(m === 'idle' || locoTarget > 0)) {
           gait = 0;
         } else if (locoTarget > gait) {
           gait += (locoTarget - gait) * (1 - Math.exp(-dt / (locoTarget === 2 && gait >= 0.9 ? 0.55 : 0.16)));   // walk->sprint takes ~1s to peak
@@ -1441,6 +1507,9 @@ export function createNPCCharacter(opt = {}) {
             seqIdx++;
             if (seqIdx >= seq.length) seq = null;
           }
+        } else if (dashState) {
+          Object.assign(T, computeDashPose(dashState.dir, Math.min(1, dashState.t / dashState.dur)));
+          rate = 34;
         } else if (m === 'crouch') {
           const b = Math.sin(clock * 2.4);
           Object.assign(T, {
