@@ -1597,7 +1597,7 @@ export function createPeasant(opt = {}) {
           fxAnchors.setBowInHand(bowCombatDraw || (weaponSheathedOverride === null ? false : !weaponSheathedOverride));
         }
         if (handWeapon && weaponSheathedOverride !== null) {
-          moveHandWeapon(weaponSheathedOverride && !combatAct);
+          moveHandWeapon(weaponSheathedOverride === true);
         }
         updateBowString(stringPull);
 
