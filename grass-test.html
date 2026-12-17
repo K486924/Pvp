@@ -24,7 +24,7 @@ button.active{background:#b4c987;color:#172015;border-color:#d7e8ae}
   <strong>GRASS WORLD · LOD TEST</strong>
   <span style="font-size:10px;color:#c8d6bd">Near: blade.glb · Mid: crossed cards · Far: clump impostors</span>
   <span style="font-size:11px;color:#c8d6bd">Density</span>
-  <button data-count="500">Low</button><button data-count="1000" class="active">Medium</button><button data-count="1700">High</button><button data-count="2400">Extreme</button>
+  <button data-count="700">Low</button><button data-count="1600" class="active">Medium</button><button data-count="2200">High</button><button data-count="2800">Extreme</button>
   <button id="wind" class="active">Wind: ON</button>
   <div id="stats">FPS -- · Calls -- · Tris -- · LOD --</div>
 </div>
@@ -62,7 +62,7 @@ scene.add(player);
 playerAPI.move='idle';
 
 const worldSize=120,chunkSize=20,chunkCount=worldSize/chunkSize;
-let density=1000,windOn=true;
+let density=1600,windOn=true;
 const status=document.getElementById('status');
 const stats=document.getElementById('stats');
 const cardUniforms={uTime:{value:0},uWindStrength:{value:1}};
