@@ -112,7 +112,7 @@ const patchGroups={glb:new THREE.Group(),cross:new THREE.Group(),impostor:new TH
 patchGroups.glb.position.x=-15;patchGroups.cross.position.x=0;patchGroups.impostor.position.x=15;
 Object.values(patchGroups).forEach(g=>scene.add(g));
 let currentCount=800,windOn=true,glbGeometry=null,glbMaterial=null;
-function clearGroup(g){while(g.children.length){const o=g.children.pop();if(o.geometry&&o.geometry!==cardGeometry)o.geometry.dispose?.();if(o.material&&o.material!==cardMat&&o.material!==glbMaterial)o.material.dispose?.();}}
+function clearGroup(g){for(const o of [...g.children]){g.remove(o);if(o.geometry&&o.geometry!==cardGeometry&&o.geometry!==glbGeometry)o.geometry.dispose?.();if(o.material&&o.material!==cardMat&&o.material!==glbMaterial)o.material.dispose?.();}}
 function makeTransforms(count,patchX){
  const matrices=[],offsets=[];
  let seed=928371+Math.round(patchX*31)+count;
