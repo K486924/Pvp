@@ -972,6 +972,10 @@ export function createPeasant(opt = {}) {
     // Class Combat Action Keyframes:
     // Each keyframe: [time, overrideObj, stringPull0to1]
     const COMBAT_ACTS = {
+      // Unarmed three-hit combo from the character fight builder.
+      punch1: { d: 0.34, evTime: 99, keys: [[0, { shR: [-0.6, 0.3, -0.05], elR: [-1.9, 0, 0], shL: [-0.6, -0.3, 0.05], elL: [-1.9, 0, 0], torso: [0.1, 0, 0], head: [-0.06, 0.0, 0] }, 0], [0.14, { shR: [-0.6, 0.3, -0.05], elR: [-1.9, 0, 0], shL: [-1.5, -0.1, 0], elL: [-0.05, 0, 0], torso: [0.1, -0.45, 0], head: [-0.06, 0.315, 0] }, 0], [0.19, { shR: [-0.6, 0.3, -0.05], elR: [-1.9, 0, 0], shL: [-1.5, -0.1, 0], elL: [-0.05, 0, 0], torso: [0.1, -0.45, 0], head: [-0.06, 0.315, 0] }, 0], [0.34, { shR: [-0.6, 0.3, -0.05], elR: [-1.9, 0, 0], shL: [-0.6, -0.3, 0.05], elL: [-1.9, 0, 0], torso: [0.1, 0, 0], head: [-0.06, 0.0, 0] }, 0]] },
+      punch2: { d: 0.4, evTime: 99, keys: [[0, { shR: [-0.6, 0.3, -0.05], elR: [-1.9, 0, 0], shL: [-0.6, -0.3, 0.05], elL: [-1.9, 0, 0], torso: [0.1, 0, 0], head: [-0.06, 0.0, 0] }, 0], [0.16, { shR: [-1.5, 0.1, 0], elR: [-0.05, 0, 0], shL: [-0.6, -0.3, 0.05], elL: [-1.9, 0, 0], torso: [0.1, 0.55, 0], head: [-0.06, -0.385, 0] }, 0], [0.22, { shR: [-1.5, 0.1, 0], elR: [-0.05, 0, 0], shL: [-0.6, -0.3, 0.05], elL: [-1.9, 0, 0], torso: [0.1, 0.55, 0], head: [-0.06, -0.385, 0] }, 0], [0.4, { shR: [-0.6, 0.3, -0.05], elR: [-1.9, 0, 0], shL: [-0.6, -0.3, 0.05], elL: [-1.9, 0, 0], torso: [0.1, 0, 0], head: [-0.06, 0.0, 0] }, 0]] },
+      punch3: { d: 0.6, evTime: 99, keys: [[0, { shR: [-0.6, 0.3, -0.05], elR: [-1.9, 0, 0], shL: [-0.6, -0.3, 0.05], elL: [-1.9, 0, 0], torso: [0.1, 0, 0], head: [-0.06, 0.0, 0], hipR: [0, 0, 0], knR: [0.05, 0, 0] }, 0], [0.24, { shR: [-0.7, 0, -0.7], elR: [-1.2, 0, 0], shL: [-0.7, 0, 0.7], elL: [-1.2, 0, 0], torso: [0.1, -0.5, 0], head: [-0.06, 0.35, 0], hipR: [-1.5, 0, -0.35], knR: [0.15, 0, 0] }, 0], [0.33, { shR: [-0.7, 0, -0.7], elR: [-1.2, 0, 0], shL: [-0.7, 0, 0.7], elL: [-1.2, 0, 0], torso: [0.1, -0.5, 0], head: [-0.06, 0.35, 0], hipR: [-1.5, 0, -0.35], knR: [0.15, 0, 0] }, 0], [0.6, { shR: [-0.6, 0.3, -0.05], elR: [-1.9, 0, 0], shL: [-0.6, -0.3, 0.05], elL: [-1.9, 0, 0], torso: [0.1, 0, 0], head: [-0.06, 0.0, 0], hipR: [0, 0, 0], knR: [0.05, 0, 0] }, 0]] },
       // 3-Stage Diagonal Overhead Slash (Knight)
       slash: {
         d: 0.78,
@@ -1052,6 +1056,8 @@ export function createPeasant(opt = {}) {
     };
 
     let seq = null;
+    let dashState = null;
+    let comboIndex = 0;
     let seqIdx = 0;
     let seqTimer = 0;
     let combatAct = null;
@@ -1059,6 +1065,61 @@ export function createPeasant(opt = {}) {
     let combatFired = false;
     let isDead = false;
     let clock = 0;
+
+    function computeDashPose(dir, u) {
+      const burst = Math.sin(Math.min(1, u / 0.78) * Math.PI);
+      const dive = Math.pow(burst, 0.65);
+      const recover = u > 0.72 ? (u - 0.72) / 0.28 : 0;
+      if (dir === 'n' || dir === 'ne' || dir === 'nw') {
+        const yawBank = dir === 'ne' ? -0.52 : dir === 'nw' ? 0.52 : 0;
+        const rollBank = dir === 'ne' ? -0.26 : dir === 'nw' ? 0.26 : 0;
+        return {
+          hips: [0.14 * dive, yawBank * 0.75 * dive, rollBank * 0.65 * dive],
+          torso: [0.76 * dive - 0.18 * recover, yawBank * 0.35 * dive, rollBank * 0.85 * dive],
+          head: [-0.58 * dive + 0.14 * recover, -yawBank * 0.65 * dive, -rollBank * 0.45 * dive],
+          hipL: [-1.08 * dive - 0.25 * recover, 0, 0.08 + rollBank * 0.2],
+          knL: [1.42 * dive + 0.35 * recover, 0, 0],
+          hipR: [0.92 * dive - 0.35 * recover, 0, -0.08 + rollBank * 0.15],
+          knR: [0.34 * dive + 0.55 * recover, 0, 0],
+          shR: [K && tier >= 1 ? -0.28 : 0.95 * dive, 0.15, -0.36 * dive - 0.14],
+          elR: [K && tier >= 1 ? -1.15 : -0.45 * dive - 0.2, 0, 0],
+          shL: [0.98 * dive, -0.15, 0.42 * dive + 0.14],
+          elL: [-0.48 * dive - 0.2, 0, 0],
+          y: [-0.22 * dive + 0.09 * Math.sin(u * Math.PI) - 0.12 * recover, 0, 0]
+        };
+      }
+      if (dir === 'e' || dir === 'w') {
+        const side = dir === 'e' ? -1 : 1;
+        return {
+          hips: [0.08 * dive, -side * 0.42 * dive, -side * 0.28 * dive],
+          torso: [0.24 * dive, -side * 0.28 * dive, -side * 0.48 * dive + side * 0.15 * recover],
+          head: [-0.18 * dive, side * 0.52 * dive, side * 0.32 * dive],
+          hipL: [dir === 'w' ? -0.58 * dive : 0.22 * dive, 0, dir === 'w' ? 0.62 * dive : 0.12],
+          knL: [dir === 'w' ? 0.95 * dive : 0.22 * dive, 0, 0],
+          hipR: [dir === 'e' ? -0.58 * dive : 0.22 * dive, 0, dir === 'e' ? -0.62 * dive : -0.12],
+          knR: [dir === 'e' ? 0.95 * dive : 0.22 * dive, 0, 0],
+          shR: [-0.35 * dive, 0, -0.65 * dive - 0.18],
+          elR: [-0.85 * dive - 0.25, 0, 0],
+          shL: [-0.35 * dive, 0, 0.65 * dive + 0.18],
+          elL: [-0.85 * dive - 0.25, 0, 0],
+          y: [-0.24 * dive + 0.11 * Math.sin(u * Math.PI) - 0.12 * recover, 0, 0]
+        };
+      }
+      return {
+        hips: [-0.12 * dive, 0.18 * dive, 0],
+        torso: [0.42 * dive - 0.12 * recover, -0.18 * dive, 0],
+        head: [-0.26 * dive, 0.12 * dive, 0],
+        hipL: [-0.88 * dive - 0.2 * recover, 0, 0.12],
+        knL: [1.35 * dive + 0.3 * recover, 0, 0],
+        hipR: [-0.45 * dive, 0, -0.12],
+        knR: [0.92 * dive + 0.3 * recover, 0, 0],
+        shR: [-0.82 * dive, 0, -0.45 * dive - 0.15],
+        elR: [-0.65 * dive - 0.25, 0, 0],
+        shL: [-0.82 * dive, 0, 0.45 * dive + 0.15],
+        elL: [-0.65 * dive - 0.25, 0, 0],
+        y: [-0.18 * dive + 0.16 * Math.sin(u * Math.PI) - 0.14 * recover, 0, 0]
+      };
+    }
 
     function playSeq(s) {
       isDead = false;
@@ -1203,8 +1264,23 @@ export function createPeasant(opt = {}) {
         combatFired = false;
         return true;
       },
+      isDashing() { return !!dashState; },
+      getDashState() { return dashState; },
+      triggerDash(dir = 'n') {
+        if (isDead || seq || dashState) return false;
+        const valid = ['n', 's', 'e', 'w', 'ne', 'nw'].includes(dir) ? dir : 'n';
+        combatAct = null;
+        dashState = { dir: valid, t: 0, dur: 0.36 };
+        return true;
+      },
+      punch() {
+        if (api.isBusy()) return false;
+        const started = api.triggerSkill('punch' + (comboIndex % 3 + 1));
+        if (started) comboIndex++;
+        return started;
+      },
       isBusy() {
-        return !!combatAct || !!seq;
+        return !!combatAct || !!seq || !!dashState;
       },
       stagger() {
         if (!isDead && seq !== fallSeq) playSeq(staggerSeq);
@@ -1215,6 +1291,7 @@ export function createPeasant(opt = {}) {
       dead() {
         seq = null;
         combatAct = null;
+        dashState = null;
         isDead = true;
         if (api.onBloodBurst) api.onBloodBurst(root.position);
       },
@@ -1222,10 +1299,15 @@ export function createPeasant(opt = {}) {
         isDead = false;
         seq = null;
         combatAct = null;
+        dashState = null;
         api.move = nextState;
       },
       update(dt) {
         clock += dt;
+        if (dashState) {
+          dashState.t += dt;
+          if (dashState.t >= dashState.dur) dashState = null;
+        }
         const T = JSON.parse(JSON.stringify(base));
         let rate = 13;
         const m = benchPoseOverride || api.move || 'idle';
@@ -1243,6 +1325,9 @@ export function createPeasant(opt = {}) {
             seqIdx++;
             if (seqIdx >= seq.length) seq = null;
           }
+        } else if (dashState) {
+          Object.assign(T, computeDashPose(dashState.dir, Math.min(1, dashState.t / dashState.dur)));
+          rate = 34;
         } else if (m === 'sit' || m === 'sitRelax' || m === 'sitLap') {
           const relaxing = m === 'sitRelax';
           const lap = m === 'sitLap';
