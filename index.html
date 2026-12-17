@@ -1133,7 +1133,7 @@ function attackWithEquippedWeapon(){
 }
 attackButton.addEventListener('pointerdown',e=>{e.preventDefault();attackWithEquippedWeapon()});
 const menu=document.createElement('div');menu.id='game-menu';
-menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><div class="gender-label">CHOOSE YOUR CHARACTER</div><div class="gender-picker"><button class="gender-option selected" id="gender-male" type="button" aria-pressed="true">MALE</button><button class="gender-option" id="gender-female" type="button" aria-pressed="false">FEMALE</button></div><button id="customize-character" type="button" style="margin-top:14px;min-width:190px;padding:12px 18px;border:1px solid #a9a58a88;background:#111b16b8;color:#e8d8b1;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">CUSTOMIZE CHARACTER</button><div id="character-customizer" style="display:none;width:min(340px,88vw);margin-top:12px;padding:14px;border:1px solid #d8b66a88;border-radius:7px;background:#101914ee;text-align:left"><div style="font:10px system-ui;letter-spacing:.16em;color:#e4c77f;margin-bottom:10px">APPEARANCE</div><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">HAIRSTYLE</label><select id="character-hair-style" style="width:100%;padding:9px;background:#202a22;color:#f1eee2;border:1px solid #8e896f;border-radius:4px"></select><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:10px 0 5px">HAIR COLOUR</label><input id="character-hair-color" type="color" style="width:100%;height:38px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:10px 0 5px">SKIN TONE</label><input id="character-skin-color" type="color" style="width:100%;height:38px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><div style="height:1px;background:#d8b66a44;margin:12px 0 8px"></div><div style="font:10px system-ui;letter-spacing:.14em;color:#e4c77f;margin:4px 0 2px">PEASANT CLOTHING</div><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">TOP COLOUR</label><input id="character-top-color" type="color" style="width:100%;height:34px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">BOTTOM COLOUR</label><input id="character-bottom-color" type="color" style="width:100%;height:34px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">ACCENT COLOUR</label><input id="character-accent-color" type="color" style="width:100%;height:34px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><div style="font:9px system-ui;color:#9d9a88;margin-top:8px">Changes save automatically on this device.</div></div><div id="download-status" role="status" aria-live="polite" style="margin-top:14px;width:min(300px,84vw);padding:12px 14px;border:1px solid #d8b66a88;border-radius:7px;background:rgba(10,16,12,.94);font:10px/1.5 system-ui;color:#e8d8b1;text-align:left">Preparing PVP for the first time…</div><div style="width:min(300px,84vw);height:5px;background:#ffffff22;margin-top:7px;border-radius:9px;overflow:hidden"><div id="download-progress" style="height:100%;width:0;background:#d8b66a;transition:width .2s"></div></div><button id="start-game" disabled style="opacity:.45">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
+menu.innerHTML='<div class="menu-mark">THE FIRST REACH</div><div class="menu-rule"></div><div class="menu-subtitle">A WORLD WAITING BEYOND THE VILLAGE</div><div class="gender-label">CHOOSE YOUR CHARACTER</div><div class="gender-picker"><button class="gender-option selected" id="gender-male" type="button" aria-pressed="true">MALE</button><button class="gender-option" id="gender-female" type="button" aria-pressed="false">FEMALE</button></div><button id="customize-character" type="button" style="margin-top:14px;min-width:190px;padding:12px 18px;border:1px solid #a9a58a88;background:#111b16b8;color:#e8d8b1;font:700 11px system-ui;letter-spacing:.14em;border-radius:3px">CUSTOMIZE CHARACTER</button><div id="character-customizer" style="display:none;width:min(340px,88vw);margin-top:12px;padding:14px;border:1px solid #d8b66a88;border-radius:7px;background:#101914ee;text-align:left"><div style="font:10px system-ui;letter-spacing:.16em;color:#e4c77f;margin-bottom:10px">APPEARANCE</div><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">HAIRSTYLE</label><select id="character-hair-style" style="width:100%;padding:9px;background:#202a22;color:#f1eee2;border:1px solid #8e896f;border-radius:4px"></select><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:10px 0 5px">HAIR COLOUR</label><input id="character-hair-color" type="color" style="width:100%;height:38px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:10px 0 5px">SKIN TONE</label><input id="character-skin-color" type="color" style="width:100%;height:38px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><div style="height:1px;background:#d8b66a44;margin:12px 0 8px"></div><div style="font:10px system-ui;letter-spacing:.14em;color:#e4c77f;margin:4px 0 2px">PEASANT CLOTHING</div><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">TOP COLOUR</label><input id="character-top-color" type="color" style="width:100%;height:34px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">BOTTOM COLOUR</label><input id="character-bottom-color" type="color" style="width:100%;height:34px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><label style="display:block;font:10px system-ui;color:#c2c0ad;margin:8px 0 5px">ACCENT COLOUR</label><input id="character-accent-color" type="color" style="width:100%;height:34px;background:#202a22;border:1px solid #8e896f;border-radius:4px"/><div style="font:9px system-ui;color:#9d9a88;margin-top:8px">Changes save automatically on this device.</div></div><div id="download-status" role="status" aria-live="polite" style="margin-top:14px;width:min(300px,84vw);padding:12px 14px;border:1px solid #d8b66a88;border-radius:7px;background:rgba(10,16,12,.94);font:10px/1.5 system-ui;color:#e8d8b1;text-align:left">Preparing PVP for the first time…</div><div style="width:min(300px,84vw);height:5px;background:#ffffff22;margin-top:7px;border-radius:9px;overflow:hidden"><div id="download-progress" style="height:100%;width:0;background:#d8b66a;transition:width .2s"></div></div><button id="start-game">START GAME</button><div class="menu-foot">VILLAGE · FRONTIER · ADVENTURE</div>';
 document.body.appendChild(menu);
 let gameStarted=false;
 const GAME_CACHE='first-reach-assets-v43';
@@ -1168,8 +1168,28 @@ async function syncAssetFiles(paths,label){
  }
  writeAssetMeta(meta);return {checked,updated};
 }
+let assetUpdateMessage='GAME UPDATED';
+let assetUpdateFinished=false;
+let updateToast=null,updateToastTimer=0;
+function showAssetUpdateToast(){
+ if(!gameStarted||!assetUpdateFinished)return;
+ if(!updateToast){
+  updateToast=document.createElement('div');
+  updateToast.id='asset-update-toast';
+  updateToast.style.cssText='position:fixed;z-index:120;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100vw - 28px);padding:9px 15px;border:1px solid #d8b66a;border-radius:7px;background:rgba(14,22,16,.94);color:#f1dfae;font:800 10px system-ui;letter-spacing:.12em;text-align:center;box-shadow:0 4px 18px #0008;pointer-events:none;opacity:0;transition:opacity .18s';
+  document.body.appendChild(updateToast);
+ }
+ updateToast.textContent=assetUpdateMessage;
+ updateToast.style.opacity='1';
+ clearTimeout(updateToastTimer);
+ updateToastTimer=setTimeout(()=>{if(updateToast)updateToast.style.opacity='0';},3000);
+ requestAnimationFrame(()=>{
+  const dismiss=()=>{if(updateToast)updateToast.style.opacity='0';clearTimeout(updateToastTimer);document.removeEventListener('pointerdown',dismiss,true);};
+  document.addEventListener('pointerdown',dismiss,true);
+ });
+}
 async function prepareGameAssets(){
- startButton.disabled=true;startButton.style.opacity='.45';gameAssetsReady=false;fullMapReady=false;
+ gameAssetsReady=false;fullMapReady=false;
  downloadStatus.textContent='Checking for game updates…';
  try{
   if('serviceWorker'in navigator)await navigator.serviceWorker.register('./sw.js');
@@ -1177,11 +1197,15 @@ async function prepareGameAssets(){
   const result=await syncAssetFiles([...GAME_FILES,...MAP_FILES],'PVP UPDATE');
   try{localStorage.setItem('first-reach-full-map-v1','1')}catch(e){}
   fullMapMode=true;fullMapQueued=false;gameAssetsReady=true;
+  assetUpdateMessage=result.updated?('GAME UPDATED · '+result.updated+' FILE(S)'):'GAME IS UP TO DATE';
+  assetUpdateFinished=true;
   downloadStatus.textContent=result.updated?result.updated+' file(s) updated. Preparing the complete map…':'Files are up to date. Preparing the complete map…';
+  showAssetUpdateToast();
   if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
  }catch(error){
-  downloadStatus.textContent='Could not finish setup: '+(error.message||error)+'. Check your connection and reload.';
+  downloadStatus.textContent='Background update unavailable: '+(error.message||error)+'. The current session can continue.';
   gameAssetsReady=false;
+  console.warn('Background game asset update failed:',error);
  }
 }
 prepareGameAssets();
@@ -1202,14 +1226,14 @@ maleChoice.addEventListener('click',()=>chooseGender(false));
 femaleChoice.addEventListener('click',()=>chooseGender(true));
 chooseGender(selectedFemale);
 startButton.addEventListener('click',()=>{
- if(!gameAssetsReady||(fullMapMode&&!fullMapReady))return;
+ if(gameStarted)return;
  const oldPlayer=player,position=oldPlayer.group.position.clone();
  scene.remove(oldPlayer.group);
  player=createPeasant(playerLookOptions(hasWoodenSword?'knight':'starter',hasWoodenSword?1:0));
  const updatePlayerOnGround=player.update.bind(player);player.update=function(dt){updatePlayerOnGround(dt);if(activeInterior())player.group.position.y-=100;};
  player.group.position.copy(position);player.group.rotation.y=playerHeading;
  player.group.name='PLAYER_STARTER_VILLAGER';scene.add(player.group);
- gameStarted=true;spiderSpawnTimer=10;menu.classList.add('hidden');mobileHud.classList.add('visible');inventoryBadge.classList.add('visible');chatToggle.style.display=networkState.peer?'block':'none';mpOpen.style.display='none';syncFullscreenButton();
+ gameStarted=true;spiderSpawnTimer=10;menu.classList.add('hidden');mobileHud.classList.add('visible');inventoryBadge.classList.add('visible');chatToggle.style.display=networkState.peer?'block':'none';mpOpen.style.display='none';syncFullscreenButton();showAssetUpdateToast();
 });
 
 
