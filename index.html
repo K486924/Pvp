@@ -47,6 +47,10 @@
 #attack-button{position:absolute;right:25px;bottom:calc(35px + env(safe-area-inset-bottom));width:82px;height:82px;border:1px solid #e8c77c;border-radius:50%;background:radial-gradient(circle at 35% 25%,#765b3d,#241c16 72%);color:#f4dfaa;box-shadow:0 5px 20px #0008;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:auto;touch-action:none}
 #attack-button span{font-size:29px;line-height:1}#attack-button small{font-size:9px;font-weight:800;letter-spacing:.12em}
 #attack-button:active{transform:scale(.94);background:#8a6039}
+#dash-button{position:absolute;right:32px;bottom:calc(128px + env(safe-area-inset-bottom));width:68px;height:56px;border:1px solid #8fc8df;border-radius:13px;background:linear-gradient(145deg,#25495aee,#14232c);color:#d9f4ff;box-shadow:0 5px 18px #0008;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:900 11px system-ui;letter-spacing:.12em;pointer-events:auto;touch-action:none}
+#dash-button span{font-size:19px;line-height:1}#dash-button:active{transform:scale(.94);background:#34718a}#dash-button:disabled{opacity:.48;filter:saturate(.55)}
+#dodge-message{position:absolute;left:50%;top:27%;transform:translate(-50%,-50%) scale(.92);padding:9px 18px;border:1px solid #9de4ff;border-radius:7px;background:rgba(8,25,34,.88);color:#d9f5ff;font:900 17px system-ui;letter-spacing:.22em;text-shadow:0 0 12px #59c9ff;box-shadow:0 0 22px #39bdf855;opacity:0;transition:opacity .12s,transform .12s;white-space:nowrap;pointer-events:none}
+#dodge-message.visible{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #take-prompt{position:fixed;z-index:65;display:none;min-width:150px;padding:10px 14px;border:1px solid #d8b66a;border-radius:8px;background:rgba(20,18,14,.94);color:#f4dfaa;font:800 11px system-ui;letter-spacing:.12em;box-shadow:0 5px 18px #0009;touch-action:none;user-select:none;-webkit-user-select:none}
 #take-prompt.visible{display:block}
 #take-prompt:after{content:'';position:absolute;left:7px;right:7px;bottom:4px;height:3px;border-radius:4px;background:linear-gradient(90deg,#d8b66a var(--take-progress,0%),#ffffff28 var(--take-progress,0%))}
@@ -950,6 +954,7 @@ function updateStableInteraction(){
 const inventoryBadge=document.createElement('div');inventoryBadge.id='inventory-badge';inventoryBadge.textContent=hasWoodenSword?'INVENTORY · WOODEN SWORD':'INVENTORY · EMPTY';document.body.appendChild(inventoryBadge);
 refreshInventoryBadge();
 let nearbyCrate=false,takeHeld=false,takeProgress=0,crateCollected=hasWoodenSword,attackTimer=-1,attackHitResolved=false;
+let activeDashMove=null,dashCooldown=0,dodgeInvulnerability=0,dodgeMessageTimer=null;
 const spawnSpiders=[];let spiderKills=0,spiderSpawnTimer=-1,spiderSpawningFinished=false,spiderWave=0;
 const spawnSpiderBodyMat=new THREE.MeshStandardMaterial({color:0x48221c,roughness:.88}),spawnSpiderLegMat=new THREE.MeshStandardMaterial({color:0x211512,roughness:.9}),spawnSpiderEyeMat=new THREE.MeshBasicMaterial({color:0xff3828});
 function makeSpawnSpider(x,z){
@@ -1084,7 +1089,7 @@ addEventListener('keyup',e=>{setPlayerKey(e.code,false);if(e.code==='KeyE')endTa
 addEventListener('blur',()=>{Object.keys(playerInput).forEach(k=>playerInput[k]=false)});
 const mobileHud=document.createElement('div');
 mobileHud.id='mobile-hud';
-mobileHud.innerHTML='<div id="vitals-hud"><div id="vitals-top"><span>LEVEL <b id="player-level">1</b></span><span>HEALTH</span></div><div id="health-track"><div id="health-fill"></div></div><div id="health-value">80 / 80 HP</div><button id="weapon-toggle" type="button" aria-label="Sheathe sword"><span class="weapon-icon">⚔</span><span class="weapon-label">SWORD · HAND</span></button></div><div id="stick-base"><div id="stick-knob"></div></div><button id="run-toggle" aria-pressed="false">RUN</button><button id="attack-button" aria-label="Attack"><span>⚔</span><small>ATTACK</small></button>';
+mobileHud.innerHTML='<div id="vitals-hud"><div id="vitals-top"><span>LEVEL <b id="player-level">1</b></span><span>HEALTH</span></div><div id="health-track"><div id="health-fill"></div></div><div id="health-value">80 / 80 HP</div><button id="weapon-toggle" type="button" aria-label="Sheathe sword"><span class="weapon-icon">⚔</span><span class="weapon-label">SWORD · HAND</span></button></div><div id="stick-base"><div id="stick-knob"></div></div><button id="run-toggle" aria-pressed="false">RUN</button><button id="dash-button" type="button" aria-label="Dash and dodge"><span>➤</span>DASH</button><button id="attack-button" aria-label="Attack"><span>⚔</span><small>ATTACK</small></button><div id="dodge-message" aria-live="polite">DODGED!</div>';
 document.body.appendChild(mobileHud);
 const healthFill=document.getElementById('health-fill'),healthValue=document.getElementById('health-value'),levelValue=document.getElementById('player-level');
 function refreshPlayerVitals(){const ratio=playerMaxHealth>0?Math.max(0,Math.min(1,playerHealth/playerMaxHealth)):0;healthFill.style.width=(ratio*100)+'%';healthValue.textContent=Math.ceil(playerHealth)+' / '+playerMaxHealth+' HP';levelValue.textContent=String(playerLevel);}
@@ -1125,6 +1130,20 @@ stickBase.addEventListener('pointercancel',resetStick);
 const runButton=document.getElementById('run-toggle');
 runButton.addEventListener('click',()=>{runEnabled=!runEnabled;playerInput.sprint=runEnabled;runButton.classList.toggle('active',runEnabled);runButton.setAttribute('aria-pressed',String(runEnabled))});
 const attackButton=document.getElementById('attack-button');attackButton.disabled=false;attackButton.querySelector('span').textContent=hasWoodenSword?'⚔':'✊';
+const dashButton=document.getElementById('dash-button'),dodgeMessage=document.getElementById('dodge-message');
+function showDodgeMessage(){dodgeMessage.classList.add('visible');if(dodgeMessageTimer)clearTimeout(dodgeMessageTimer);dodgeMessageTimer=setTimeout(()=>{dodgeMessage.classList.remove('visible');dodgeMessageTimer=null;},650);}
+function triggerPlayerDash(){
+ if(!gameStarted||dashCooldown>0||activeDashMove||mountedHorseIndex>=0)return;
+ const ix=(playerInput.left?1:0)-(playerInput.right?1:0),iz=(playerInput.forward?1:0)-(playerInput.back?1:0),mag=Math.hypot(ix,iz);
+ let dx,dz;
+ if(mag>.001){const sx=ix/mag,sz=iz/mag,fx=-Math.sin(playerCamYaw),fz=Math.cos(playerCamYaw),rx=Math.cos(playerCamYaw),rz=Math.sin(playerCamYaw);dx=rx*sx+fx*sz;dz=rz*sx+fz*sz;}
+ else{dx=Math.sin(playerHeading);dz=Math.cos(playerHeading);}
+ const angle=Math.atan2(dx,dz)-playerHeading,wrapped=Math.atan2(Math.sin(angle),Math.cos(angle)),abs=Math.abs(wrapped);let dir;
+ if(abs<Math.PI/8)dir='n';else if(abs>7*Math.PI/8)dir='s';else if(wrapped>3*Math.PI/8&&wrapped<5*Math.PI/8)dir='w';else if(wrapped< -3*Math.PI/8&&wrapped> -5*Math.PI/8)dir='e';else dir=wrapped>0?'nw':'ne';
+ if(!player.triggerDash(dir))return;
+ activeDashMove={dx,dz,remaining:.36};dashCooldown=.55;dodgeInvulnerability=.36;player.group.userData.dodgeInvulnerable=true;showDodgeMessage();
+}
+dashButton.addEventListener('pointerdown',e=>{e.preventDefault();triggerPlayerDash();});
 let swordSheathed=false;
 const weaponToggle=document.getElementById('weapon-toggle');
 function refreshWeaponToggle(){
@@ -1286,6 +1305,7 @@ function animate(now=0){
  topJet.scale.y=.78+Math.sin(fountainTime*4)*.18;
  topJet.position.y=5.85+Math.sin(fountainTime*4)*.035;
  const dt=Math.min(Math.max((now-playerFrameTime)/1000,0),.05);playerFrameTime=now||playerFrameTime;if(paused){renderer.render(scene,camera);return}
+ dashCooldown=Math.max(0,dashCooldown-dt);dodgeInvulnerability=Math.max(0,dodgeInvulnerability-dt);player.group.userData.dodgeInvulnerable=dodgeInvulnerability>0;dashButton.disabled=!gameStarted||dashCooldown>0||mountedHorseIndex>=0;
  player.update(dt);
  updateMultiplayer(dt,now);
  updateDoors(dt);
@@ -1325,7 +1345,17 @@ function animate(now=0){
  if(playMode){
   const ix=(playerInput.left?1:0)-(playerInput.right?1:0),iz=(playerInput.forward?1:0)-(playerInput.back?1:0);
   const mag=Math.hypot(ix,iz);
-  if((mag>.001||mountedHorseIndex>=0)&&gameStarted){
+  const dashingThisFrame=!!activeDashMove;
+  if(dashingThisFrame){
+   const dash=activeDashMove,stepTime=Math.min(dt,dash.remaining),distance=16.5*stepTime;
+   const oldX=player.group.position.x,oldZ=player.group.position.z,nextX=oldX+dash.dx*distance,nextZ=oldZ+dash.dz*distance,interior=activeInterior();
+   if(!(interior?interior.isBlocked(nextX,oldZ):blockedByHouse(nextX,oldZ)))player.group.position.x=nextX;
+   if(!(interior?interior.isBlocked(player.group.position.x,nextZ):blockedByHouse(player.group.position.x,nextZ)))player.group.position.z=nextZ;
+   if(!interior){player.group.position.x=Math.max(-745,Math.min(745,player.group.position.x));player.group.position.z=Math.max(-745,Math.min(745,player.group.position.z));}
+   dash.remaining-=dt;if(dash.remaining<=0)activeDashMove=null;
+   player.move='idle';
+  }
+  if(!dashingThisFrame&&(mag>.001||mountedHorseIndex>=0)&&gameStarted){
    const sx=ix/mag,sz=iz/mag;
    const fx=-Math.sin(playerCamYaw),fz=Math.cos(playerCamYaw);
    // Reverse the horizontal camera-relative axis to correct the observed left/right touch mapping.
