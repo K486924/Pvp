@@ -1,6 +1,7 @@
 const SW_CACHE_PREFIX = 'first-reach-sw-';
-const SW_CACHE_NAME = 'first-reach-sw-v50';
-const GAME_ASSET_CACHE = 'first-reach-assets-v42';
+const SW_CACHE_NAME = 'first-reach-sw-v51';
+const GAME_ASSET_CACHE = 'first-reach-assets-v43';
+const PREVIOUS_GAME_CACHE = 'first-reach-assets-v42';
 const LEGACY_GAME_CACHE = 'first-reach-assets-v20';
 
 self.addEventListener('install', event => {
@@ -35,6 +36,7 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(SW_CACHE_NAME);
     const gameAssets = await caches.open(GAME_ASSET_CACHE);
+    const previousGameAssets = await caches.open(PREVIOUS_GAME_CACHE);
     const legacyCache = await caches.open(LEGACY_GAME_CACHE);
 
     const findCachedResponse = async () => {
@@ -45,6 +47,13 @@ self.addEventListener('fetch', event => {
 
       const current = await cache.match(request);
       if (current) return current;
+
+      // Keep v42 assets available offline while the v43 downloader refreshes them.
+      const previous = await previousGameAssets.match(request);
+      if (previous) {
+        await gameAssets.put(request, previous.clone());
+        return previous;
+      }
 
       // Preserve offline access to files cached by older downloader versions.
       const legacy = await legacyCache.match(request);
