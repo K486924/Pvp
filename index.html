@@ -1089,7 +1089,7 @@ const GAME_FILES=[
 ];
 const downloadStatus=document.getElementById('download-status'),downloadProgress=document.getElementById('download-progress'),startButton=document.getElementById('start-game');
 mapStatusElement=downloadStatus;
-const MAP_FILES=['./assets/tree/impostor-three.js','./assets/tree/impostor.json','./assets/tree/albedo.png','./assets/tree/normal_depth.png','./assets/tree/t2.glb','./assets/environment/ground/blade.glb'];
+const MAP_FILES=['./assets/tree/impostor-three.js','./assets/tree/impostor.json','./assets/tree/albedo.png','./assets/tree/normal_depth.png','./assets/tree/t2.glb'];
 let gameAssetsReady=false;
 const ASSET_META_KEY='first-reach-asset-validators-v1';
 function readAssetMeta(){try{return JSON.parse(localStorage.getItem(ASSET_META_KEY)||'{}')}catch(e){return {}}}
