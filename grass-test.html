@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#18251b">
+<title>PvP — Grass Rendering Test</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18251b;color:#f1f3e8;font:14px system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}canvas{display:block}
+#panel{position:fixed;z-index:5;top:env(safe-area-inset-top,8px);left:8px;right:8px;display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:9px;background:rgba(12,20,15,.88);border:1px solid #52664b;border-radius:12px;backdrop-filter:blur(8px)}
+#panel strong{font-size:13px;letter-spacing:.04em;margin-right:4px}
+button{border:1px solid #657b59;border-radius:8px;background:#263a2b;color:#f3f2e7;padding:8px 10px;font:600 12px system-ui;min-height:34px}
+button.active{background:#b4c987;color:#172015;border-color:#d7e8ae}
+#stats{margin-left:auto;font:11px/1.45 ui-monospace,monospace;color:#d4e4c4;white-space:nowrap}
+#hint{position:fixed;z-index:4;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:7px 11px;border-radius:20px;background:rgba(10,18,12,.72);color:#dce7d1;font-size:11px;white-space:nowrap}
+#status{position:fixed;z-index:6;left:10px;right:10px;top:100px;text-align:center;color:#f6d99b;text-shadow:0 1px 4px #000;pointer-events:none;font-size:12px}
+@media(max-width:600px){#panel{gap:5px;padding:7px}button{padding:7px 8px;font-size:11px}#stats{width:100%;margin:0}#status{top:118px}}
+</style>
+</head>
+<body>
+<div id="panel">
+  <strong>GRASS LAB</strong>
+  <span style="font-size:11px;color:#c8d6bd">Density</span>
+  <button data-count="250">Low</button>
+  <button data-count="800" class="active">Medium</button>
+  <button data-count="1600">High</button>
+  <button data-count="2800">Extreme</button>
+  <button id="wind" class="active">Wind: ON</button>
+  <div id="stats">FPS -- · Calls -- · Tris --</div>
+</div>
+<div id="status">Loading blade.glb and grass textures…</div>
+<div id="hint">Drag to orbit · Pinch / scroll to zoom</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9eb58f);
+scene.fog=new THREE.Fog(0x9eb58f,38,78);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,150);
+let yaw=0.12,pitch=.38,distance=36,target=new THREE.Vector3(0,0,0);
+function placeCamera(){camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*distance,target.y+Math.sin(pitch)*distance,target.z+Math.cos(yaw)*Math.cos(pitch)*distance);camera.lookAt(target)}
+placeCamera();
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false,stencil:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.08;
+renderer.shadowMap.enabled=false;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe7f3d8,0x53624b,1.65));
+const sun=new THREE.DirectionalLight(0xffedcf,2.0);sun.position.set(-18,28,12);scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.MeshStandardMaterial({color:0x718d55,roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-.025;scene.add(ground);
+const grid=new THREE.GridHelper(90,45,0x9eae7a,0x83996b);grid.position.y=-.018;scene.add(grid);
+const patchMats=[];
+for(const x of [-15,0,15]){
+ const pad=new THREE.Mesh(new THREE.PlaneGeometry(12.5,14),new THREE.MeshBasicMaterial({color:0x8ca96a,transparent:true,opacity:.13,depthWrite:false}));
+ pad.rotation.x=-Math.PI/2;pad.position.set(x,.002,0);scene.add(pad);
+ const ring=new THREE.Mesh(new THREE.RingGeometry(6.2,6.32,64),new THREE.MeshBasicMaterial({color:0xd9d9a3,side:THREE.DoubleSide,transparent:true,opacity:.55}));
+ ring.rotation.x=-Math.PI/2;ring.position.set(x,.012,0);scene.add(ring);
+}
+
+// Ten compact, transparent grass-clump texture variants packed into one atlas.
+// The atlas is an image texture; Three.js only supplies the cards and instance placement.
+function makeAtlasSVG(){
+ const palettes=[['#315b27','#568b35','#8ebd4c'],['#28552d','#4b803b','#9bc85b'],['#3c6428','#6f9638','#b4c85a'],['#27502a','#559044','#a4c75a'],['#345b32','#6f9a48','#c0d77a'],['#2e5528','#4d8432','#88b847'],['#3b5f2b','#779d42','#b6ca69'],['#295a36','#57965b','#9dc77c'],['#435c27','#78953a','#b5c65a'],['#28553b','#5d9868','#a4d28a']];
+ let defs='',body='';
+ for(let i=0;i<10;i++){
+  const col=i%5,row=Math.floor(i/5),ox=col*128,oy=row*192,p=palettes[i];
+  defs+=`<linearGradient id="g${i}" x1="0" y1="1" x2="0.8" y2="0"><stop offset="0" stop-color="${p[0]}"/><stop offset=".55" stop-color="${p[1]}"/><stop offset="1" stop-color="${p[2]}"/></linearGradient>`;
+  let paths='';
+  const n=12+(i%4)*2;
+  for(let j=0;j<n;j++){
+   const root=27+((j*37+i*19)%74),tip=root-30+((j*23+i*11)%62),top=23+((j*29+i*13)%91),w=2.5+((j*7+i*3)%5)*.55;
+   const mid=(root+tip)/2+(j%2?8:-8);
+   const d=`M ${root} 184 C ${root-5} 142 ${mid-8} ${top+30} ${tip} ${top} C ${tip+2} ${top+35} ${mid+w} 145 ${root+w} 184 Z`;
+   paths+=`<path d="${d}" fill="url(#g${i})" opacity="${.72+((j*3)%4)*.07}"/><path d="M ${root+1} 181 Q ${mid} 112 ${tip} ${top+5}" fill="none" stroke="${p[2]}" stroke-width=".8" opacity=".35"/>`;
+  }
+  body+=`<g transform="translate(${ox},${oy})">${paths}</g>`;
+ }
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="384" viewBox="0 0 640 384"><defs>${defs}</defs>${body}</svg>`;
+}
+const svgURL='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(makeAtlasSVG());
+const atlas=new THREE.TextureLoader().load(svgURL);
+atlas.colorSpace=THREE.SRGBColorSpace;atlas.magFilter=THREE.LinearFilter;atlas.minFilter=THREE.LinearMipmapLinearFilter;atlas.generateMipmaps=true;
+const cardUniforms={uTime:{value:0},uWindStrength:{value:1}};
+function cardMaterial(){
+ const m=new THREE.MeshStandardMaterial({map:atlas,transparent:true,alphaTest:.22,side:THREE.DoubleSide,roughness:1,metalness:0,depthWrite:true});
+ m.onBeforeCompile=shader=>{
+  shader.uniforms.uTime=cardUniforms.uTime;shader.uniforms.uWindStrength=cardUniforms.uWindStrength;
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aAtlasOffset;\nuniform float uTime;\nuniform float uWindStrength;');
+  shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv = uv * vec2(0.2,0.5) + aAtlasOffset;\n#endif');
+  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat windPhase=uTime*1.55+instanceMatrix[3].x*0.31+instanceMatrix[3].z*0.27;\nfloat windWeight=uv.y*uv.y;\ntransformed.x += sin(windPhase)*uWindStrength*windWeight*0.13;\ntransformed.z += cos(windPhase*0.83)*uWindStrength*windWeight*0.10;');
+ };
+ m.customProgramCacheKey=()=> 'grass-cards-atlas-wind-v1';
+ return m;
+}
+const cardMat=cardMaterial();
+const cardGeometry=new THREE.PlaneGeometry(.78,.95,1,5);cardGeometry.translate(0,.475,0);
+const glbUniforms={uTime:{value:0},uWindStrength:{value:1},uBladeHeight:{value:.9}};
+function addGlbWind(mat){
+ mat.onBeforeCompile=shader=>{
+  shader.uniforms.uTime=glbUniforms.uTime;shader.uniforms.uWindStrength=glbUniforms.uWindStrength;shader.uniforms.uBladeHeight=glbUniforms.uBladeHeight;
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime;\nuniform float uWindStrength;\nuniform float uBladeHeight;');
+  shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat grassH=clamp(position.y/max(uBladeHeight,0.001),0.0,1.0);\nfloat grassWave=uTime*1.6+instanceMatrix[3].x*.3+instanceMatrix[3].z*.24;\ntransformed.x+=sin(grassWave)*uWindStrength*grassH*grassH*.11;\ntransformed.z+=cos(grassWave*.8)*uWindStrength*grassH*grassH*.08;');
+ };
+ mat.customProgramCacheKey=()=> 'grass-glb-wind-v1';
+}
+const patchGroups={glb:new THREE.Group(),cross:new THREE.Group(),impostor:new THREE.Group()};
+patchGroups.glb.position.x=-15;patchGroups.cross.position.x=0;patchGroups.impostor.position.x=15;
+Object.values(patchGroups).forEach(g=>scene.add(g));
+let currentCount=800,windOn=true,glbGeometry=null,glbMaterial=null;
+function clearGroup(g){while(g.children.length){const o=g.children.pop();if(o.geometry&&o.geometry!==cardGeometry)o.geometry.dispose?.();if(o.material&&o.material!==cardMat&&o.material!==glbMaterial)o.material.dispose?.();}}
+function makeTransforms(count,patchX){
+ const matrices=[],offsets=[];
+ let seed=928371+Math.round(patchX*31)+count;
+ function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+ for(let i=0;i<count;i++){
+  const x=(rand()-.5)*11.4,z=(rand()-.5)*12.8,yaw=rand()*Math.PI*2,scale=.68+rand()*.65,variant=Math.floor(rand()*10);
+  matrices.push({x,y:0,z,yaw,scale,variant});
+  offsets.push([(variant%5)*.2,Math.floor(variant/5)===0?.5:0]);
+ }
+ return {matrices,offsets};
+}
+function buildCardPatch(kind){
+ const group=patchGroups[kind];clearGroup(group);
+ const isCross=kind==='cross',planeAngles=isCross?[0,Math.PI/3,2*Math.PI/3]:[0];
+ const {matrices,offsets}=makeTransforms(currentCount,kind==='cross'?0:15);
+ for(let k=0;k<planeAngles.length;k++){
+  const geo=cardGeometry.clone();
+  geo.setAttribute('aAtlasOffset',new THREE.InstancedBufferAttribute(new Float32Array(offsets.flat()),2));
+  const mesh=new THREE.InstancedMesh(geo,cardMat,currentCount);
+  const dummy=new THREE.Object3D();
+  for(let i=0;i<currentCount;i++){
+   const t=matrices[i];dummy.position.set(t.x,0,t.z);dummy.rotation.set(0,t.yaw+planeAngles[k],0);dummy.scale.setScalar(t.scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+  }
+  mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;group.add(mesh);
+ }
+}
+function buildGlbPatch(){
+ const group=patchGroups.glb;clearGroup(group);
+ if(!glbGeometry||!glbMaterial)return;
+ const {matrices}=makeTransforms(currentCount,-15);
+ const mesh=new THREE.InstancedMesh(glbGeometry,glbMaterial,currentCount),dummy=new THREE.Object3D();
+ for(let i=0;i<currentCount;i++){
+  const t=matrices[i];dummy.position.set(t.x,0,t.z);dummy.rotation.set(0,t.yaw,0);dummy.scale.setScalar(t.scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+ }
+ mesh.instanceMatrix.needsUpdate=true;mesh.frustumCulled=false;group.add(mesh);
+}
+function rebuild(){buildGlbPatch();buildCardPatch('cross');buildCardPatch('impostor')}
+const status=document.getElementById('status');
+new GLTFLoader().load('./assets/environment/ground/blade.glb',gltf=>{
+ let found=null;gltf.scene.traverse(o=>{if(!found&&o.isMesh)found=o});
+ if(found){
+  const geo=found.geometry.clone();geo.computeBoundingBox();
+  const b=geo.boundingBox,h=Math.max(.001,b.max.y-b.min.y),cx=(b.max.x+b.min.x)/2,cz=(b.max.z+b.min.z)/2;
+  geo.translate(-cx,-b.min.y,-cz);geo.scale(.9/h,.9/h,.9/h);geo.computeBoundingSphere();
+  glbGeometry=geo;glbMaterial=Array.isArray(found.material)?found.material[0].clone():found.material.clone();
+  glbMaterial.side=THREE.DoubleSide;glbMaterial.roughness=Math.max(glbMaterial.roughness??.8,.75);addGlbWind(glbMaterial);glbUniforms.uBladeHeight.value=.9;
+  rebuild();status.textContent='blade.glb loaded · compare the three patches';
+ }else status.textContent='blade.glb loaded, but no mesh was found';
+},undefined,error=>{console.error(error);status.textContent='Could not load blade.glb — check the asset path';});
+buildCardPatch('cross');buildCardPatch('impostor');
+
+document.querySelectorAll('[data-count]').forEach(btn=>btn.addEventListener('click',()=>{
+ currentCount=Number(btn.dataset.count);document.querySelectorAll('[data-count]').forEach(b=>b.classList.toggle('active',b===btn));rebuild();
+}));
+document.getElementById('wind').addEventListener('click',e=>{
+ windOn=!windOn;e.currentTarget.classList.toggle('active',windOn);e.currentTarget.textContent='Wind: '+(windOn?'ON':'OFF');
+});
+const stats=document.getElementById('stats');
+let lastStats=performance.now(),frames=0,fps=0;
+function animate(now){
+ requestAnimationFrame(animate);frames++;
+ cardUniforms.uTime.value=glbUniforms.uTime.value=now*.001;
+ cardUniforms.uWindStrength.value=glbUniforms.uWindStrength.value=windOn?1:0;
+ renderer.render(scene,camera);
+ if(now-lastStats>=600){fps=Math.round(frames*1000/(now-lastStats));frames=0;lastStats=now;const info=renderer.info;stats.textContent='FPS '+fps+' · Calls '+info.render.calls+' · Tris '+info.render.triangles.toLocaleString();}
+}
+requestAnimationFrame(animate);
+let pointer=null,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{pointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(pointer)});
+renderer.domElement.addEventListener('pointermove',e=>{if(pointer!==e.pointerId)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.006;pitch=Math.max(.12,Math.min(1.1,pitch+dy*.005));placeCamera()});
+function end(e){if(pointer===e.pointerId)pointer=null}
+renderer.domElement.addEventListener('pointerup',end);renderer.domElement.addEventListener('pointercancel',end);
+renderer.domElement.addEventListener('wheel',e=>{distance=Math.max(19,Math.min(65,distance+e.deltaY*.025));placeCamera()},{passive:true});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>
