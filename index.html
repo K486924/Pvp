@@ -228,6 +228,7 @@ let forestImpostorTemplate=null;
  // Lightweight PNG grass: instanced clump cards with distance-based detail.
  const GRASS_CHUNK_DENSITY=3600;
  const grassUniforms={uTime:{value:0},uWindStrength:{value:.82}};
+ let lastGrassLODUpdate=0;
  let grassAtlasReady=false;
  const grassAtlas=new THREE.TextureLoader().load('./assets/environment/ground/grass-atlas.png',()=>{
   grassAtlasReady=true;updateGrassLOD(true);
@@ -252,9 +253,10 @@ let forestImpostorTemplate=null;
  function grassAtlasOffset(index){return [(index%5)*.2,Math.floor(index/5)===0?.5:0]}
  function grassSeed(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
  function clearGrassChunk(chunk){const root=chunk.group.userData.grassRoot;if(!root)return;for(const mesh of [...root.children]){root.remove(mesh);mesh.geometry.dispose();}chunk.grassType='';}
- function grassLODForChunk(chunk,px,pz){const cx=MAP_ORIGIN+chunk.cx*CHUNK_SIZE+CHUNK_SIZE*.5,cz=MAP_ORIGIN+chunk.cz*CHUNK_SIZE+CHUNK_SIZE*.5,d=Math.hypot(cx-px,cz-pz);return d<38?'near':d<96?'mid':'far';}
+ function grassLODForChunk(chunk,px,pz){const cx=MAP_ORIGIN+chunk.cx*CHUNK_SIZE+CHUNK_SIZE*.5,cz=MAP_ORIGIN+chunk.cz*CHUNK_SIZE+CHUNK_SIZE*.5,d=Math.hypot(cx-px,cz-pz);return d<38?'near':d<96?'mid':d<145?'far':'none';}
  function buildGrassChunk(chunk,type){
   if(!grassAtlasReady)return;
+  if(type==='none'){clearGrassChunk(chunk);chunk.grassType='none';return;}
   if(!chunk.group.userData.grassRoot){const root=new THREE.Group();root.name='PNG_GRASS';chunk.group.add(root);chunk.group.userData.grassRoot=root;}
   clearGrassChunk(chunk);const root=chunk.group.userData.grassRoot;chunk.grassType=type;
   const rand=grassSeed(928371+chunk.cx*719+chunk.cz*997),matrices=[],uvOffsets=[],baseX=MAP_ORIGIN+chunk.cx*CHUNK_SIZE,baseZ=MAP_ORIGIN+chunk.cz*CHUNK_SIZE,dummy=new THREE.Object3D();
@@ -266,7 +268,7 @@ let forestImpostorTemplate=null;
    mesh.instanceMatrix.needsUpdate=true;root.add(mesh);
   }
  }
- function updateGrassLOD(force=false){if(!grassAtlasReady||typeof player==='undefined'||!player?.group)return;const px=player.group.position.x,pz=player.group.position.z;for(const chunk of worldChunks.values()){const next=grassLODForChunk(chunk,px,pz);if(force||chunk.grassType!==next)buildGrassChunk(chunk,next);}}
+ function updateGrassLOD(force=false){if(!grassAtlasReady||typeof player==='undefined'||!player?.group)return;const now=performance.now();if(!force&&now-lastGrassLODUpdate<450)return;lastGrassLODUpdate=now;const px=player.group.position.x,pz=player.group.position.z;for(const chunk of worldChunks.values()){const next=grassLODForChunk(chunk,px,pz);if(force||chunk.grassType!==next)buildGrassChunk(chunk,next);}}
 
 function buildForestChunk(group,cx,cz){
  if(!forestImpostorTemplate||group.userData.forestBuilt)return;
