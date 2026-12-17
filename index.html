@@ -773,13 +773,13 @@ function updateVillageNPCs(dt){
     if(brain.guardAttackTimer>=brain.guardAttackDuration)brain.guardAttackTimer=-1;
    }
    if(dist>1.5){
-    if(dist>4.5&&brain.guardDashCooldown<=0&&brain.guardDashRemaining<=0){brain.guardDashRemaining=.30;brain.guardDashCooldown=2.35;}
+    if(dist>4.5&&brain.guardDashCooldown<=0&&brain.guardDashRemaining<=0&&actor.triggerDash('n')){brain.guardDashRemaining=.36;brain.guardDashCooldown=2.35;}
     const dashing=brain.guardDashRemaining>0,speed=dashing?12.5:4.8,step=Math.min(Math.max(0,dist-1.25),speed*dt);
     const nx=pos.x+dx/dist*step,nz=pos.z+dz/dist*step;
     if(!blockedByHouse(nx,pos.z))pos.x=nx;
     if(!blockedByHouse(pos.x,nz))pos.z=nz;
     brain.guardDashRemaining=Math.max(0,brain.guardDashRemaining-dt);
-    brain.heading=Math.atan2(dx,dz);actor.move=dashing?'sprint_f':'walk_f';
+    brain.heading=Math.atan2(dx,dz);actor.move=dashing?'idle':'walk_f';
    }else{
     actor.move='idle';
     if(brain.guardAttackTimer<0&&brain.guardAttackCooldown<=0&&!actor.isBusy()){
