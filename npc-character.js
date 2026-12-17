@@ -598,8 +598,8 @@ export function createNPCCharacter(opt = {}) {
     fxAnchors.knife = kf;
 
     function buildSword(tempered) {
-      const g = grp(A.R.hd, 0, 0, 0);
-      g.rotation.x = 1.5;
+      const g = grp(root, 0.22, 0.92, -0.31);
+      g.rotation.set(0, 0, -0.38);
       const bladeMat = tempered ? mat(0xdfe5ec, 0.22, 0.82) : mat(0x7a6150, 0.78, 0.35);
       const guardMat = tempered ? gold : darkMetal;
       cyl(g, 0.021, 0.021, 0.21, darkMetal, 0, 0, 0, 7);
@@ -1161,6 +1161,10 @@ export function createNPCCharacter(opt = {}) {
     // Class Combat Action Keyframes:
     // Each keyframe: [time, overrideObj, stringPull0to1]
     const COMBAT_ACTS = {
+      // Unarmed three-hit combo for guard melee combat.
+      punch1: { d: 0.34, evTime: 99, keys: [[0, { shR: [-0.6, 0.3, -0.05], elR: [-1.9, 0, 0], shL: [-0.6, -0.3, 0.05], elL: [-1.9, 0, 0], torso: [0.1, 0, 0], head: [-0.06, 0.0, 0] }, 0], [0.14, { shR: [-0.6, 0.3, -0.05], elR: [-1.9, 0, 0], shL: [-1.5, -0.1, 0], elL: [-0.05, 0, 0], torso: [0.1, -0.45, 0], head: [-0.06, 0.315, 0] }, 0], [0.19, { shR: [-0.6, 0.3, -0.05], elR: [-1.9, 0, 0], shL: [-1.5, -0.1, 0], elL: [-0.05, 0, 0], torso: [0.1, -0.45, 0], head: [-0.06, 0.315, 0] }, 0], [0.34, { shR: [-0.6, 0.3, -0.05], elR: [-1.9, 0, 0], shL: [-0.6, -0.3, 0.05], elL: [-1.9, 0, 0], torso: [0.1, 0, 0], head: [-0.06, 0.0, 0] }, 0]] },
+      punch2: { d: 0.4, evTime: 99, keys: [[0, { shR: [-0.6, 0.3, -0.05], elR: [-1.9, 0, 0], shL: [-0.6, -0.3, 0.05], elL: [-1.9, 0, 0], torso: [0.1, 0, 0], head: [-0.06, 0.0, 0] }, 0], [0.16, { shR: [-1.5, 0.1, 0], elR: [-0.05, 0, 0], shL: [-0.6, -0.3, 0.05], elL: [-1.9, 0, 0], torso: [0.1, 0.55, 0], head: [-0.06, -0.385, 0] }, 0], [0.22, { shR: [-1.5, 0.1, 0], elR: [-0.05, 0, 0], shL: [-0.6, -0.3, 0.05], elL: [-1.9, 0, 0], torso: [0.1, 0.55, 0], head: [-0.06, -0.385, 0] }, 0], [0.4, { shR: [-0.6, 0.3, -0.05], elR: [-1.9, 0, 0], shL: [-0.6, -0.3, 0.05], elL: [-1.9, 0, 0], torso: [0.1, 0, 0], head: [-0.06, 0.0, 0] }, 0]] },
+      punch3: { d: 0.6, evTime: 99, keys: [[0, { shR: [-0.6, 0.3, -0.05], elR: [-1.9, 0, 0], shL: [-0.6, -0.3, 0.05], elL: [-1.9, 0, 0], torso: [0.1, 0, 0], head: [-0.06, 0.0, 0], hipR: [0, 0, 0], knR: [0.05, 0, 0] }, 0], [0.24, { shR: [-0.7, 0, -0.7], elR: [-1.2, 0, 0], shL: [-0.7, 0, 0.7], elL: [-1.2, 0, 0], torso: [0.1, -0.5, 0], head: [-0.06, 0.35, 0], hipR: [-1.5, 0, -0.35], knR: [0.15, 0, 0] }, 0], [0.33, { shR: [-0.7, 0, -0.7], elR: [-1.2, 0, 0], shL: [-0.7, 0, 0.7], elL: [-1.2, 0, 0], torso: [0.1, -0.5, 0], head: [-0.06, 0.35, 0], hipR: [-1.5, 0, -0.35], knR: [0.15, 0, 0] }, 0], [0.6, { shR: [-0.6, 0.3, -0.05], elR: [-1.9, 0, 0], shL: [-0.6, -0.3, 0.05], elL: [-1.9, 0, 0], torso: [0.1, 0, 0], head: [-0.06, 0.0, 0], hipR: [0, 0, 0], knR: [0.05, 0, 0] }, 0]] },
       // 3-Stage Diagonal Overhead Slash (Knight)
       slash: {
         d: 0.78,
