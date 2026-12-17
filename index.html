@@ -275,7 +275,7 @@ let forestImpostorTemplate=null;
  function buildGrassChunk(chunk,type){
   if(!grassAtlasReady)return;
   if(type==='none'){clearGrassChunk(chunk);chunk.grassType='none';return;}
-  if(!chunk.group.userData.grassRoot){const root=new THREE.Group();root.name='PNG_GRASS';chunk.group.add(root);chunk.group.userData.grassRoot=root;}
+  if(!chunk.group.userData.grassRoot){const root=new THREE.Group();root.name='PNG_GRASS';root.userData.cameraCollision=false;chunk.group.add(root);chunk.group.userData.grassRoot=root;}
   clearGrassChunk(chunk);const root=chunk.group.userData.grassRoot;chunk.grassType=type;
   const rand=grassSeed(928371+chunk.cx*719+chunk.cz*997),matrices=[],uvOffsets=[],baseX=MAP_ORIGIN+chunk.cx*CHUNK_SIZE,baseZ=MAP_ORIGIN+chunk.cz*CHUNK_SIZE,dummy=new THREE.Object3D();
   for(let i=0;i<GRASS_CHUNK_DENSITY;i++){const x=baseX+rand()*CHUNK_SIZE,z=baseZ+rand()*CHUNK_SIZE;if(inVillage(x,z))continue;matrices.push({x,z,yaw:rand()*Math.PI*2,scale:.78+rand()*.72});uvOffsets.push(grassAtlasOffset(Math.floor(rand()*10)));}
