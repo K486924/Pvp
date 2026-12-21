@@ -684,7 +684,7 @@ if(characterLook.accentColor===undefined)characterLook.accentColor=0x4a3221;
 characterLook.hairStyle=Math.max(0,Math.min(9,Number(characterLook.hairStyle)||0));
 function saveCharacterLook(){try{localStorage.setItem(APPEARANCE_KEY,JSON.stringify(characterLook));}catch(e){console.warn('Could not save character appearance',e)}}
 const KNIGHT_ADVANCEMENT_KEY='first-reach-knight-advancements-v1';let knightAdvancements=0;try{knightAdvancements=Math.max(0,Math.min(5,Number(localStorage.getItem(KNIGHT_ADVANCEMENT_KEY))||0))}catch{}
-function currentKnightTier(){return knightAdvancements>=5?5:knightAdvancements>=4?4:knightAdvancements>=2?3:knightAdvancements>=1?2:1;}
+function currentKnightTier(){return knightAdvancements>=5?5:knightAdvancements>=3?4:knightAdvancements>=2?3:knightAdvancements>=1?2:1;}
 function playerLookOptions(cls,tier){return {cls,tier,female:characterLook.female,hairStyle:characterLook.hairStyle,hairColor:characterLook.hairColor,skinColor:characterLook.skinColor,clothingColors:{top:characterLook.topColor,bottom:characterLook.bottomColor,accent:characterLook.accentColor}};}
 // Starter Villager player character, taken directly from the class advancement lab.
 let player=createPeasant(playerLookOptions('starter',0));
