@@ -233,7 +233,8 @@ function chunkKey(cx,cz){return cx+','+cz}
 let forestImpostorTemplate=null;
  // Lightweight PNG grass: instanced clump cards with distance-based detail.
  const GRASS_CHUNK_DENSITY=2400;
- const grassUniforms={uTime:{value:0},uWindStrength:{value:.82}};
+ const grassUniforms={uTime:{value:0},uWindStrength:{value:.38}};
+ let lastGrassWindUpdate=0;
  let lastGrassLODUpdate=0;
  const foliageFrustum=new THREE.Frustum(),foliageViewProjection=new THREE.Matrix4(),foliageChunkBounds=new THREE.Box3();
  function updateFoliageFrustum(){
@@ -277,9 +278,12 @@ let forestImpostorTemplate=null;
   if(type==='none'){clearGrassChunk(chunk);chunk.grassType='none';return;}
   if(!chunk.group.userData.grassRoot){const root=new THREE.Group();root.name='PNG_GRASS';root.userData.cameraCollision=false;chunk.group.add(root);chunk.group.userData.grassRoot=root;}
   clearGrassChunk(chunk);const root=chunk.group.userData.grassRoot;chunk.grassType=type;
-  const rand=grassSeed(928371+chunk.cx*719+chunk.cz*997),matrices=[],uvOffsets=[],baseX=MAP_ORIGIN+chunk.cx*CHUNK_SIZE,baseZ=MAP_ORIGIN+chunk.cz*CHUNK_SIZE,dummy=new THREE.Object3D();
-  for(let i=0;i<GRASS_CHUNK_DENSITY;i++){const x=baseX+rand()*CHUNK_SIZE,z=baseZ+rand()*CHUNK_SIZE;if(inVillage(x,z))continue;matrices.push({x,z,yaw:rand()*Math.PI*2,scale:.78+rand()*.72});uvOffsets.push(grassAtlasOffset(Math.floor(rand()*10)));}
-  const count=matrices.length;if(!count)return;
+  let layout=chunk.grassLayout;
+  if(!layout){const rand=grassSeed(928371+chunk.cx*719+chunk.cz*997),matrices=[],uvOffsets=[],baseX=MAP_ORIGIN+chunk.cx*CHUNK_SIZE,baseZ=MAP_ORIGIN+chunk.cz*CHUNK_SIZE;
+   for(let i=0;i<GRASS_CHUNK_DENSITY;i++){const x=baseX+rand()*CHUNK_SIZE,z=baseZ+rand()*CHUNK_SIZE;if(inVillage(x,z))continue;matrices.push({x,z,yaw:rand()*Math.PI*2,scale:.78+rand()*.72});uvOffsets.push(grassAtlasOffset(Math.floor(rand()*10)));}
+   layout=chunk.grassLayout={matrices,uvOffsets};
+  }
+  const {matrices,uvOffsets}=layout,count=matrices.length,dummy=new THREE.Object3D();if(!count)return;
   const angles=type==='near'?[0,Math.PI/2]:[0],baseGeometry=type==='far'?grassFarGeometry:type==='mid'?grassMidGeometry:grassNearGeometry;
   for(const angle of angles){const geometry=baseGeometry.clone();geometry.setAttribute('aAtlasOffset',new THREE.InstancedBufferAttribute(new Float32Array(uvOffsets.flat()),2));const mesh=new THREE.InstancedMesh(geometry,grassMaterial,count);mesh.name='PNG_GRASS_'+type;mesh.userData.cameraCollision=false;mesh.frustumCulled=true;
    for(let i=0;i<count;i++){const item=matrices[i];dummy.position.set(item.x,0,item.z);dummy.rotation.set(0,item.yaw+angle,0);dummy.scale.setScalar(type==='far'?item.scale*.82:item.scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);}
@@ -1423,7 +1427,7 @@ function animate(now=0){
  if(currentInterior){currentInterior.update(dt,player.group.position,time,dayTime);leaveHouseIfAtExit();}
  else enterHouseAIfReady();
  updateWorldChunks(player.group.position.x,player.group.position.z,now);
- updateGrassLOD();grassUniforms.uTime.value=now*.001;
+ updateGrassLOD();if(now-lastGrassWindUpdate>=66){grassUniforms.uTime.value=now*.001;lastGrassWindUpdate=now;}
  if(chunkBuildQueue.length){const next=chunkBuildQueue.shift();if(next.cx>=CHUNK_MIN&&next.cz>=CHUNK_MIN&&next.cx<=CHUNK_MAX&&next.cz<=CHUNK_MAX)createWorldChunk(next.cx,next.cz);}
  if(fullMapMode&&mapStatusElement){
   const ready=worldChunks.size>=FULL_MAP_CHUNKS&&forestLoaded&&chunkBuildQueue.length===0;
