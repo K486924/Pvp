@@ -17,6 +17,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { createNPCCharacter, NPC_DEFAULT_LOOK, NPC_PRESETS } from "./npc-character.js";
 import { loadImpostor } from "./assets/tree/impostor-three.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0xb8d0b2);
@@ -60,6 +61,14 @@ grassAtlas.colorSpace=THREE.SRGBColorSpace;
 grassAtlas.magFilter=THREE.LinearFilter;grassAtlas.minFilter=THREE.LinearMipmapLinearFilter;
 grassAtlas.generateMipmaps=true;grassAtlas.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
 const grassMaterial=new THREE.MeshStandardMaterial({map:grassAtlas,color:0xeaffd2,emissive:0x587a3d,emissiveIntensity:.7,transparent:true,alphaTest:.22,side:THREE.DoubleSide,roughness:1,metalness:0,depthWrite:true});
+const grassDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:grassAtlas,alphaTest:.22,side:THREE.DoubleSide});
+grassDepthMaterial.onBeforeCompile=shader=>{
+ shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\\nattribute vec2 aAtlasOffset;\\nuniform float uTime;\\nuniform float uWindStrength;");
+ shader.vertexShader=shader.vertexShader.replace("#include <uv_vertex>","#include <uv_vertex>\\n#ifdef USE_MAP\\n vMapUv = uv * vec2(0.2,0.5) + aAtlasOffset;\\n#endif");
+ shader.vertexShader=shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\\nfloat phase=uTime*1.35+instanceMatrix[3].x*.031+instanceMatrix[3].z*.027;\\nfloat weight=uv.y*uv.y;\\ntransformed.x+=sin(phase)*uWindStrength*weight*.11;\\ntransformed.z+=cos(phase*.83)*uWindStrength*weight*.075;");
+ shader.uniforms.uTime=grassUniforms.uTime;shader.uniforms.uWindStrength=grassUniforms.uWindStrength;
+};
+grassDepthMaterial.customProgramCacheKey=()=>"world-png-grass-depth-v1";
 grassMaterial.onBeforeCompile=shader=>{
  shader.uniforms.uTime=grassUniforms.uTime;shader.uniforms.uWindStrength=grassUniforms.uWindStrength;
  shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nattribute vec2 aAtlasOffset;\nuniform float uTime;\nuniform float uWindStrength;");
@@ -107,7 +116,7 @@ function updateTestGrassLOD(){
    geometry.setAttribute("aAtlasOffset",new THREE.InstancedBufferAttribute(new Float32Array(chunk.uvOffsets.slice(0,count).flat()),2));
    const mesh=new THREE.InstancedMesh(geometry,grassMaterial,count);
    mesh.name="PNG_GRASS_"+type;mesh.userData.cameraCollision=false;mesh.frustumCulled=true;
-   mesh.castShadow=false;mesh.receiveShadow=true;
+   mesh.castShadow=true;mesh.receiveShadow=true;mesh.customDepthMaterial=grassDepthMaterial;
    for(let i=0;i<count;i++){
     const item=chunk.matrices[i];dummy.position.set(item.x,.005,item.z);
     dummy.rotation.set(0,item.yaw+angle,0);
@@ -152,6 +161,21 @@ npc.group.position.set(-3,0,1.5);npc.group.rotation.y=-.45;scene.add(npc.group);
 // Use the game's T2 impostor atlas directly; no substitute low-poly trees or shadow proxies.
 const grove=[[-34,-34],[-27,-39],[-19,-35],[-12,-40],[-35,-23],[-27,-26],[-18,-22],[-8,-30],[2,-39],[8,-32],[15,-39],[23,-33],[32,-38],[37,-26],[27,-21],[17,-25]];
 const impostors=[];
+const treeShadowCasters=[];
+const treeShadowLoader=new GLTFLoader();
+treeShadowLoader.load("./assets/tree/t2.glb",gltf=>{
+ const source=gltf.scene;
+ grove.forEach(([x,z])=>{
+  const caster=source.clone(true);caster.position.set(x,0,z);caster.scale.setScalar(.78);caster.name="T2_TREE_SHADOW_CASTER";
+  caster.traverse(o=>{
+   if(!o.isMesh)return;
+   o.castShadow=true;o.receiveShadow=false;
+   o.material=Array.isArray(o.material)?o.material.map(m=>{const c=m.clone();c.colorWrite=false;return c;}):o.material.clone();
+   if(!Array.isArray(o.material))o.material.colorWrite=false;
+  });
+  scene.add(caster);treeShadowCasters.push(caster);
+ });
+},undefined,error=>console.error("T2 tree shadow model failed to load:",error));
 loadImpostor("./assets/tree/",{light:{dir:[-.4,.8,.35],intensity:2,ambient:.8}}).then(template=>{
  grove.forEach(([x,z])=>{
   const tree=template.clone();tree.position.set(x,0,z);tree.scale.setScalar(.78);
@@ -175,7 +199,7 @@ function updateDayNight(elapsed){
  sun.position.set(-sunX*65,height*78,-sunZ*58);
  sun.intensity=.015+daylight*2.25;
  sun.color.set(0xffedcf).lerp(new THREE.Color(0xffa66e),THREE.MathUtils.smoothstep(height,0,.35));
- sun.castShadow=daylight>.12;
+ sun.castShadow=daylight>.12;sun.shadow.needsUpdate=true;
  moon.position.set(sunX*55,Math.max(8,-height*48),sunZ*52);
  moon.intensity=.025+twilight*.32;
  hemi.intensity=.16+daylight*1.3;
