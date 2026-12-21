@@ -39,6 +39,7 @@
 #health-track{height:7px;overflow:hidden;border-radius:8px;background:#ffffff24;border:1px solid #ffffff20}
 #health-fill{height:100%;width:100%;border-radius:8px;background:linear-gradient(90deg,#9d3d32,#d96b4c);transition:width .18s}
 #health-value{margin-top:5px;text-align:center;color:#f1e8d5;font:700 9px system-ui;letter-spacing:.08em}
+#knight-progress{margin-top:5px;text-align:center;color:#e7c77c;font:800 8px system-ui;letter-spacing:.1em;display:none}
 #stick-base{position:absolute;left:clamp(14px,2.8vw,42px);bottom:calc(24px + env(safe-area-inset-bottom));width:clamp(126px,17.6vw,270px);height:clamp(126px,17.6vw,270px);border:1px solid #eee0bd77;border-radius:50%;background:rgba(13,20,16,.30);backdrop-filter:blur(3px);pointer-events:auto;touch-action:none}
 #stick-base:before{content:"";position:absolute;inset:16%;border:1px solid #eee0bd33;border-radius:50%}
 #stick-knob{position:absolute;left:50%;top:50%;width:42%;height:42%;border-radius:50%;transform:translate(-50%,-50%);background:linear-gradient(145deg,#d9c28e,#8d7548);border:1px solid #f7e6b9;box-shadow:0 4px 16px #0008}
@@ -49,8 +50,6 @@
 #attack-button:active{transform:scale(.94);background:#8a6039}
 #dash-button{position:absolute;right:clamp(30px,5vw,76px);bottom:calc(128px + env(safe-area-inset-bottom));width:64px;height:64px;border:1px solid #8fc8df;border-radius:50%;background:linear-gradient(145deg,#25495aee,#14232c);color:#d9f4ff;box-shadow:0 5px 18px #0008;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:900 11px system-ui;letter-spacing:.12em;pointer-events:auto;touch-action:none}
 #dash-button span{font-size:19px;line-height:1}#dash-button:active{transform:scale(.94);background:#34718a}#dash-button:disabled{opacity:.48;filter:saturate(.55)}
-#dodge-message{position:absolute;left:50%;top:27%;transform:translate(-50%,-50%) scale(.92);padding:9px 18px;border:1px solid #9de4ff;border-radius:7px;background:rgba(8,25,34,.88);color:#d9f5ff;font:900 17px system-ui;letter-spacing:.22em;text-shadow:0 0 12px #59c9ff;box-shadow:0 0 22px #39bdf855;opacity:0;transition:opacity .12s,transform .12s;white-space:nowrap;pointer-events:none}
-#dodge-message.visible{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #take-prompt{position:fixed;z-index:65;display:none;min-width:150px;padding:10px 14px;border:1px solid #d8b66a;border-radius:8px;background:rgba(20,18,14,.94);color:#f4dfaa;font:800 11px system-ui;letter-spacing:.12em;box-shadow:0 5px 18px #0009;touch-action:none;user-select:none;-webkit-user-select:none}
 #take-prompt.visible{display:block}
 #take-prompt:after{content:'';position:absolute;left:7px;right:7px;bottom:4px;height:3px;border-radius:4px;background:linear-gradient(90deg,#d8b66a var(--take-progress,0%),#ffffff28 var(--take-progress,0%))}
@@ -684,6 +683,8 @@ if(characterLook.bottomColor===undefined)characterLook.bottomColor=0xb6a078;
 if(characterLook.accentColor===undefined)characterLook.accentColor=0x4a3221;
 characterLook.hairStyle=Math.max(0,Math.min(9,Number(characterLook.hairStyle)||0));
 function saveCharacterLook(){try{localStorage.setItem(APPEARANCE_KEY,JSON.stringify(characterLook));}catch(e){console.warn('Could not save character appearance',e)}}
+const KNIGHT_ADVANCEMENT_KEY='first-reach-knight-advancements-v1';let knightAdvancements=0;try{knightAdvancements=Math.max(0,Math.min(5,Number(localStorage.getItem(KNIGHT_ADVANCEMENT_KEY))||0))}catch{}
+function currentKnightTier(){return knightAdvancements>=5?5:knightAdvancements>=4?4:knightAdvancements>=2?3:knightAdvancements>=1?2:1;}
 function playerLookOptions(cls,tier){return {cls,tier,female:characterLook.female,hairStyle:characterLook.hairStyle,hairColor:characterLook.hairColor,skinColor:characterLook.skinColor,clothingColors:{top:characterLook.topColor,bottom:characterLook.bottomColor,accent:characterLook.accentColor}};}
 // Starter Villager player character, taken directly from the class advancement lab.
 let player=createPeasant(playerLookOptions('starter',0));
@@ -724,9 +725,10 @@ function addVillageNPC(name,homeX,homeZ,roamRadius,options={}){
  const nameTag=new THREE.Sprite(new THREE.SpriteMaterial({map:nameTexture,transparent:true,depthTest:false,depthWrite:false}));
  nameTag.name='NPC_NAME_TAG';nameTag.position.set(0,2.55,0);nameTag.scale.set(2.25,.56,1);nameTag.renderOrder=1000;nameTag.visible=false;
  actor.group.add(nameTag);
+ const healthCanvas=document.createElement('canvas');healthCanvas.width=256;healthCanvas.height=36;const healthCtx=healthCanvas.getContext('2d');healthCtx.fillStyle='rgba(12,15,12,.88)';healthCtx.fillRect(0,0,256,36);healthCtx.fillStyle='#b94b3e';healthCtx.fillRect(4,4,248,28);healthCtx.strokeStyle='rgba(245,232,205,.9)';healthCtx.lineWidth=3;healthCtx.strokeRect(1.5,1.5,253,33);const healthTexture=new THREE.CanvasTexture(healthCanvas);healthTexture.colorSpace=THREE.SRGBColorSpace;const healthBar=new THREE.Sprite(new THREE.SpriteMaterial({map:healthTexture,transparent:true,depthTest:false,depthWrite:false}));healthBar.name='NPC_HEALTH_BAR';healthBar.position.set(0,2.18,0);healthBar.scale.set(1.18,.17,1);healthBar.renderOrder=999;actor.group.add(healthBar);
  scene.add(actor.group);
  const brain={
-  actor,homeX,homeZ,roamRadius,role:options.role||'villager',
+  actor,homeX,homeZ,roamRadius,role:options.role||'villager',hp:3,maxHp:3,healthCanvas,healthCtx,healthTexture,healthBar,dead:false,
   workX:options.workX??homeX,workZ:options.workZ??homeZ,
   heading:options.heading??0,
   mode:options.guard?'guardSleep':(options.startWorking?'work':'idle'),
@@ -755,6 +757,7 @@ function updateVillageNPCs(dt){
  const sunHeight=Math.sin(dayTime*Math.PI*2-Math.PI/2),isNight=sunHeight<.12,isEvening=sunHeight<.05;
  for(let npcIndex=0;npcIndex<villageNPCs.length;npcIndex++){
   const brain=villageNPCs[npcIndex],actor=brain.actor,pos=actor.group.position;
+  if(brain.dead){actor.update(dt);actor.group.rotation.y=brain.heading;pos.y=heightAt(pos.x,pos.z);continue;}
   const networkNPC=networkState.peer&&!networkState.host&&!brain.rideTask?networkState.latestNPCSnapshot?.[npcIndex]:null;
   if(networkNPC){pos.x+=(networkNPC.x-pos.x)*Math.min(1,dt*9);pos.z+=(networkNPC.z-pos.z)*Math.min(1,dt*9);brain.heading=Number(networkNPC.heading)||0;actor.group.rotation.y=brain.heading;actor.move=networkNPC.move||'idle';actor.group.visible=networkNPC.visible!==false;actor.update(dt);pos.y=heightAt(pos.x,pos.z);continue;}
   if(brain.rideTask){
@@ -1005,7 +1008,7 @@ function updateStableInteraction(){
 const inventoryBadge=document.createElement('div');inventoryBadge.id='inventory-badge';inventoryBadge.textContent=hasWoodenSword?'INVENTORY · WOODEN SWORD':'INVENTORY · EMPTY';document.body.appendChild(inventoryBadge);
 refreshInventoryBadge();
 let nearbyCrate=false,takeHeld=false,takeProgress=0,crateCollected=hasWoodenSword,attackTimer=-1,attackHitResolved=false;
-let activeDashMove=null,dashCooldown=0,dodgeInvulnerability=0,dodgeMessageTimer=null;
+let activeDashMove=null,dashCooldown=0,dodgeInvulnerability=0;
 function beginTake(e){if(!gameStarted||!nearbyCrate||crateCollected)return;e?.preventDefault?.();if(e?.pointerId!==undefined&&e.currentTarget?.setPointerCapture){try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}}takeHeld=true;}
 function endTake(){takeHeld=false;takeProgress=0;takePrompt.style.setProperty('--take-progress','0%');}
 takePrompt.addEventListener('pointerdown',beginTake);takePrompt.addEventListener('pointerup',endTake);takePrompt.addEventListener('pointercancel',endTake);takePrompt.addEventListener('lostpointercapture',endTake);
@@ -1017,7 +1020,7 @@ function updateTakePrompt(dt){
  if(nearbyCrate){const anchor=p.clone();anchor.y+=1.5;anchor.project(camera);takePrompt.style.left=Math.max(12,Math.min(innerWidth-170,(anchor.x*.5+.5)*innerWidth-75))+'px';takePrompt.style.top=Math.max(70,Math.min(innerHeight-100,(-anchor.y*.5+.5)*innerHeight-22))+'px';}
  takePrompt.classList.toggle('visible',nearbyCrate);
  if(!nearbyCrate){endTake();return;}
- if(takeHeld){takeProgress=Math.min(1,takeProgress+dt/2);takePrompt.style.setProperty('--take-progress',(takeProgress*100)+'%');takePrompt.textContent='TAKING… '+Math.round(takeProgress*100)+'%';if(takeProgress>=1){crateCollected=true;takeHeld=false;lootSword.visible=false;lootGlow.visible=false;playerInventory.push('wooden_sword');hasWoodenSword=true;saveInventory();refreshInventoryBadge();inventoryBadge.classList.add('visible');attackButton.disabled=false;attackButton.querySelector('span').textContent='⚔';const pos=player.group.position.clone(),heading=playerHeading,old=player;scene.remove(old.group);player=createPeasant(playerLookOptions('knight',1));const update=player.update.bind(player);player.update=function(delta){update(delta);if(activeInterior())player.group.position.y-=100;};player.group.position.copy(pos);player.group.rotation.y=heading;player.group.name='PLAYER_KNIGHT_SWORDSMAN';scene.add(player.group);player.move='idle';player.setWeaponSheathed(swordSheathed);refreshWeaponToggle();takePrompt.textContent='SWORD ACQUIRED';takePrompt.classList.remove('visible');takeProgress=0;}}
+ if(takeHeld){takeProgress=Math.min(1,takeProgress+dt/2);takePrompt.style.setProperty('--take-progress',(takeProgress*100)+'%');takePrompt.textContent='TAKING… '+Math.round(takeProgress*100)+'%';if(takeProgress>=1){crateCollected=true;takeHeld=false;lootSword.visible=false;lootGlow.visible=false;playerInventory.push('wooden_sword');hasWoodenSword=true;saveInventory();refreshInventoryBadge();refreshPlayerVitals();inventoryBadge.classList.add('visible');attackButton.disabled=false;attackButton.querySelector('span').textContent='⚔';const pos=player.group.position.clone(),heading=playerHeading,old=player;scene.remove(old.group);player=createPeasant(playerLookOptions('knight',currentKnightTier()));const update=player.update.bind(player);player.update=function(delta){update(delta);if(activeInterior())player.group.position.y-=100;};player.group.position.copy(pos);player.group.rotation.y=heading;player.group.name='PLAYER_KNIGHT_TIER_'+currentKnightTier();scene.add(player.group);player.move='idle';player.setWeaponSheathed(swordSheathed);refreshWeaponToggle();takePrompt.textContent='SWORD ACQUIRED';takePrompt.classList.remove('visible');takeProgress=0;}}
  else{takePrompt.textContent='HOLD TO TAKE';takePrompt.style.setProperty('--take-progress','0%');}
 }
 function doorPointerAction(e){if(!gameStarted)return;const rect=renderer.domElement.getBoundingClientRect();doorPointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);doorRaycaster.setFromCamera(doorPointer,camera);const handles=interactiveDoors.map(d=>d.handle).filter(Boolean);const hit=doorRaycaster.intersectObjects(handles,false)[0];if(hit){const d=interactiveDoors.find(v=>v.handle===hit.object);if(d&&doorWorldPosition(d).distanceTo(player.group.position)<5.2)toggleDoor(d)}}renderer.domElement.addEventListener('pointerdown',doorPointerAction);
@@ -1098,11 +1101,13 @@ addEventListener('keyup',e=>{setPlayerKey(e.code,false);if(e.code==='KeyE')endTa
 addEventListener('blur',()=>{Object.keys(playerInput).forEach(k=>playerInput[k]=false)});
 const mobileHud=document.createElement('div');
 mobileHud.id='mobile-hud';
-mobileHud.innerHTML='<div id="vitals-hud"><div id="vitals-top"><span>LEVEL <b id="player-level">1</b></span><span>HEALTH</span></div><div id="health-track"><div id="health-fill"></div></div><div id="health-value">80 / 80 HP</div></div><button id="weapon-toggle" type="button" aria-label="Sheathe sword"><span class="weapon-icon">⚔</span><span class="weapon-label">SWORD · HAND</span></button><div id="stick-base"><div id="stick-knob"></div></div><button id="run-toggle" aria-pressed="false">RUN</button><button id="dash-button" type="button" aria-label="Dash and dodge"><span>➤</span>DASH</button><button id="attack-button" aria-label="Attack"><span>⚔</span><small>ATTACK</small></button><div id="dodge-message" aria-live="polite">DODGED!</div>';
+mobileHud.innerHTML='<div id="vitals-hud"><div id="vitals-top"><span>LEVEL <b id="player-level">1</b></span><span>HEALTH</span></div><div id="health-track"><div id="health-fill"></div></div><div id="health-value">80 / 80 HP</div><div id="knight-progress"></div></div><button id="weapon-toggle" type="button" aria-label="Sheathe sword"><span class="weapon-icon">⚔</span><span class="weapon-label">SWORD · HAND</span></button><div id="stick-base"><div id="stick-knob"></div></div><button id="run-toggle" aria-pressed="false">RUN</button><button id="dash-button" type="button" aria-label="Dash and dodge"><span>➤</span>DASH</button><button id="attack-button" aria-label="Attack"><span>⚔</span><small>ATTACK</small></button>';
 document.body.appendChild(mobileHud);
-const healthFill=document.getElementById('health-fill'),healthValue=document.getElementById('health-value'),levelValue=document.getElementById('player-level');
-function refreshPlayerVitals(){const ratio=playerMaxHealth>0?Math.max(0,Math.min(1,playerHealth/playerMaxHealth)):0;healthFill.style.width=(ratio*100)+'%';healthValue.textContent=Math.ceil(playerHealth)+' / '+playerMaxHealth+' HP';levelValue.textContent=String(playerLevel);}
+const healthFill=document.getElementById('health-fill'),healthValue=document.getElementById('health-value'),levelValue=document.getElementById('player-level'),knightProgress=document.getElementById('knight-progress');
+function refreshPlayerVitals(){const ratio=playerMaxHealth>0?Math.max(0,Math.min(1,playerHealth/playerMaxHealth)):0;healthFill.style.width=(ratio*100)+'%';healthValue.textContent=Math.ceil(playerHealth)+' / '+playerMaxHealth+' HP';levelValue.textContent=String(playerLevel);knightProgress.style.display=hasWoodenSword?'block':'none';knightProgress.textContent=hasWoodenSword?'KNIGHT TIER '+currentKnightTier()+' · '+knightAdvancements+'/5 ADVANCEMENTS':'';}
 refreshPlayerVitals();
+function rebuildKnightPlayer(){if(!gameStarted||!hasWoodenSword)return;const old=player,position=old.group.position.clone(),heading=playerHeading;scene.remove(old.group);player=createPeasant(playerLookOptions('knight',currentKnightTier()));const update=player.update.bind(player);player.update=function(dt){update(dt);if(activeInterior())player.group.position.y-=100;};player.group.position.copy(position);player.group.rotation.y=heading;player.group.name='PLAYER_KNIGHT_TIER_'+currentKnightTier();scene.add(player.group);player.setWeaponSheathed(swordSheathed);player.move='idle';refreshWeaponToggle();}
+function awardKnightAdvancement(){if(!hasWoodenSword)return;const oldTier=currentKnightTier();knightAdvancements=Math.min(5,knightAdvancements+1);try{localStorage.setItem(KNIGHT_ADVANCEMENT_KEY,String(knightAdvancements))}catch{}if(currentKnightTier()!==oldTier)rebuildKnightPlayer();refreshPlayerVitals();}
 
 const fullscreenButton=document.createElement('button');
 fullscreenButton.id='fullscreen-button';
@@ -1139,8 +1144,7 @@ stickBase.addEventListener('pointercancel',resetStick);
 const runButton=document.getElementById('run-toggle');
 runButton.addEventListener('click',()=>{runEnabled=!runEnabled;playerInput.sprint=runEnabled;runButton.classList.toggle('active',runEnabled);runButton.setAttribute('aria-pressed',String(runEnabled))});
 const attackButton=document.getElementById('attack-button');attackButton.disabled=false;
-const dashButton=document.getElementById('dash-button'),dodgeMessage=document.getElementById('dodge-message');
-function showDodgeMessage(){dodgeMessage.classList.add('visible');if(dodgeMessageTimer)clearTimeout(dodgeMessageTimer);dodgeMessageTimer=setTimeout(()=>{dodgeMessage.classList.remove('visible');dodgeMessageTimer=null;},650);}
+const dashButton=document.getElementById('dash-button');
 function triggerPlayerDash(){
  if(!gameStarted||dashCooldown>0||activeDashMove||mountedHorseIndex>=0)return;
  const ix=(playerInput.left?1:0)-(playerInput.right?1:0),iz=(playerInput.forward?1:0)-(playerInput.back?1:0),mag=Math.hypot(ix,iz);
@@ -1150,7 +1154,7 @@ function triggerPlayerDash(){
  const angle=Math.atan2(dx,dz)-playerHeading,wrapped=Math.atan2(Math.sin(angle),Math.cos(angle)),abs=Math.abs(wrapped);let dir;
  if(abs<Math.PI/8)dir='n';else if(abs>7*Math.PI/8)dir='s';else if(wrapped>3*Math.PI/8&&wrapped<5*Math.PI/8)dir='w';else if(wrapped< -3*Math.PI/8&&wrapped> -5*Math.PI/8)dir='e';else dir=wrapped>0?'nw':'ne';
  if(!player.triggerDash(dir))return;
- activeDashMove={dx,dz,remaining:.36};dashCooldown=.55;dodgeInvulnerability=.36;player.group.userData.dodgeInvulnerable=true;showDodgeMessage();
+ activeDashMove={dx,dz,remaining:.36};dashCooldown=.55;dodgeInvulnerability=.36;player.group.userData.dodgeInvulnerable=true;
 }
 dashButton.addEventListener('pointerdown',e=>{e.preventDefault();triggerPlayerDash();});
 let swordSheathed=false;
@@ -1169,10 +1173,11 @@ weaponToggle.addEventListener('click',e=>{
  player.setWeaponSheathed(swordSheathed);
  refreshWeaponToggle();
 });
+let knightComboIndex=0;
 function attackWithEquippedWeapon(){
  if(!gameStarted||player.isBusy())return;
  if(hasWoodenSword&&!swordSheathed){
-  if(player.triggerSkill('slash')){attackTimer=0;attackHitResolved=false;}
+  const combo=['slash','slash2','slash3'][knightComboIndex%3];if(player.triggerSkill(combo)){knightComboIndex++;attackTimer=0;attackHitResolved=false;}
  }else{
   if(player.punch()){attackTimer=0;attackHitResolved=false;}
  }
@@ -1258,7 +1263,7 @@ prepareGameAssets();
 let selectedFemale=characterLook.female;
 const maleChoice=document.getElementById('gender-male'),femaleChoice=document.getElementById('gender-female');
 const customizeButton=document.getElementById('customize-character'),customizer=document.getElementById('character-customizer'),hairStyleSelect=document.getElementById('character-hair-style'),hairColorInput=document.getElementById('character-hair-color'),skinColorInput=document.getElementById('character-skin-color'),topColorInput=document.getElementById('character-top-color'),bottomColorInput=document.getElementById('character-bottom-color'),accentColorInput=document.getElementById('character-accent-color');
-function rebuildMenuPreview(){if(gameStarted)return;const pos=player.group.position.clone(),heading=player.group.rotation.y;scene.remove(player.group);player=createPeasant(playerLookOptions(hasWoodenSword?'knight':'starter',hasWoodenSword?1:0));player.group.position.copy(pos);player.group.rotation.y=heading;player.group.name=hasWoodenSword?'PLAYER_KNIGHT_SWORDSMAN':'PLAYER_STARTER_VILLAGER';scene.add(player.group);}
+function rebuildMenuPreview(){if(gameStarted)return;const pos=player.group.position.clone(),heading=player.group.rotation.y;scene.remove(player.group);player=createPeasant(playerLookOptions(hasWoodenSword?'knight':'starter',hasWoodenSword?currentKnightTier():0));player.group.position.copy(pos);player.group.rotation.y=heading;player.group.name=hasWoodenSword?'PLAYER_KNIGHT_SWORDSMAN':'PLAYER_STARTER_VILLAGER';scene.add(player.group);}
 function refreshHairChoices(){const labels=selectedFemale?['Loose Waves','Braided Sides','Curly Bob','Long Braids','Side Sweep','Twin Buns','High Bun','Short Curls','Long Flowing Hair','Elegant Updo']:['Tousled','Spiked','Curly','Long Fringe','Slicked Back','Short Sides','Messy Spikes','Top Knot','Long Mane','Headband'];hairStyleSelect.innerHTML='';labels.forEach((label,index)=>{const option=document.createElement('option');option.value=String(index);option.textContent=label;hairStyleSelect.appendChild(option)});hairStyleSelect.value=String(characterLook.hairStyle);}
 customizeButton.addEventListener('click',()=>{const open=customizer.style.display==='none';customizer.style.display=open?'block':'none';if(open){refreshHairChoices();hairColorInput.value='#'+Number(characterLook.hairColor).toString(16).padStart(6,'0');skinColorInput.value='#'+Number(characterLook.skinColor).toString(16).padStart(6,'0');topColorInput.value='#'+Number(characterLook.topColor).toString(16).padStart(6,'0');bottomColorInput.value='#'+Number(characterLook.bottomColor).toString(16).padStart(6,'0');accentColorInput.value='#'+Number(characterLook.accentColor).toString(16).padStart(6,'0');}});
 function applyLookChange(){characterLook.female=selectedFemale;characterLook.hairStyle=Number(hairStyleSelect.value)||0;characterLook.hairColor=parseInt(hairColorInput.value.slice(1),16);characterLook.skinColor=parseInt(skinColorInput.value.slice(1),16);characterLook.topColor=parseInt(topColorInput.value.slice(1),16);characterLook.bottomColor=parseInt(bottomColorInput.value.slice(1),16);characterLook.accentColor=parseInt(accentColorInput.value.slice(1),16);saveCharacterLook();rebuildMenuPreview();}
@@ -1275,7 +1280,7 @@ startButton.addEventListener('click',()=>{
  if(gameStarted)return;
  const oldPlayer=player,position=oldPlayer.group.position.clone();
  scene.remove(oldPlayer.group);
- player=createPeasant(playerLookOptions(hasWoodenSword?'knight':'starter',hasWoodenSword?1:0));
+ player=createPeasant(playerLookOptions(hasWoodenSword?'knight':'starter',hasWoodenSword?currentKnightTier():0));
  const updatePlayerOnGround=player.update.bind(player);player.update=function(dt){updatePlayerOnGround(dt);if(activeInterior())player.group.position.y-=100;};
  player.group.position.copy(position);player.group.rotation.y=playerHeading;
  player.group.name='PLAYER_STARTER_VILLAGER';scene.add(player.group);
@@ -1320,7 +1325,7 @@ function animate(now=0){
  updateMultiplayer(dt,now);
  updateDoors(dt);
  updateTakePrompt(dt);
- if(attackTimer>=0&&attackTimer<.72){attackTimer+=dt;if(!attackHitResolved&&attackTimer>=.24&&attackTimer<=.52){attackHitResolved=true;const fx=Math.sin(playerHeading),fz=Math.cos(playerHeading),p=player.group.position;for(const brain of villageNPCs){if(!brain.actor.group.visible||brain.inside)continue;const target=brain.actor.group.position,dx=target.x-p.x,dz=target.z-p.z,dist=Math.hypot(dx,dz),dot=dist>0?(dx*fx+dz*fz)/dist:0;if(dist<1.85&&dot>.35){brain.actor.stagger?.();guardAlertTimer=24;break;}}}if(attackTimer>=.72)attackTimer=-1;}
+ if(attackTimer>=0&&attackTimer<.72){attackTimer+=dt;if(!attackHitResolved&&attackTimer>=.24&&attackTimer<=.52){attackHitResolved=true;const fx=Math.sin(playerHeading),fz=Math.cos(playerHeading),p=player.group.position;for(const brain of villageNPCs){if(!brain.actor.group.visible||brain.inside)continue;const target=brain.actor.group.position,dx=target.x-p.x,dz=target.z-p.z,dist=Math.hypot(dx,dz),dot=dist>0?(dx*fx+dz*fz)/dist:0;if(dist<1.85&&dot>.35&&!brain.dead){brain.hp=Math.max(0,brain.hp-1);brain.healthCtx.clearRect(0,0,256,36);brain.healthCtx.fillStyle='rgba(12,15,12,.88)';brain.healthCtx.fillRect(0,0,256,36);brain.healthCtx.fillStyle='#b94b3e';brain.healthCtx.fillRect(4,4,248*(brain.hp/brain.maxHp),28);brain.healthCtx.strokeStyle='rgba(245,232,205,.9)';brain.healthCtx.lineWidth=3;brain.healthCtx.strokeRect(1.5,1.5,253,33);brain.healthTexture.needsUpdate=true;if(brain.hp<=0){brain.dead=true;brain.healthBar.visible=false;brain.actor.fall?.();awardKnightAdvancement();}else brain.actor.stagger?.();guardAlertTimer=24;break;}}}if(attackTimer>=.72)attackTimer=-1;}
  // Keep world-facing yaw outside the animation pose, which resets the rig's root rotation each update.
  player.group.rotation.y=playerHeading;
  // The character rig resolves its local foot clearance during update(); add the terrain elevation afterward.
@@ -1348,7 +1353,7 @@ function animate(now=0){
  for(const brain of villageNPCs){
   const p=brain.actor.group.position,dx=p.x-player.group.position.x,dz=p.z-player.group.position.z;
   const tag=brain.actor.group.getObjectByName('NPC_NAME_TAG');
-  if(tag)tag.visible=brain.actor.group.visible&&dx*dx+dz*dz<=4;
+  if(tag)tag.visible=!brain.dead&&brain.actor.group.visible&&dx*dx+dz*dz<=4;
  }
  const time=now*.001;
  if(playMode){
