@@ -283,9 +283,9 @@ let forestImpostorTemplate=null;
    for(let i=0;i<GRASS_CHUNK_DENSITY;i++){const x=baseX+rand()*CHUNK_SIZE,z=baseZ+rand()*CHUNK_SIZE;if(inVillage(x,z))continue;matrices.push({x,z,yaw:rand()*Math.PI*2,scale:.78+rand()*.72});uvOffsets.push(grassAtlasOffset(Math.floor(rand()*10)));}
    layout=chunk.grassLayout={matrices,uvOffsets};
   }
-  const {matrices,uvOffsets}=layout,count=matrices.length,dummy=new THREE.Object3D();if(!count)return;
+  const {matrices,uvOffsets}=layout,count=type==='near'?Math.min(600,matrices.length):matrices.length,dummy=new THREE.Object3D();if(!count)return;
   const angles=type==='near'?[0,Math.PI/2]:[0],baseGeometry=type==='far'?grassFarGeometry:type==='mid'?grassMidGeometry:grassNearGeometry;
-  for(const angle of angles){const geometry=baseGeometry.clone();geometry.setAttribute('aAtlasOffset',new THREE.InstancedBufferAttribute(new Float32Array(uvOffsets.flat()),2));const mesh=new THREE.InstancedMesh(geometry,grassMaterial,count);mesh.name='PNG_GRASS_'+type;mesh.userData.cameraCollision=false;mesh.frustumCulled=true;
+  for(const angle of angles){const geometry=baseGeometry.clone();geometry.setAttribute('aAtlasOffset',new THREE.InstancedBufferAttribute(new Float32Array(uvOffsets.slice(0,count).flat()),2));const mesh=new THREE.InstancedMesh(geometry,grassMaterial,count);mesh.name='PNG_GRASS_'+type;mesh.userData.cameraCollision=false;mesh.frustumCulled=true;
    for(let i=0;i<count;i++){const item=matrices[i];dummy.position.set(item.x,0,item.z);dummy.rotation.set(0,item.yaw+angle,0);dummy.scale.setScalar(type==='far'?item.scale*.82:item.scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);}
    mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();root.add(mesh);
   }
