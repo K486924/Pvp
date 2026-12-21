@@ -232,7 +232,7 @@ const FULL_MAP_CHUNKS=(CHUNK_MAX-CHUNK_MIN+1)*(CHUNK_MAX-CHUNK_MIN+1);
 function chunkKey(cx,cz){return cx+','+cz}
 let forestImpostorTemplate=null;
  // Lightweight PNG grass: instanced clump cards with distance-based detail.
- const GRASS_CHUNK_DENSITY=7200;
+ const GRASS_CHUNK_DENSITY=2400;
  const grassUniforms={uTime:{value:0},uWindStrength:{value:.82}};
  let lastGrassLODUpdate=0;
  const foliageFrustum=new THREE.Frustum(),foliageViewProjection=new THREE.Matrix4(),foliageChunkBounds=new THREE.Box3();
@@ -262,11 +262,11 @@ let forestImpostorTemplate=null;
   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat phase=uTime*1.35+instanceMatrix[3].x*.031+instanceMatrix[3].z*.027;\nfloat weight=uv.y*uv.y;\ntransformed.x+=sin(phase)*uWindStrength*weight*.11;\ntransformed.z+=cos(phase*.83)*uWindStrength*weight*.075;');
  };
  grassMaterial.customProgramCacheKey=()=> 'world-png-grass-v1';
- const grassNearGeometry=new THREE.PlaneGeometry(.92,1.15,1,6);grassNearGeometry.translate(0,.575,0);
+ const grassNearGeometry=new THREE.PlaneGeometry(.92,1.15,1,3);grassNearGeometry.translate(0,.575,0);
  const grassPos=grassNearGeometry.attributes.position,grassUV=grassNearGeometry.attributes.uv;
  for(let i=0;i<grassPos.count;i++){const bend=Math.sin(grassUV.getY(i)*Math.PI)*.075;grassPos.setX(i,grassPos.getX(i)+(grassPos.getX(i)<0?-bend:bend));}
  grassPos.needsUpdate=true;grassNearGeometry.computeVertexNormals();
- const grassMidGeometry=new THREE.PlaneGeometry(.92,1.15,1,6);grassMidGeometry.translate(0,.575,0);
+ const grassMidGeometry=new THREE.PlaneGeometry(.92,1.15,1,2);grassMidGeometry.translate(0,.575,0);
  const grassFarGeometry=new THREE.PlaneGeometry(1.25,.92,1,3);grassFarGeometry.translate(0,.46,0);
  function grassAtlasOffset(index){return [(index%5)*.2,Math.floor(index/5)===0?.5:0]}
  function grassSeed(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
@@ -280,7 +280,7 @@ let forestImpostorTemplate=null;
   const rand=grassSeed(928371+chunk.cx*719+chunk.cz*997),matrices=[],uvOffsets=[],baseX=MAP_ORIGIN+chunk.cx*CHUNK_SIZE,baseZ=MAP_ORIGIN+chunk.cz*CHUNK_SIZE,dummy=new THREE.Object3D();
   for(let i=0;i<GRASS_CHUNK_DENSITY;i++){const x=baseX+rand()*CHUNK_SIZE,z=baseZ+rand()*CHUNK_SIZE;if(inVillage(x,z))continue;matrices.push({x,z,yaw:rand()*Math.PI*2,scale:.78+rand()*.72});uvOffsets.push(grassAtlasOffset(Math.floor(rand()*10)));}
   const count=matrices.length;if(!count)return;
-  const angles=type==='near'?[0,Math.PI/3,2*Math.PI/3]:type==='mid'?[0,Math.PI/2]:[0],baseGeometry=type==='far'?grassFarGeometry:type==='mid'?grassMidGeometry:grassNearGeometry;
+  const angles=type==='near'?[0,Math.PI/2]:[0],baseGeometry=type==='far'?grassFarGeometry:type==='mid'?grassMidGeometry:grassNearGeometry;
   for(const angle of angles){const geometry=baseGeometry.clone();geometry.setAttribute('aAtlasOffset',new THREE.InstancedBufferAttribute(new Float32Array(uvOffsets.flat()),2));const mesh=new THREE.InstancedMesh(geometry,grassMaterial,count);mesh.name='PNG_GRASS_'+type;mesh.userData.cameraCollision=false;mesh.frustumCulled=true;
    for(let i=0;i<count;i++){const item=matrices[i];dummy.position.set(item.x,0,item.z);dummy.rotation.set(0,item.yaw+angle,0);dummy.scale.setScalar(type==='far'?item.scale*.82:item.scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);}
    mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();root.add(mesh);
@@ -292,6 +292,8 @@ let forestImpostorTemplate=null;
   updateFoliageFrustum();
   const px=player.group.position.x,pz=player.group.position.z;
   for(const chunk of worldChunks.values()){
+   const cx=MAP_ORIGIN+chunk.cx*CHUNK_SIZE+CHUNK_SIZE*.5,cz=MAP_ORIGIN+chunk.cz*CHUNK_SIZE+CHUNK_SIZE*.5;
+   if(Math.hypot(cx-px,cz-pz)>180){clearGrassChunk(chunk);clearForestChunk(chunk.group);continue;}
    if(!chunkInFoliageView(chunk))continue;
    if(forestLoaded)buildForestChunk(chunk.group,chunk.cx,chunk.cz);
    if(grassAtlasReady){
@@ -318,6 +320,11 @@ function buildForestChunk(group,cx,cz){
   tree.frustumCulled=true;
   group.add(tree);
  }
+}
+function clearForestChunk(group){
+ if(!group.userData.forestBuilt)return;
+ for(const child of [...group.children])if(child.name==='T2_FOREST_IMPOSTOR')group.remove(child);
+ group.userData.forestBuilt=false;
 }
 function createWorldChunk(cx,cz){
  const key=chunkKey(cx,cz);if(worldChunks.has(key))return;
