@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#141914">
+<title>The Ninth Bell — Chapter One</title>
+<style>
+:root{
+  color-scheme:dark;
+  --ink:#e9e1d0;
+  --muted:#aaa18e;
+  --gold:#c9a96b;
+  --gold-light:#ead3a0;
+  --line:#b99b654d;
+  --panel:#1c211b;
+  --panel-deep:#151a15;
+  --paper:#d9cdb5;
+}
+*{box-sizing:border-box}
+html{min-height:100%;background:#111611}
+body{
+  margin:0;min-height:100vh;min-height:100dvh;
+  background:
+    radial-gradient(ellipse at 50% 0%,#2b3025 0%,#171d17 42%,#101510 100%);
+  color:var(--ink);font-family:Georgia,"Times New Roman",serif;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit}
+#setup{
+  min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;
+  padding:28px 18px calc(28px + env(safe-area-inset-bottom));
+}
+.setup-inner{width:min(720px,100%);text-align:center}
+.brand{font:700 11px/1.5 system-ui,sans-serif;letter-spacing:.36em;color:var(--gold);text-transform:uppercase}
+.setup-title{font-size:clamp(35px,8vw,62px);font-weight:400;letter-spacing:.035em;margin:18px 0 5px;color:#f0e6d2}
+.setup-subtitle{font:10px/1.6 system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.ornament{display:flex;align-items:center;justify-content:center;gap:13px;margin:26px auto}
+.ornament:before,.ornament:after{content:"";height:1px;width:75px;background:linear-gradient(90deg,transparent,var(--gold))}
+.ornament:after{transform:scaleX(-1)}
+.ornament span{color:var(--gold);font-size:14px}
+.setup-copy{max-width:540px;margin:0 auto 28px;color:#c9c0ae;font-size:17px;line-height:1.75}
+.field-label{margin:25px 0 11px;font:700 10px/1.5 system-ui,sans-serif;color:var(--gold-light);letter-spacing:.2em;text-transform:uppercase}
+.gender-row{display:flex;justify-content:center;gap:10px}
+.pick{
+  border:1px solid #a9956a66;background:#1a211b;color:#ddd2bd;border-radius:3px;
+  padding:12px 28px;min-width:118px;font:700 11px system-ui,sans-serif;letter-spacing:.13em;
+}
+.pick.selected{border-color:var(--gold);background:#423824;color:#f4dfae;box-shadow:0 0 0 1px #c9a96b24 inset}
+.background-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;text-align:left}
+.background-card{
+  min-height:88px;padding:14px;border:1px solid #99865a55;border-radius:3px;
+  background:linear-gradient(145deg,#23291f,#191f19);color:var(--ink);text-align:left;
+}
+.background-card.selected{border-color:var(--gold);background:linear-gradient(145deg,#403823,#25291e);box-shadow:0 0 0 1px #c9a96b24 inset}
+.background-card strong{display:block;color:#ead8b5;font-size:16px;font-weight:400;margin-bottom:5px}
+.background-card span{font:10px/1.5 system-ui,sans-serif;color:#b3aa96;letter-spacing:.04em}
+#begin{
+  margin-top:27px;padding:15px 28px;border:1px solid var(--gold);border-radius:3px;
+  background:linear-gradient(180deg,#6a5530,#3b3020);color:#f5e7c4;
+  font:700 11px system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;
+  min-width:220px;box-shadow:0 7px 24px #0005;
+}
+#begin:disabled{opacity:.38;filter:grayscale(.6)}
+#begin:not(:disabled):active{transform:translateY(1px);background:#80693c}
+.setup-note{margin-top:16px;color:#8e897b;font:10px/1.6 system-ui,sans-serif;letter-spacing:.05em}
+#game{display:none;min-height:100vh;min-height:100dvh;padding-bottom:40px}
+.topbar{
+  position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;
+  padding:calc(12px + env(safe-area-inset-top)) max(18px,calc((100vw - 850px)/2)) 12px;
+  background:#121812eF;border-bottom:1px solid #b99b6533;backdrop-filter:blur(12px);
+}
+.topbrand{font:700 9px system-ui,sans-serif;letter-spacing:.23em;color:var(--gold)}
+.topchapter{font:10px system-ui,sans-serif;letter-spacing:.13em;color:#c0b7a5}
+.story-wrap{width:min(760px,calc(100% - 38px));margin:0 auto}
+.chapter-head{text-align:center;padding:45px 0 29px}
+.eyebrow{font:700 9px system-ui,sans-serif;letter-spacing:.27em;text-transform:uppercase;color:var(--gold)}
+.chapter-title{font-size:clamp(31px,6vw,48px);line-height:1.14;font-weight:400;margin:13px 0 9px;color:#f0e5d1}
+.chapter-subtitle{font:italic 15px/1.5 Georgia,serif;color:#a99e89}
+.head-rule{height:1px;width:min(230px,65%);margin:24px auto 0;background:linear-gradient(90deg,transparent,#b99b6577,transparent)}
+#story-feed{display:flex;flex-direction:column;gap:25px}
+.passage{padding:0 0 7px;animation:appear .45s ease both}
+.passage-kicker{font:700 9px system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#c6a86e;margin:0 0 14px}
+.prose{font-size:18px;line-height:1.9;letter-spacing:.005em;color:#e0d8c8}
+.prose p{margin:0 0 19px}
+.prose p:last-child{margin-bottom:0}
+.prose em{color:#ead8b4}
+.prose strong{color:#f0d9a7;font-weight:400}
+.prose .spoken{color:#f0e5d2}
+.prose .note-line{display:block;margin:15px 0 17px;text-align:center;color:#e7ca8b;font-size:20px;font-style:italic;letter-spacing:.08em}
+.choices{
+  margin:27px 0 6px;padding:19px 16px 16px;border:1px solid var(--line);
+  background:linear-gradient(155deg,#20261eeb,#171c17eb);border-radius:4px;
+}
+.choice-label{font:700 9px/1.5 system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin:0 0 8px}
+.choice-question{font-size:21px;line-height:1.35;color:#eee1c9;font-weight:400;margin:0 0 15px}
+.option-list{display:grid;gap:8px}
+.story-option{
+  display:block;width:100%;text-align:left;padding:14px 13px;border:1px solid #94835d55;
+  border-radius:3px;background:#171d17;color:#e8dfcf;
+}
+.story-option:active{background:#313626}
+.story-option.selected{border-color:var(--gold);background:#3a3525;box-shadow:0 0 0 1px #c9a96b20 inset}
+.story-option strong{display:block;font-size:16px;line-height:1.35;font-weight:400;color:#eee1c9}
+.story-option small{display:block;margin-top:5px;color:#a9a18e;font:10px/1.45 system-ui,sans-serif;letter-spacing:.05em}
+.choice-result{margin:16px 1px 0;padding-top:14px;border-top:1px solid #b99b6533;color:#d6c8ad;font-size:16px;line-height:1.75}
+.choice-result[hidden]{display:none}
+.continue{
+  display:block;width:100%;margin-top:15px;padding:13px 18px;border:1px solid #b89a62;
+  border-radius:3px;background:#393322;color:#f0dfb7;font:700 10px system-ui,sans-serif;
+  letter-spacing:.2em;text-transform:uppercase;
+}
+.continue:active{background:#6b5530}
+.continue[hidden]{display:none}
+.end-card{
+  margin:5px 0 0;padding:23px 18px;border:1px solid #b99b6555;
+  background:linear-gradient(145deg,#25291f,#171c17);text-align:center;
+}
+.end-card .end-label{font:700 9px system-ui,sans-serif;letter-spacing:.22em;color:var(--gold)}
+.end-card h2{font-size:26px;font-weight:400;margin:10px 0;color:#eee1c9}
+.end-card p{color:#c9bfab;font-size:16px;line-height:1.75;margin:0}
+.end-card button{margin-top:18px;padding:11px 18px;border:1px solid #8f805c;background:#1d241c;color:#dfd2b8;border-radius:3px;font:700 9px system-ui,sans-serif;letter-spacing:.16em}
+.footer-note{margin:34px 0 0;text-align:center;color:#797a6b;font:9px/1.7 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+@keyframes appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:520px){
+  .setup-copy{font-size:16px;line-height:1.7}
+  .background-grid{gap:7px}
+  .background-card{padding:12px 10px;min-height:84px}
+  .background-card strong{font-size:15px}
+  .story-wrap{width:calc(100% - 32px)}
+  .chapter-head{padding:34px 0 24px}
+  .prose{font-size:17px;line-height:1.88}
+  .choices{margin-top:23px;padding:16px 12px 13px}
+  .choice-question{font-size:19px}
+  .story-option{padding:13px 11px}
+  .topbar{padding-left:15px;padding-right:15px}
+}
+@media(orientation:landscape) and (max-height:520px){
+  .chapter-head{padding:24px 0 18px}
+  .story-wrap{width:min(760px,calc(100% - 36px))}
+  .prose{font-size:17px}
+  .setup-inner{max-width:700px}
+  #setup{align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<section id="setup" aria-labelledby="setup-title">
+  <div class="setup-inner">
+    <div class="brand">A story of salt, blood and succession</div>
+    <h1 class="setup-title" id="setup-title">The Ninth Bell</h1>
+    <div class="setup-subtitle">Vigilmoor · The third bad winter</div>
+    <div class="ornament"><span>✦</span></div>
+    <p class="setup-copy">Before the keep learns your name, the court must know what sort of life has brought you to its gates. Choose the past you carry with you. It will shape what comes easily, and what does not.</p>
+    <div class="field-label">How will the court know you?</div>
+    <div class="gender-row" role="group" aria-label="Character gender">
+      <button class="pick" type="button" data-gender="man" aria-pressed="false">A MAN</button>
+      <button class="pick" type="button" data-gender="woman" aria-pressed="false">A WOMAN</button>
+    </div>
+    <div class="field-label">What was your life before Vigilmoor?</div>
+    <div class="background-grid" role="group" aria-label="Character background">
+      <button class="background-card" type="button" data-background="noble" aria-pressed="false"><strong>Fallen noble</strong><span>Grace 5 · Guile, Steel and Heart 2</span></button>
+      <button class="background-card" type="button" data-background="thief" aria-pressed="false"><strong>Marsh thief</strong><span>Guile 5 · Grace, Steel and Heart 2</span></button>
+      <button class="background-card" type="button" data-background="orphan" aria-pressed="false"><strong>Soldier's orphan</strong><span>Steel 5 · Grace, Guile and Heart 2</span></button>
+      <button class="background-card" type="button" data-background="abbey" aria-pressed="false"><strong>Abbey foundling</strong><span>Heart 5 · Grace, Guile and Steel 2</span></button>
+    </div>
+    <button id="begin" type="button" disabled>Enter Vigilmoor</button>
+    <div class="setup-note">Your choices will be remembered during this chapter.</div>
+  </div>
+</section>
+
+<main id="game">
+  <header class="topbar">
+    <div class="topbrand">THE NINTH BELL</div>
+    <div class="topchapter">ACT I <span style="color:#8e7b53">·</span> CHAPTER ONE</div>
+  </header>
+  <div class="story-wrap">
+    <header class="chapter-head">
+      <div class="eyebrow">The shared road begins</div>
+      <h1 class="chapter-title">The Dead Boy's Apron</h1>
+      <div class="chapter-subtitle">Dawn of the Salt Feast. The gate and the kitchens.</div>
+      <div class="head-rule"></div>
+    </header>
+    <div id="story-feed" aria-live="polite"></div>
+    <div class="footer-note">The ninth bell has not yet rung</div>
+  </div>
+</main>
+
+<template id="scene-0">
+<section class="passage">
+  <div class="passage-kicker">The road to Vigilmoor</div>
+  <div class="prose">
+    <p>The first thing you notice about Vigilmoor is that it has no welcoming side. The keep rises out of the salt marsh as though the earth has tried to spit it out and failed. Its walls are blackened by years of wet weather; its narrow windows hold the grey morning without reflecting it. Above them, the towers disappear into low cloud. There are no bright banners at the gate today, no musicians, no ribbons strung between the battlements. Only the royal colours hang from the highest wall, heavy and dark with rain.</p>
+    <p>You have been on the salt cart since yesterday afternoon. The journey has left a pale crust along the seams of your boots and a dull ache in the small of your back. Your belongings fit into one leather bag: a comb missing a tooth, one spare shirt, and a letter bearing the royal seal. The paper has softened at the corners from the damp. You have read it so often that you know where the ink grows thick beneath the clerk's hand: <em>By order of His Majesty, the bearer is to be received into service as royal cupbearer.</em></p>
+    <p>It does not mention the man you are replacing. You know his name anyway. Tam Quill. The carter had said it once on the road, then glanced at you as though he had spoken aloud in a chapel. Tam was found dead at the cellar stairs, with wine on his lips and his neck broken. Some say he fell. Others say he had been drinking while on duty. The carter had offered no opinion. He had only pulled his scarf higher and watched the marsh pass.</p>
+    <p>The cart slows. Its left wheel sinks into a rut, and the wooden frame gives a long, complaining creak. Ahead, the gatehouse is open just wide enough for a cart to pass. Two guards stand beneath the arch. Between them waits a tall man in a dark cloak, one gloved hand resting on the pommel of his sword. His posture is straight without being stiff; his shoulders have the quiet breadth of a man who has spent years wearing armour, and the rain has gathered in the short dark hair at his temples.</p>
+    <p>Ser Gareth Thorne. Captain of the guard. Widower. You know those things from the instructions folded inside your letter. His face is more difficult to read. There is a fine crease between his brows, not quite a frown, and when the cart stops he looks first at the driver, then at your bag, and finally at you.</p>
+    <p><span class="spoken">"You're the new cupbearer?"</span></p>
+    <p>You climb down. The mud gives beneath your heel. Gareth's eyes follow the movement, then return to your face. He does not offer a hand. A servant approaches with a shallow wooden dish. In it lies a small heap of coarse white salt, damp enough that some of the grains have gathered into little grey clumps.</p>
+    <p><span class="spoken">"Custom,"</span> Gareth says. <span class="spoken">"Before you enter."</span> He holds the dish out at the height of your chest. His glove is worn smooth along the thumb. The guards behind him have gone still, though one watches the carter from the corner of his eye. You understand what is expected: salt touched to the lips at a threshold means a guest intends no harm. It is a small courtesy, but a public one. Gareth waits for you to make it.</p>
+  </div>
+  <div class="choices" data-choice-group="gate" data-next="1">
+    <div class="choice-label">Choice one · At the threshold</div>
+    <h2 class="choice-question">What do you do with the salt?</h2>
+    <div class="option-list">
+      <button class="story-option" type="button" data-choice="salt"><strong>Accept it as custom asks.</strong><small>Grace · A courtesy understood by the court.</small></button>
+      <button class="story-option" type="button" data-choice="hands"><strong>Show him your empty hands.</strong><small>Steel · Let him see you have brought no threat.</small></button>
+      <button class="story-option" type="button" data-choice="carter"><strong>Watch the carter and copy him.</strong><small>Guile · Learn the custom before you commit to it.</small></button>
+    </div>
+    <div class="choice-result" hidden></div>
+    <button class="continue" type="button" hidden>Continue</button>
+  </div>
+</section>
+</template>
+
+<template id="scene-1">
+<section class="passage">
+  <div class="passage-kicker">Inside the keep</div>
+  <div class="prose">
+    <p>The gate closes behind the cart with a deep iron groan. The sound travels through the arch and seems to settle in the stones. Gareth gives a brief instruction to one of the guards, then turns to you again.</p>
+    <p><span class="spoken">"Keep your belongings with you. The kitchens are through there. Someone will tell you what you need to know."</span></p>
+    <p>He gestures with two fingers rather than pointing. The movement is controlled and spare. When you turn to follow it, you feel his attention remain at your back for a moment before the courtyard takes it away.</p>
+    <p>Vigilmoor smells of wet stone, old smoke and something faintly sour beneath the usual business of a household. Servants hurry between the buildings carrying baskets, firewood and folded lengths of linen. A pair of horses stamp in the stable yard, shifting their weight against the cold. Their breath rises in small white clouds. Somewhere above you, a shutter bangs once and then goes quiet.</p>
+    <p>The kitchens are warmer than the courtyard, but not kinder. Heat presses against your face as the door opens. There is the smell of boiled onions, yeast, pepper and woodsmoke; the floor is dark where years of water have been tracked across the stone. Pots hang above the hearth. A cook is dividing a loaf with a knife so worn that its handle has become almost round. Two servants carry a tray between them, moving carefully around a boy with a basket of rushes.</p>
+    <p>A woman stands at the long table with her back to you. She is tying the strings of a large apron around her waist. Her sleeves are rolled to the elbow, showing forearms reddened by hot water and soap. Her dark hair has been drawn back tightly, though a few fine strands have worked loose around her ears. She does not turn when you enter. She finishes the knot first, tests it with a short tug, and only then looks over her shoulder.</p>
+    <p>Nessa Quill is younger than you expected. Her face has a soft oval shape, but there is nothing soft in the way she studies you. The skin beneath her eyes is faintly shadowed. A little line appears beside her mouth when she presses her lips together, as if she has been holding the same thought there for a very long time. Her gaze moves from your travel-stained coat to the letter in your hand, then stops at the royal seal.</p>
+    <p><span class="spoken">"You're the replacement."</span></p>
+    <p>It is not a question. She takes the letter, looks at the seal without touching it with her thumb, and returns it to you. Her fingers are clean, but the creases around her nails have been darkened by work. She notices you looking and folds her hands together, hiding them beneath the edge of the table.</p>
+    <p><span class="spoken">"Put your bag there."</span> She indicates an empty stool. You set it down. Her eyes measure your height with a brief movement, from your shoulder to the top of your head. Something shifts in her expression: recognition, perhaps, or the effort of setting aside a comparison she had not meant to make.</p>
+    <p><span class="spoken">"You're taller than him."</span></p>
+    <p>She turns towards a folded uniform before you can decide what to say. The dark tunic and clean trousers are laid out with a care that makes them look prepared for inspection. Beside them rests an apron, its cloth faded at the creases and still faintly warm from the drying rack.</p>
+  </div>
+  <div class="choices" data-choice-group="last-cupbearer" data-next="2">
+    <div class="choice-label">Choice two · The last cupbearer</div>
+    <h2 class="choice-question">What do you ask Nessa?</h2>
+    <div class="option-list">
+      <button class="story-option" type="button" data-choice="like"><strong>"What was he like?"</strong><small>Heart · Ask about the man whose place you have taken.</small></button>
+      <button class="story-option" type="button" data-choice="fall"><strong>"How did he fall?"</strong><small>Guile · Ask about the death, not the man.</small></button>
+      <button class="story-option" type="button" data-choice="silent"><strong>Say nothing and learn the pour exactly.</strong><small>Grace · Let the work speak before you do.</small></button>
+    </div>
+    <div class="choice-result" hidden></div>
+    <button class="continue" type="button" hidden>Continue</button>
+  </div>
+</section>
+</template>
+
+<template id="scene-2">
+<section class="passage">
+  <div class="passage-kicker">The cupbearer's lesson</div>
+  <div class="prose">
+    <p>Nessa takes the coat from your shoulders. She does not pull it away at once; the sleeve catches at your wrist, and she pauses to loosen the fabric rather than wrench your arm through. Her knuckles brush the inside of your wrist, dry and warm. When the coat comes free, she folds it once over the stool, keeping the wet side turned inward.</p>
+    <p><span class="spoken">"Arms."</span></p>
+    <p>You lift them. She brings the tunic over your head, guides the collar down, and smooths the cloth at your shoulders with the flat of both hands. Her palms press briefly against the fabric, checking how it sits. She draws the lower edge straight, then steps back just far enough to see you from head to waist. The uniform is a little loose through the chest. She notices, but says nothing.</p>
+    <p>The apron is another matter. It has been cut for someone narrower than you. Nessa holds it against your waist and looks at the old seam, then at your face. Her expression does not change, though her fingers close around the cloth for a moment before she brings the ties behind your back.</p>
+    <p>She knots them once. The first pull is firm; the second draws the fabric close enough to make you straighten your spine. When the knot settles, she tests it with two fingers. The backs of them rest briefly against your shirt, just above your hip, before she withdraws her hand.</p>
+    <p><span class="spoken">"There. It will do."</span></p>
+    <p>She takes a small silver cup from the table. It has been polished until the firelight lies across it in a pale, wavering stripe. Nessa turns it in her hand, thumb resting at the base of the handle.</p>
+    <p><span class="spoken">"Right hand on the handle. Left under the foot. Never the belly. Your heat turns the wine."</span></p>
+    <p>She places the cup into your right hand and adjusts your fingers one at a time. Her thumb nudges your index finger away from the rim. She turns your wrist a fraction, then lifts your left hand beneath the foot of the cup. Her hands are smaller than yours, but the movements are exact. She does not hurry them. When she is satisfied, she lets go and watches to see whether you keep the position.</p>
+    <p><span class="spoken">"Handle towards him when you set it down. Turn it away and you're dead by supper. Turn it too quickly and he'll think you're eager."</span></p>
+    <p>You look at the cup. <span class="spoken">"And if I spill?"</span></p>
+    <p>Nessa's eyes move to your face. They are a dark brown, almost black in the kitchen's uneven light. For a moment her expression seems close to amusement, but it never quite reaches her mouth.</p>
+    <p><span class="spoken">"Then you're the second one I've mopped up this month."</span></p>
+    <p>She takes the cup from you and wipes a thumbprint from its side with a square of linen. The silver was already clean. She turns it once beneath the light, inspecting the rim, then places it back in your hands.</p>
+    <p><span class="spoken">"Again."</span></p>
+    <p>You practise the movement. The first attempt is too high. The second is too careful, with the cup hovering above the table while you search for the right angle. Nessa watches your hands rather than your face. When you lower it, her gaze follows the handle until it comes to rest facing the empty chair at the end of the table.</p>
+    <p><span class="spoken">"Better. Don't look at the cup when you're pouring. Look at the person."</span></p>
+    <p>She takes a narrow jug and fills the cup with a little water. You try again. This time the stream strikes the inside of the rim and runs over the silver in a thin line. Nessa catches the spill with the cloth before it reaches the table's edge. She does not sigh. That is somehow worse.</p>
+    <p>She sets the jug down, then places two fingers lightly against the inside of your wrist. <span class="spoken">"Loosen this. You are holding it as though it might run away."</span> Her fingers remain there while you relax your grip. She waits for the tremor in the water to settle. Then she lifts her hand away, slowly enough that you feel the warmth leave your skin.</p>
+    <p>The next pour lands cleanly. Nessa looks at the cup, then at your hand, and gives a small nod. It is not praise exactly. It is the closest thing to permission you have received from her.</p>
+  </div>
+  <button class="continue" type="button" data-continue="3">Continue</button>
+</section>
+</template>
+
+<template id="scene-3">
+<section class="passage">
+  <div class="passage-kicker">A glimpse through the shutter</div>
+  <div class="prose">
+    <p>A shout rises from the courtyard. It is sharp enough to cut through the kitchen noise. You turn towards the narrow shutter, where a strip of pale daylight has fallen across the stone floor. Beyond it, a young squire stands with a wooden practice sword in his hands. He cannot be more than sixteen. His hair has come loose over his forehead, and the collar of his padded coat is pulled crooked from the morning's work.</p>
+    <p>The woman facing him wears a dark leather coat over mail. Her sword hangs at her hip, and the weight of her shoulders seems settled deep into her stance. Dame Brenna Halloran, master-at-arms. You recognise her from the same household instructions that named Gareth and Nessa. She says something to the boy. He nods too quickly, adjusts his grip and swings.</p>
+    <p>Brenna steps aside. The wooden blade passes before her without touching so much as a fold of her coat. She strikes the boy across the legs with the flat of her training sword. His feet leave the ground unevenly; he lands on his side, and the wooden sword skitters across the stones. The sound makes one of the kitchen girls look up. Nobody else stops working.</p>
+    <p><span class="spoken">"Again."</span></p>
+    <p>The squire pushes himself up. One hand slips on the wet stone, and his knee knocks down hard enough that you see his mouth tighten. He reaches for the sword. Brenna waits, arms loose at her sides, watching him pick it up. When he swings again, she catches the wooden blade beneath hers, turns her wrist and twists it out of his grip. The boy stumbles forward. His cheek strikes the courtyard stones.</p>
+    <p>He does not get up straight away. Brenna looks down at him. Her jaw shifts once, the muscle moving beneath the skin near her ear. Then she crouches, takes the back of his tunic in one hand and pulls him upright. The gesture is rough, but she steadies him before his boots find the ground. She brushes grit from his cheek with the side of her thumb. A thin red mark has opened beneath the cheekbone.</p>
+    <p><span class="spoken">"You're bleeding."</span></p>
+    <p>The boy touches his face. When he looks at his fingertips, his shoulders draw inward. <span class="spoken">"Sorry, my lady."</span></p>
+    <p><span class="spoken">"Don't apologise to me. Learn."</span> Brenna turns his wrist, checks that he can close his fingers, then gives the wooden sword back to him. Her hand stays beneath his elbow until his grip is secure. <span class="spoken">"Again tomorrow."</span></p>
+    <p>The boy nods. Brenna rises and brushes her palms against her coat. For a moment she looks towards the keep, and her eyes meet yours through the narrow opening. They are pale in the morning light, steady and unembarrassed. She does not smile or look away at once. Then someone calls her name from the yard, and she turns towards the sound.</p>
+    <p>Nessa has come to stand beside you. You had not heard her approach. Her shoulder is close to yours, though she leaves a small space between your sleeves. She looks through the shutter at the empty patch of stones where the squire fell.</p>
+    <p><span class="spoken">"Don't stare."</span></p>
+    <p><span class="spoken">"I wasn't."</span></p>
+    <p>She glances at you. The look is brief, but it travels over your face as though checking whether you believe your own answer. Then she closes the shutter with the heel of her hand. The latch catches on the first attempt. She presses it once more with her fingertips, making certain it has seated properly.</p>
+    <p>When you turn back to the table, the apron pulls at your waist. Something stiff presses against the inside of the hem, just above your hip. You smooth the fabric once, then again. The feeling remains: a narrow edge beneath the lining, too firm to be a fold in the cloth.</p>
+    <p>You look down. The stitching along that section does not match the rest. The thread is darker, and the repair has been made in small, hurried bites. It might have been done by someone working in poor light. It might have been done by someone who did not want the seam noticed.</p>
+    <p>Nessa is speaking to a cook near the ovens. She has turned her back to you. You pinch the inside of the hem between finger and thumb. Beneath the cloth, the stiff shape gives slightly.</p>
+    <p>A piece of paper.</p>
+    <p>You work one fingernail beneath the thread. One stitch parts. Then another. You stop when a servant passes behind you with a tray, keeping your hands still until the footsteps fade towards the hall. The paper comes free with a faint rasp against the lining. It is folded twice, small enough to disappear inside your closed hand. The edges are soft, and the crease has been pressed so many times that the paper almost remembers its shape.</p>
+    <p>You unfold it beneath the table.</p>
+    <span class="note-line">Third cup. Not the wine.</span>
+    <p>You read the words again. There is no name, no mark, no explanation. The handwriting is narrow and hurried; the final stroke of the last word has cut through the paper. You look at the apron, then towards Nessa. Her hands are moving as she speaks to the cook. She wipes her palms on her own apron, though you saw her wash them only moments ago.</p>
+    <p>A shadow falls across the table. Nessa is beside you. Her eyes settle on the loosened seam. They move to your closed hand, then return to your face. Her expression is difficult to name. The skin around her eyes tightens; her lips part slightly, as if the first word has already reached them and she has decided not to let it out.</p>
+    <p><span class="spoken">"What are you doing?"</span></p>
+    <p>The kitchen keeps moving around you. A pot strikes its hook. A knife taps against a board. Somewhere outside, a horse stamps once against the stable floor. The paper rests against your palm, warm from your hand.</p>
+  </div>
+  <div class="choices" data-choice-group="note" data-next="4">
+    <div class="choice-label">Main choice · The paper in the hem</div>
+    <h2 class="choice-question">What do you do with the message?</h2>
+    <div class="option-list">
+      <button class="story-option" type="button" data-choice="nessa"><strong>Give it to Nessa.</strong><small>Trust the dead boy's sister with what was hidden in his apron.</small></button>
+      <button class="story-option" type="button" data-choice="keep"><strong>Keep it.</strong><small>Hold the message close and say nothing about what you found.</small></button>
+      <button class="story-option" type="button" data-choice="gareth"><strong>Take it to Gareth.</strong><small>Bring the discovery to the captain of the guard.</small></button>
+    </div>
+    <div class="choice-result" hidden></div>
+    <button class="continue" type="button" hidden>Finish chapter</button>
+  </div>
+</section>
+</template>
+
+<template id="scene-4">
+<section class="passage">
+  <div class="passage-kicker">The first thread</div>
+  <div class="prose">
+    <p>The choice is made. The paper is no longer merely something hidden in a seam; it is something another person may remember you holding. Nessa waits. Her hands rest against the edge of the table, the fingertips just touching the wood. She does not reach for you. She does not look towards the door.</p>
+    <p>Beyond the kitchen, servants begin carrying dishes towards the great hall. The Salt Feast will be laid before sunset. You are expected to stand near the king's chair, to keep your hands steady and your eyes on the person you serve. The day has not yet properly begun, and already the apron has given you a question no one has agreed to answer.</p>
+    <p>The silver cup waits beside the jug. Its handle faces you.</p>
+  </div>
+  <div class="end-card">
+    <div class="end-label">CHAPTER ONE COMPLETE</div>
+    <h2>The Dead Boy's Apron</h2>
+    <p id="ending-copy">The court has not yet heard your name. It has already begun to form an opinion of you.</p>
+    <button type="button" id="restart">READ CHAPTER AGAIN</button>
+  </div>
+</section>
+</template>
+
+<script>
+(()=>{
+  "use strict";
+  const setup=document.getElementById("setup");
+  const game=document.getElementById("game");
+  const begin=document.getElementById("begin");
+  const feed=document.getElementById("story-feed");
+  const endingCopy=document.getElementById("ending-copy");
+  const selections={gender:null,background:null};
+  const statNames=["grace","guile","steel","heart"];
+  const backgrounds={
+    noble:{name:"Fallen noble",main:"grace"},
+    thief:{name:"Marsh thief",main:"guile"},
+    orphan:{name:"Soldier's orphan",main:"steel"},
+    abbey:{name:"Abbey foundling",main:"heart"}
+  };
+  const state={
+    gender:null,background:null,
+    stats:{grace:2,guile:2,steel:2,heart:2},
+    meters:{
+      Gareth:{infatuation:0,liking:0,hate:0,gender:"man"},
+      Nessa:{infatuation:0,liking:0,hate:0,gender:"woman"}
+    },
+    keys:{},memories:{}
+  };
+
+  function selectValue(group,attribute,value){
+    document.querySelectorAll("["+attribute+"]").forEach(button=>{
+      const selected=button.getAttribute(attribute)===value;
+      button.classList.toggle("selected",selected);
+      button.setAttribute("aria-pressed",String(selected));
+    });
+    selections[group]=value;
+    begin.disabled=!(selections.gender&&selections.background);
+  }
+  document.querySelectorAll("[data-gender]").forEach(button=>{
+    button.addEventListener("click",()=>selectValue("gender","data-gender",button.dataset.gender));
+  });
+  document.querySelectorAll("[data-background]").forEach(button=>{
+    button.addEventListener("click",()=>selectValue("background","data-background",button.dataset.background));
+  });
+
+  function addLiking(name){
+    const person=state.meters[name];
+    person.liking=Math.min(100,person.liking+8);
+    if(person.gender!==state.gender)person.infatuation=Math.min(100,person.infatuation+8);
+  }
+  function applyChoice(groupName,choice){
+    if(groupName==="gate"){
+      if(choice==="salt"){
+        const passed=state.stats.grace>=4;
+        state.stats.grace+=1;
+        addLiking("Gareth");
+        if(!passed)state.keys.SALT=true;
+        return passed
+          ? "You touch the salt to your lips. Gareth watches the gesture, then lowers the dish. Something in the line of his shoulders eases by a degree. He steps aside without another word."
+          : "You lift the salt, but hesitate over the gesture. Gareth waits. The grains catch against your lower lip; when you try to follow the custom, too much has already fallen into your mouth. He watches you swallow, his expression unreadable. Then he sets the dish aside. He will remember the little mistake.";
+      }
+      if(choice==="hands"){
+        state.stats.steel+=1;
+        return "You show him both hands, palms open and empty. Gareth's gaze passes over them, taking in the small marks left by travel and work. He holds the dish between you for another breath, then draws it back. The gate is opened. He gives no sign that he approves, but neither does he ask you to explain yourself.";
+      }
+      state.stats.guile+=1;
+      return "You let your eyes move to the carter. He touches two fingers to the salt, then to his lips without breaking stride. You follow the same motion. Gareth notices where you looked before you moved. His eyes narrow slightly, not in anger but in recognition that you have chosen to learn before acting. He steps aside.";
+    }
+    if(groupName==="last-cupbearer"){
+      if(choice==="like"){
+        state.stats.heart+=1;
+        addLiking("Nessa");
+        return "Nessa's hands go still on the folded uniform. She looks at the apron instead of you. Her thumb moves once over a worn place in the cloth. \"He was careful,\" she says at last. \"Too careful, sometimes.\" She wipes her clean hands on her apron and leaves the words there.";
+      }
+      if(choice==="fall"){
+        state.stats.guile+=1;
+        state.keys.SOBER=true;
+        return "\"Sober,\" Nessa says. The word comes out flat and immediate. Her eyes lift to yours, then drop to the table. One finger presses into the folded cloth until the nail pales. She does not explain. After a moment she smooths the fabric again, though the crease has not moved.";
+      }
+      state.stats.grace+=1;
+      addLiking("Nessa");
+      return "You say nothing. Nessa studies your face as though waiting for a question, then looks away first. She unfolds the uniform and lays it out between you. The silence is not comfortable, but she seems relieved not to have to fill it.";
+    }
+    if(groupName==="note"){
+      if(choice==="nessa"){
+        state.keys.NOTE_NESSA=true;
+        return "You open your hand. The paper rests across your palm, the damp crease beginning to soften again. Nessa looks at the three words without touching them. Her jaw tightens; then she takes the note carefully by its two corners. She folds it along the old creases and closes her fingers around it. In the next chapter, she will take the far door and watch the third cup with you.";
+      }
+      if(choice==="keep"){
+        state.keys.NOTE_KEPT=true;
+        return "You fold the paper along its old creases and slide it out of sight. Nessa watches your hand return to your side. Her gaze lingers there for a fraction too long before she turns away. A laundress has seen enough to remember what you found. In the next chapter, Seraphine will be seated where she can watch your hands.";
+      }
+      state.keys.NOTE_GARETH=true;
+      return "You close your fingers around the message and leave the kitchen. Nessa does not stop you. The corridor seems colder than it did on the way in. Gareth is still in the courtyard, speaking to a guard beside the gate. When you approach, his eyes move from your face to your closed hand. In the next chapter, he will stand behind the king's chair instead of at the door.";
+    }
+    return "";
+  }
+
+  function appendTemplate(id){
+    const template=document.getElementById("scene-"+id);
+    if(!template)return;
+    feed.appendChild(template.content.cloneNode(true));
+    const last=feed.lastElementChild;
+    if(last)last.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  function start(){
+    state.gender=selections.gender;
+    state.background=selections.background;
+    state.stats={grace:2,guile:2,steel:2,heart:2};
+    state.stats[backgrounds[state.background].main]=5;
+    setup.style.display="none";
+    game.style.display="block";
+    appendTemplate(0);
+    window.scrollTo({top:0,behavior:"instant"});
+  }
+  begin.addEventListener("click",start);
+
+  feed.addEventListener("click",event=>{
+    const option=event.target.closest(".story-option[data-choice]");
+    if(option){
+      const group=option.closest("[data-choice-group]");
+      if(!group||group.dataset.locked==="true")return;
+      const choice=option.dataset.choice;
+      const result=applyChoice(group.dataset.choiceGroup,choice);
+      group.dataset.locked="true";
+      group.querySelectorAll(".story-option").forEach(button=>{
+        button.disabled=true;
+        button.classList.toggle("selected",button===option);
+      });
+      const resultBox=group.querySelector(".choice-result");
+      resultBox.textContent=result;
+      resultBox.hidden=false;
+      const next=group.querySelector(".continue");
+      next.hidden=false;
+      next.dataset.next=group.dataset.next;
+      next.scrollIntoView({behavior:"smooth",block:"nearest"});
+      return;
+    }
+
+    const continueButton=event.target.closest(".continue[data-next]");
+    if(continueButton){
+      if(continueButton.dataset.used==="true")return;
+      continueButton.dataset.used="true";
+      continueButton.disabled=true;
+      appendTemplate(continueButton.dataset.next);
+      return;
+    }
+
+    const finishButton=event.target.closest(".continue:not([data-next])");
+    if(finishButton){
+      if(finishButton.dataset.used==="true")return;
+      finishButton.dataset.used="true";
+      finishButton.disabled=true;
+      const main=feed.querySelector('[data-choice-group="note"]');
+      let copy="The court has not yet heard your name. It has already begun to form an opinion of you.";
+      if(state.keys.NOTE_NESSA)copy="Nessa now carries Tam's message. When the third cup is brought, she will be watching with you.";
+      if(state.keys.NOTE_KEPT)copy="The message remains with you. Someone has seen enough to remember, and Seraphine Vane will have a clear view of your hands.";
+      if(state.keys.NOTE_GARETH)copy="Gareth knows there is a message. When the king takes his place, the captain will be standing behind his chair.";
+      endingCopy.textContent=copy;
+      appendTemplate(4);
+      return;
+    }
+  });
+
+  document.getElementById("restart").addEventListener("click",()=>{
+    feed.innerHTML="";
+    Object.keys(state.stats).forEach(key=>state.stats[key]=2);
+    state.stats[backgrounds[state.background].main]=5;
+    state.keys={};
+    Object.values(state.meters).forEach(person=>{
+      person.infatuation=0;person.liking=0;person.hate=0;
+    });
+    appendTemplate(0);
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+})();
+</script>
+</body>
+</html>
