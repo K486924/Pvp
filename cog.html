@@ -783,6 +783,8 @@ button{font:inherit}
       button.disabled=true;
       button.classList.toggle("selected",button.dataset.person===name);
     });
+    const quietSkipButton=document.getElementById("quiet-skip");
+    if(quietSkipButton)quietSkipButton.disabled=true;
     const panel=document.createElement("section");
     panel.className="passage quiet-interaction";
     const kicker=document.createElement("div");
@@ -863,6 +865,8 @@ button{font:inherit}
   }
   
   feed.addEventListener("click",event=>{
+    const restartButton=event.target.closest("#restart");
+    if(restartButton){resetGame();return;}
     const option=event.target.closest(".story-option[data-choice]");
     if(option){
       const group=option.closest("[data-choice-group]");
@@ -901,6 +905,7 @@ button{font:inherit}
     if(quietSkip){
       quietSkip.disabled=true;
       quietSkip.textContent="No visit tonight";
+      document.querySelectorAll(".quiet-person").forEach(button=>button.disabled=true);
       showChapterTwoEnding();
       return;
     }
@@ -942,7 +947,7 @@ button{font:inherit}
     }
   });
 
-  document.getElementById("restart").addEventListener("click",()=>{
+  function resetGame(){
     feed.innerHTML="";
     state.gender=null;
     state.background=null;
@@ -962,7 +967,7 @@ button{font:inherit}
     game.style.display="none";
     document.querySelector(".topchapter").textContent="ACT I · CHAPTER ONE";
     window.scrollTo({top:0,behavior:"smooth"});
-  });
+  }
 })();
 </script>
 </body>
