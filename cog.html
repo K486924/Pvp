@@ -887,11 +887,13 @@ button{font:inherit}
         else if(state.keys.SAW_PAGE)intro.textContent="The page you saw slip into this room has left no sign of himself. The shelves are closed, the table is wiped, and the still-room smells of fresh cloves. Lucan has not mentioned the page.";
         else intro.textContent="The feast has left the king pale and tired. You were told only that he had asked for his sleeping draught. The servants seem relieved to have a task that does not require them to speak.";
       }
-      if(cup)cup.hidden=!state.keys.CUP;
-      if(page)page.hidden=!state.keys.SAW_PAGE;
-      if(king){
-        if(state.keys.KING_DRANK)king.textContent="His hands are shaking. The tremor is small but unmistakable: the cup in his hand makes a faint sound against the chair's carved arm. He presses his fingers together until it stops.";
-        else king.textContent="His hands are still, though the fingers around the ring look unusually thin. He watches the draught as if he has been expecting it for longer than tonight.";
+      if(cup){
+        cup.hidden=!state.keys.CUP;
+        cup.textContent="Because you hid the third cup, Lucan has had a chance to test what it held. He does so now, in silence. When he looks up, the colour has gone from his face. He does not tell you what he found; he only covers the sample and puts it away.";
+      }
+      if(page){
+        page.hidden=!state.keys.SAW_PAGE;
+        page.textContent="The sight of Cassian's page slipping into the still-room returns to you. The boy is gone now. Whatever he came to do, he did it before Lucan began preparing the king's draught.";
       }
       if(handlePerson){
         handlePerson.textContent=wristPerson+" is waiting in the half-light. Their expression is hard to read, but the empty cup in their hand is turned carefully towards you.";
@@ -901,6 +903,9 @@ button{font:inherit}
       const king=last.querySelector('[data-chapter-three-condition="king"]');
       if(king){
         king.hidden=false;
+        king.textContent=state.keys.KING_DRANK
+          ?"His hands shake when he moves them. The tremor is slight, but the cup in his hand makes a faint sound against the chair's carved arm. He presses his fingers together until it stops."
+          :"His hands are still, though the fingers around the ring look unusually thin. He watches the draught as if he has been expecting it for longer than tonight.";
       }
     }
     if(id===13&&last){
