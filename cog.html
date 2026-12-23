@@ -270,7 +270,7 @@ button{font:inherit}
     <p>She sets the jug down, then places two fingers lightly against the inside of your wrist. <span class="spoken">"Loosen this. You are holding it as though it might run away."</span> Her fingers remain there while you relax your grip. She waits for the tremor in the water to settle. Then she lifts her hand away, slowly enough that you feel the warmth leave your skin.</p>
     <p>The next pour lands cleanly. Nessa looks at the cup, then at your hand, and gives a small nod. It is not praise exactly. It is the closest thing to permission you have received from her.</p>
   </div>
-  <button class="continue" type="button" data-continue="3">Continue</button>
+  <button class="continue" type="button" data-next="3">Continue</button>
 </section>
 </template>
 
@@ -304,7 +304,7 @@ button{font:inherit}
     <p><span class="spoken">"What are you doing?"</span></p>
     <p>The kitchen keeps moving around you. A pot strikes its hook. A knife taps against a board. Somewhere outside, a horse stamps once against the stable floor. The paper rests against your palm, warm from your hand.</p>
   </div>
-  <div class="choices" data-choice-group="note" data-next="4">
+  <div class="choices" data-choice-group="note" data-next="finish">
     <div class="choice-label">Main choice · The paper in the hem</div>
     <h2 class="choice-question">What do you do with the message?</h2>
     <div class="option-list">
@@ -342,7 +342,6 @@ button{font:inherit}
   const game=document.getElementById("game");
   const begin=document.getElementById("begin");
   const feed=document.getElementById("story-feed");
-  const endingCopy=document.getElementById("ending-copy");
   const selections={gender:null,background:null};
   const statNames=["grace","guile","steel","heart"];
   const backgrounds={
@@ -476,22 +475,18 @@ button{font:inherit}
       if(continueButton.dataset.used==="true")return;
       continueButton.dataset.used="true";
       continueButton.disabled=true;
-      appendTemplate(continueButton.dataset.next);
-      return;
-    }
-
-    const finishButton=event.target.closest(".continue:not([data-next])");
-    if(finishButton){
-      if(finishButton.dataset.used==="true")return;
-      finishButton.dataset.used="true";
-      finishButton.disabled=true;
-      const main=feed.querySelector('[data-choice-group="note"]');
-      let copy="The court has not yet heard your name. It has already begun to form an opinion of you.";
-      if(state.keys.NOTE_NESSA)copy="Nessa now carries Tam's message. When the third cup is brought, she will be watching with you.";
-      if(state.keys.NOTE_KEPT)copy="The message remains with you. Someone has seen enough to remember, and Seraphine Vane will have a clear view of your hands.";
-      if(state.keys.NOTE_GARETH)copy="Gareth knows there is a message. When the king takes his place, the captain will be standing behind his chair.";
-      endingCopy.textContent=copy;
-      appendTemplate(4);
+      const nextId=continueButton.dataset.next;
+      if(nextId==="finish"){
+        let copy="The court has not yet heard your name. It has already begun to form an opinion of you.";
+        if(state.keys.NOTE_NESSA)copy="Nessa now carries Tam's message. When the third cup is brought, she will be watching with you.";
+        if(state.keys.NOTE_KEPT)copy="The message remains with you. Someone has seen enough to remember, and Seraphine Vane will have a clear view of your hands.";
+        if(state.keys.NOTE_GARETH)copy="Gareth knows there is a message. When the king takes his place, the captain will be standing behind his chair.";
+        appendTemplate(4);
+        const endingCopy=document.getElementById("ending-copy");
+        if(endingCopy)endingCopy.textContent=copy;
+      }else{
+        appendTemplate(nextId);
+      }
       return;
     }
   });
