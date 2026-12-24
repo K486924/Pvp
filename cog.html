@@ -2292,7 +2292,7 @@ button{font:inherit}
     if(group.dataset.locked==="true")return;
     group.dataset.locked="true";
     state.choiceHistory.push({group:"quiet — "+name,choice:action.result});
-    group.querySelectorAll(".quiet-action").forEach(item=>{}
+    group.querySelectorAll(".quiet-action").forEach(item=>{
       item.disabled=true;
       item.classList.toggle("selected",item===button);
     });
