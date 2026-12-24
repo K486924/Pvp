@@ -993,7 +993,72 @@ button{font:inherit}
 </div><div class="choice-result" hidden></div><button class="continue" type="button" data-c7-next="finish" hidden>Continue</button></div>
 <div id="c7-veil-after" class="prose" hidden><p id="c7-veil-echo"></p></div>
 </section></template>
-<template id="scene-31"><section class="passage"><div class="end-card"><div class="end-label">ACT II · CHAPTER SEVEN COMPLETE</div><h2 id="chapter-seven-next-title">Chapter Eight</h2><p id="chapter-seven-ending">The seventh bell waits beyond the dark.</p><p style="margin-top:12px">Your choices, relationships and memories will carry into the final road.</p><button type="button" id="restart">RETURN TO THE BEGINNING</button></div></section></template>
+<template id="scene-31"><section class="passage"><div class="end-card"><div class="end-label">ACT II · CHAPTER SEVEN COMPLETE</div><h2 id="chapter-seven-next-title">Chapter Eight</h2><p id="chapter-seven-ending">The seventh bell waits beyond the dark.</p><p style="margin-top:12px">Your choices, relationships and memories will carry into the final road.</p><button type="button" id="chapter-eight-start">BEGIN CHAPTER EIGHT</button><button type="button" id="restart">RETURN TO THE BEGINNING</button></div></section></template>
+
+<template id="scene-32"><section class="passage" data-road="crown">
+<header class="chapter-head"><div class="eyebrow">Act III · The Crown Road · Bells seven and eight</div><h1 class="chapter-title">The Vigil of Heirs</h1><div class="chapter-subtitle">The chapel · The dead king between them</div><div class="head-rule"></div></header>
+<div class="prose"><p>Brother and sister keep vigil on opposite sides of their father's body. The candles have burned low. The crown rests on a folded cloth, untouched. Your closest companion finds you first, and says little. There is no comfort in the chapel tonight, only the sound of the wick and the old king's ring against the wood.</p><p>Then Corvin sends for you. He stands beside the chapel door, one glove in his hand. He tells you about the man who was hanged on his order. He signed the sentence without hearing the man's defence. He has carried the fact like a stone beneath his ribs.</p><p>Isolde sends for you after him. She has not touched the crown. She says she fears what she would become if it were placed on her head. Neither asks you to choose yet.</p></div>
+<div id="c8-heart-scene" class="prose"></div>
+<div class="choices" data-choice-group="c8-crown-corvin"><div class="choice-label">Corvin · The hanged man</div><h2 class="choice-question">What do you say?</h2><div class="option-list">
+<button class="story-option" data-choice="answer"><strong>“Then answer for it, crowned.”</strong><small>Steel · Demand that he carry the truth into rule.</small></button>
+<button class="story-option" data-choice="forgive"><strong>“I forgive you.”</strong><small>Heart · He hears pity, not absolution.</small></button>
+<button class="story-option" data-choice="proof"><strong>Promise to burn Cassian’s proof.</strong><small>Guile · Protect Corvin from the record.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" data-c8-next="second" hidden>Continue</button></div>
+<div class="choices" id="c8-crown-second" hidden data-choice-group="c8-crown-isolde"><div class="choice-label">Isolde · The crown</div><h2 class="choice-question">What do you tell her?</h2><div class="option-list">
+<button class="story-option" data-choice="stop"><strong>“You would be cruel. Choose who may stop you.”</strong><small>Grace · Give her a limit she can choose to accept.</small></button>
+<button class="story-option" data-choice="flatter"><strong>“You never would.”</strong><small>Heart · She hears flattery.</small></button>
+<button class="story-option" data-choice="bread"><strong>“Be cruel until the bread returns.”</strong><small>Steel · Put survival before gentleness.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" data-c8-next="main" hidden>Continue</button></div>
+<div class="choices" id="c8-crown-main" hidden data-choice-group="c8-crown-stand"><div class="choice-label">Dawn · Where you stand</div><h2 class="choice-question">Where do you stand when the doors open?</h2><div class="option-list">
+<button class="story-option" data-choice="corvin"><strong>Beside Corvin.</strong><small>Stand with the brother.</small></button>
+<button class="story-option" data-choice="isolde"><strong>Beside Isolde.</strong><small>Stand with the sister.</small></button>
+<button class="story-option" data-choice="joint" data-requires-joint="true"><strong>Between them, with one cup.</strong><small>Requires Corvin and Isolde Liking 40. They drink, and the one not crowned will not turn on you.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" data-c8-next="finish" hidden>Continue</button></div>
+<div id="c8-crown-after" class="prose" hidden><p id="c8-crown-echo"></p></div></section></template>
+
+<template id="scene-33"><section class="passage" data-road="sword">
+<header class="chapter-head"><div class="eyebrow">Act III · The Sword Road · Bells seven and eight</div><h1 class="chapter-title">The Night Before the Ford</h1><div class="chapter-subtitle">The far bank · Rain before dawn</div><div class="head-rule"></div></header>
+<div class="prose"><p>Torches line the far bank. Rain has turned the ground to black paste, and the river is loud enough to swallow a shouted order. Before dawn someone must hold the far bank while the rest of the force crosses. The person who goes is unlikely to return.</p><p>Your closest companion comes to buckle your armour. Their fingers pause at the strap beneath your ribs. “Too tight?” they ask. For once, there is no joke ready and no order to hide behind. They wait for your answer.</p></div>
+<div id="c8-heart-scene" class="prose"></div>
+<div class="choices" data-choice-group="c8-sword-armour"><div class="choice-label">The armour · Before the crossing</div><h2 class="choice-question">What do you say?</h2><div class="option-list">
+<button class="story-option" data-choice="truth"><strong>Tell them something true.</strong><small>Heart · Say what you have not said before the battle.</small></button>
+<button class="story-option" data-choice="blunder"><strong>Make them laugh with one of your own blunders.</strong><small>Grace · Give them a moment that belongs to the two of you.</small></button>
+<button class="story-option" data-choice="ford"><strong>Speak only of the ford.</strong><small>Steel · Keep the fear outside the plan.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" data-c8-next="second" hidden>Continue</button></div>
+<div class="choices" id="c8-sword-second" hidden data-choice-group="c8-sword-sentries"><div class="choice-label">The sentries · The long rain</div><h2 class="choice-question">How do you prepare them?</h2><div class="option-list">
+<button class="story-option" data-choice="morale"><strong>Walk the line with a cup for each.</strong><small>Heart · MORALE. Keep the sentries awake and steady.</small></button>
+<button class="story-option" data-choice="decoy"><strong>Light false fires downriver.</strong><small>Guile · DECOY. Draw the enemy away from the crossing.</small></button>
+<button class="story-option" data-choice="sleep"><strong>Sleep. You will need your arm.</strong><small>Steel · Save your strength for the fight.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" data-c8-next="main" hidden>Continue</button></div>
+<div class="choices" id="c8-sword-main" hidden data-choice-group="c8-sword-bank"><div class="choice-label">The far bank · The last order</div><h2 class="choice-question">Who holds the bank?</h2><div class="option-list">
+<button class="story-option" data-choice="gareth"><strong>Gareth.</strong><small>He does not object, which is worse.</small></button>
+<button class="story-option" data-choice="brenna"><strong>Brenna.</strong><small>She rolls her shoulder and says something true.</small></button>
+<button class="story-option" data-choice="self" data-requires-steel="true"><strong>You.</strong><small>Requires Steel 7. A partner with Infatuation 60 follows.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" data-c8-next="finish" hidden>Continue</button></div>
+<div id="c8-sword-after" class="prose" hidden><p id="c8-sword-echo"></p></div></section></template>
+
+<template id="scene-34"><section class="passage" data-road="veil">
+<header class="chapter-head"><div class="eyebrow">Act III · The Veil Road · Bells seven and eight</div><h1 class="chapter-title">The Voice Below</h1><div class="chapter-subtitle">The vault · Beneath the salt</div><div class="head-rule"></div></header>
+<div class="prose"><p>The thing beneath the salt speaks in Tam’s voice. It has your memories. It repeats every blunder you made, then the words you whispered to the one you love. The salt wall moves as if something behind it is breathing.</p><p>Your closest companion finds you there. The thing turns its attention to them, then back to you. “Whom do you love?” it asks. The voice is Tam’s, but the question is not his.</p></div>
+<div id="c8-heart-scene" class="prose"></div>
+<div class="choices" data-choice-group="c8-veil-love"><div class="choice-label">The question · Whom do you love?</div><h2 class="choice-question">How do you answer?</h2><div class="option-list">
+<button class="story-option" data-choice="true"><strong>Answer truly.</strong><small>Heart · Your partner hears you. Your rivals hear it too.</small></button>
+<button class="story-option" data-choice="false"><strong>Give a false name.</strong><small>Guile · The thing knows the lie and turns it against the one you named.</small></button>
+<button class="story-option" data-choice="silent"><strong>Do not answer.</strong><small>Steel · Let silence be the only answer it receives.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" data-c8-next="second" hidden>Continue</button></div>
+<div class="choices" id="c8-veil-second" hidden data-choice-group="c8-veil-crown"><div class="choice-label">The offer · A crown beneath the earth</div><h2 class="choice-question">What do you do?</h2><div class="option-list">
+<button class="story-option" data-choice="widow"><strong>Refuse with the widow’s pour.</strong><small>Grace · Give the dead their due, and refuse the crown.</small></button>
+<button class="story-option" data-choice="price"><strong>Ask the price.</strong><small>Guile · Make the thing name what it wants.</small></button>
+<button class="story-option" data-choice="back"><strong>Turn your back.</strong><small>Steel · Refuse to bargain with it.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" data-c8-next="main" hidden>Continue</button></div>
+<div class="choices" id="c8-veil-main" hidden data-choice-group="c8-veil-gift"><div class="choice-label">The gift · What climbs the stair?</div><h2 class="choice-question">What do you ask of it?</h2><div class="option-list">
+<button class="story-option" data-choice="tam"><strong>Give Nessa back her brother.</strong><small>Something wearing his face will climb the stair, and never wipe its hands.</small></button>
+<button class="story-option" data-choice="refuse"><strong>Take nothing.</strong><small>REFUSED · Leave the thing's offer untouched.</small></button>
+<button class="story-option" data-choice="first"><strong>Ask to see the first name.</strong><small>It was a cupbearer. The first owner was offered a cup.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" data-c8-next="finish" hidden>Continue</button></div>
+<div id="c8-veil-after" class="prose" hidden><p id="c8-veil-echo"></p></div></section></template>
+<template id="scene-35"><section class="passage"><div class="end-card"><div class="end-label">ACT III · CHAPTER EIGHT COMPLETE</div><h2 id="chapter-eight-next-title">Chapter Nine</h2><p id="chapter-eight-ending">The ninth stroke waits.</p><button type="button" id="chapter-nine-start">BEGIN CHAPTER NINE</button><button type="button" id="restart">RETURN TO THE BEGINNING</button></div></section></template>
+
 
 
 <script>
@@ -1120,6 +1185,15 @@ button{font:inherit}
       "c7-veil-elowen":["Elowen"],
       "c7-veil-lucan":["Lucan"],
       "c7-veil-payment":["Elowen"],
+      "c8-crown-corvin":["Corvin"],
+      "c8-crown-isolde":["Isolde"],
+      "c8-crown-stand":["Corvin","Isolde"],
+      "c8-sword-armour":[closestInfatuationName()],
+      "c8-sword-sentries":["Gareth","Brenna","Rhys"],
+      "c8-sword-bank":["Gareth","Brenna"],
+      "c8-veil-love":[closestInfatuationName()],
+      "c8-veil-crown":["Elowen"],
+      "c8-veil-gift":["Nessa"],
       "handle-echo":["Rhys"]
     };
     const heir=state.gender==="woman"?"Corvin":"Isolde";
@@ -1461,6 +1535,66 @@ button{font:inherit}
       if(choice==="yours"){state.keys.MY_NAME=true;return "You take the blade and cut your own name into the salt. The letters sting beneath your hand. The brothers fall silent: this time the name was given by its owner. The bell answers, but it does not take you yet. The choice is yours, and the debt is yours to carry.";}
       if(!state.keys.PSALM_SECOND_HALF)return "You do not have the second half of the psalm. The brothers bar the nave doors and refuse to let you pass.";
       state.keys.DEFIED=true;return "You speak the second half of the psalm and refuse to give them a name. The brothers bar the nave doors. Elowen stands beside you; Lucan steps between you and the eldest. The bell does not quiet, but the payment has not been made.";
+    }
+
+    if(groupName==="c8-crown-corvin"){
+      if(choice==="answer"){state.stats.steel+=1;addLiking("Corvin");return "“Then answer for it, crowned.” Corvin looks at the glove in his hand. He does not ask you to forgive him. “If I take the crown, the sentence will be read aloud. I will answer for the man I hanged.”";}
+      if(choice==="forgive"){state.stats.heart+=1;addHate("Corvin",10);return "“I forgive you.” Corvin's face closes. “You cannot forgive a man whose name you do not know,” he says. He hears pity in your voice, and it wounds him more than anger would.";}
+      state.stats.guile+=1;addLiking("Corvin");state.keys.BURN_PROOF=true;return "You promise to burn Cassian's proof. Corvin studies you for a long moment. “Then there will be no paper left to tell them what I did,” he says. He does not ask whether that is justice.";
+    }
+    if(groupName==="c8-crown-isolde"){
+      if(choice==="stop"){state.stats.grace+=1;addLiking("Isolde");return "“You would be cruel. Choose who may stop you.” Isolde looks at the crown. “Then I will choose them before I wear it.” Her voice does not shake.";}
+      if(choice==="flatter"){state.stats.heart+=1;addHate("Isolde",10);return "“You never would.” Isolde looks away. “You do not know what I would do,” she says. She hears flattery where she had asked for honesty.";}
+      state.stats.steel+=1;return "“Be cruel until the bread returns.” Isolde looks towards the doors. “Bread first,” she says. “Then we shall discover what sort of queen I have become.”";
+    }
+    if(groupName==="c8-crown-stand"){
+      if(choice==="corvin"){state.keys.STAND_CORVIN=true;addLiking("Corvin");addHate("Isolde",10);return "You stand beside Corvin. Isolde sees where you have placed yourself and gives no sign that she will forgive it. Corvin squares the glove in his hand.";}
+      if(choice==="isolde"){state.keys.STAND_ISOLDE=true;addLiking("Isolde");addHate("Corvin",10);return "You stand beside Isolde. Corvin steps back from the crown. He does not argue, but the distance between you is now deliberate.";}
+      if(state.meters.Corvin.liking<40||state.meters.Isolde.liking<40)return "They will not share the cup yet. Both must trust you enough to drink.";
+      state.keys.JOINT=true;return "You stand between them with one cup. Corvin and Isolde each take it. Neither is crowned by your gesture, but the one who is not chosen will not turn against you.";
+    }
+    if(groupName==="c8-sword-armour"){
+      if(choice==="truth"){state.stats.heart+=1;addLiking(state.keys.CLOSEST_PARTNER||closestInfatuationName());return "You tell them something true. The strap remains loose beneath their fingers. They do not answer with a promise. They simply stay beside you until the rain begins again.";}
+      if(choice==="blunder"){state.stats.grace+=1;addLiking(state.keys.CLOSEST_PARTNER||closestInfatuationName());return "You tell them one of your own blunders. A laugh escapes before they can stop it. For a moment the far bank is only a place in the rain, not a place someone may die.";}
+      state.stats.steel+=1;return "You speak only of the ford. They finish the buckle and give it one final pull. Neither of you asks whether it is too tight.";
+    }
+    if(groupName==="c8-sword-sentries"){
+      if(choice==="morale"){state.stats.heart+=1;state.keys.MORALE=true;return "You walk the line with a cup for each sentry. Some drink, some only warm their hands. By the time you reach the end, the men are standing straighter and watching the far bank.";}
+      if(choice==="decoy"){state.stats.guile+=1;state.keys.DECOY=true;return "You light false fires downriver. Across the water, the enemy torches begin to move towards them. The crossing will have a little more darkness to work with.";}
+      state.stats.steel+=1;return "You sleep while the rain works at the tent. Your arm aches when you wake, but it is steady. Outside, the sentries have kept their own watch.";
+    }
+    if(groupName==="c8-sword-bank"){
+      const ally=n=>state.meters[n].liking>=50&&state.meters[n].hate<30;
+      if(choice==="self"){
+        if(state.stats.steel<7)return "You do not have the strength to hold the bank alone.";
+        state.keys.HOLD_SELF=true;
+        const partner=closestInfatuationName();
+        const follows=partner&&state.meters[partner].infatuation>=60;
+        const allyAtSide=["Gareth","Brenna","Rhys",partner].some(n=>n&&ally(n));
+        state.keys.BANK_SURVIVES=!!((state.keys.MORALE||state.keys.DECOY)&&allyAtSide);
+        state.keys.BANK_PARTNER=follows?partner:null;
+        return follows?"You take the far bank yourself. "+partner+" follows without waiting for an order. The two of you stand in the rain as the river rises.":"You take the far bank yourself. The others begin to cross while you hold the line.";
+      }
+      const holder=choice==="gareth"?"Gareth":"Brenna";
+      state.keys.BANK_HOLDER=holder;
+      state.keys.BANK_SURVIVES=!!((state.keys.MORALE||state.keys.DECOY)&&ally(holder));
+      return holder==="Gareth"?"You send Gareth to the far bank. He does not object, which is worse. He checks the strap on his shield and walks into the rain.":"You send Brenna to the far bank. She rolls her shoulder. “I killed a man once because I thought I had to,” she says. “I won't make that mistake for you.” Then she goes.";
+    }
+    if(groupName==="c8-veil-love"){
+      const partner=closestInfatuationName();
+      if(choice==="true"){state.stats.heart+=1;if(partner){addLiking(partner);state.keys.LOVE_CONFESSED=partner;}return "You answer truthfully. The thing repeats the name in Tam's voice. Your companion hears it; somewhere above, someone else hears it too.";}
+      if(choice==="false"){state.stats.guile+=1;if(partner)addHate(partner,10);state.keys.LOVE_LIE=true;return "You give a false name. The thing repeats it gently, then says the name of the person you meant. Your companion hears the lie and the truth beneath it.";}
+      state.stats.steel+=1;state.keys.LOVE_SILENT=true;return "You do not answer. The thing waits, using Tam's voice to fill the silence. You give it nothing.";
+    }
+    if(groupName==="c8-veil-crown"){
+      if(choice==="widow"){state.stats.grace+=1;state.keys.VEIL_REFUSED=true;return "You make the widow's pour. The thing watches the wine fall into the salt and does not offer the crown again.";}
+      if(choice==="price"){state.stats.guile+=1;state.keys.VEIL_PRICE=true;return "You ask the price. The thing says, “A name, freely given. A cupbearer before every crown.” It speaks as if it is reciting a household rule.";}
+      state.stats.steel+=1;state.keys.VEIL_BACK=true;return "You turn your back. The voice follows you through the salt, still speaking in Tam's voice. You do not turn around.";
+    }
+    if(groupName==="c8-veil-gift"){
+      if(choice==="tam"){state.keys.TAM_RETURNED=true;return "You ask for Nessa's brother. Something climbs the stair wearing his face. Its hands are wet and it never wipes them. It looks at you as though it remembers being loved.";}
+      if(choice==="refuse"){state.keys.REFUSED=true;return "You take nothing. The thing withdraws beneath the salt. The wall closes, but the voice continues to speak from the other side.";}
+      state.keys.FIRST_NAME=true;return "You ask to see the first name. The salt opens around a name older than the kingdom's present walls: a cupbearer. The first owner was offered a cup.";
     }
     if(groupName==="handle-echo"){
       const person="Rhys";
@@ -2187,6 +2321,38 @@ button{font:inherit}
     const skip=document.createElement("button");skip.type="button";skip.className="continue quiet-skip";skip.dataset.chapter="6";skip.textContent="Skip remaining quiet hours";choices.append(label,list,skip);panel.append(kicker,prose,choices);feed.appendChild(panel);panel.scrollIntoView({behavior:"smooth",block:"start"});
   }
 
+
+  function closestInfatuationName(){
+    const names=Object.keys(state.meters);let best=null,score=-1;
+    names.forEach(name=>{const value=state.meters[name].infatuation;if(value>score){score=value;best=name;}});
+    return best;
+  }
+  function heartSceneText(name){
+    const scenes={
+      Corvin:"In the chapel, Corvin holds out his second glove and waits for you to take it.",
+      Gareth:"In the dark stable, Gareth speaks his wife's name and gives you his sword to hold.",
+      Lucan:"In the still-room, Lucan shows you his stained hands and asks you to count his pulse.",
+      Rhys:"On the wall, Rhys names the children who starved and, for once, asks for nothing.",
+      Cassian:"By a dead fire, Cassian tells you his mother poured wine in a house like this.",
+      Isolde:"Behind a barred door, Isolde asks you to disagree with her, then weeps without a sound.",
+      Brenna:"In the armoury, Brenna lets you salve her old shoulder and says the name of the man she killed.",
+      Seraphine:"Among wet sheets in the laundry, Seraphine tells you which husband she did not kill.",
+      Elowen:"At the top of the tower, Elowen admits she no longer counts only when lying.",
+      Nessa:"Kneading at three in the morning, Nessa talks about Tam as a child until the dough is ruined."
+    };
+    state.keys.CLOSEST_PARTNER=name;return scenes[name]||"Your closest companion finds you in the dark.";
+  }
+  function showChapterEightEnding(){
+    appendTemplate(35);
+    const title=document.getElementById("chapter-eight-next-title"),copy=document.getElementById("chapter-eight-ending");
+    if(title)title.textContent=state.road==="crown"?"Chapter Nine · The Cup on the Throne":state.road==="sword"?"Chapter Nine · The Ford":"Chapter Nine · The Ninth Stroke";
+    let ending="";
+    if(state.road==="crown")ending=state.keys.JOINT?"Corvin and Isolde drank from one cup and will not turn against you.":state.keys.STAND_CORVIN?"You stand with Corvin. Isolde has seen your choice.":"You stand with Isolde. Corvin has seen your choice.";
+    else if(state.road==="sword")ending=state.keys.BANK_HOLDER?(state.keys.BANK_SURVIVES?state.keys.BANK_HOLDER+" survived holding the far bank.":"The far bank took "+state.keys.BANK_HOLDER+"."):(state.keys.BANK_SURVIVES?"You held the far bank and survived.":"You held the far bank; no ally could keep you there.");
+    else ending=state.keys.TAM_RETURNED?"Something wearing Tam's face is climbing towards the living.":state.keys.FIRST_NAME?"The first owner was a cupbearer, offered a cup before every crown.":"You refused the thing beneath the salt.";
+    if(state.keys.CLOSEST_PARTNER)ending+=" "+state.keys.CLOSEST_PARTNER+" was the one who found you.";
+    if(copy)copy.textContent=ending;
+  }
   function showChapterSevenEnding(){
     appendTemplate(31);
     const title=document.getElementById("chapter-seven-next-title");
@@ -2378,6 +2544,43 @@ button{font:inherit}
       return;
     }
 
+
+    const chapterEightContinue=event.target.closest(".continue[data-c8-next]");
+    if(chapterEightContinue){
+      if(chapterEightContinue.dataset.used==="true")return;
+      chapterEightContinue.dataset.used="true";chapterEightContinue.disabled=true;
+      const step=chapterEightContinue.dataset.c8Next;
+      if(step==="second"){
+        const next=feed.querySelector("#c8-crown-second, #c8-sword-second, #c8-veil-second");if(next)next.hidden=false;
+      }else if(step==="main"){
+        const next=feed.querySelector("#c8-crown-main, #c8-sword-main, #c8-veil-main");if(next)next.hidden=false;
+        const joint=next&&next.querySelector('[data-requires-joint]');
+        if(joint){const eligible=state.meters.Corvin.liking>=40&&state.meters.Isolde.liking>=40;joint.disabled=!eligible;const note=joint.querySelector("small");if(note)note.textContent=eligible?"Both heirs trust you enough to share the cup.":"Requires Corvin and Isolde Liking 40 each.";}
+        const self=next&&next.querySelector('[data-requires-steel]');
+        if(self){self.disabled=state.stats.steel<7;const note=self.querySelector("small");if(note)note.textContent=state.stats.steel>=7?"Your Steel is sufficient.":"Requires Steel 7.";}
+      }else{
+        const after=feed.querySelector("#c8-crown-after, #c8-sword-after, #c8-veil-after");if(after)after.hidden=false;
+        const echo=feed.querySelector("#c8-sword-echo");
+        if(echo)echo.textContent=state.keys.BANK_HOLDER?(state.keys.BANK_SURVIVES?state.keys.BANK_HOLDER+" held the far bank and survived the night.":state.keys.BANK_HOLDER+" did not return from the far bank."):(state.keys.BANK_SURVIVES?"You held the bank, and your companion stayed beside you.":"You held the bank. The crossing was costly.");
+        const crownEcho=feed.querySelector("#c8-crown-echo");
+        if(crownEcho)crownEcho.textContent=state.keys.JOINT?"Both heirs drank from the same cup. Neither will turn against you.":state.keys.STAND_CORVIN?"You stood beside Corvin; Isolde saw it.": "You stood beside Isolde; Corvin saw it.";
+        const veilEcho=feed.querySelector("#c8-veil-echo");
+        if(veilEcho)veilEcho.textContent=state.keys.TAM_RETURNED?"A figure wearing Tam's face has climbed towards the living.":state.keys.FIRST_NAME?"The first name belonged to a cupbearer, and the first owner was offered a cup.":"You refused the thing's gift.";
+        showChapterEightEnding();
+      }
+      const target=step==="second"?feed.querySelector("#c8-crown-second, #c8-sword-second, #c8-veil-second"):step==="main"?feed.querySelector("#c8-crown-main, #c8-sword-main, #c8-veil-main"):feed.querySelector("#c8-crown-after, #c8-sword-after, #c8-veil-after");
+      if(target)target.scrollIntoView({behavior:"smooth",block:"start"});return;
+    }
+    const chapterEightButton=event.target.closest("#chapter-eight-start");
+    if(chapterEightButton){
+      if(chapterEightButton.dataset.used==="true")return;chapterEightButton.dataset.used="true";chapterEightButton.disabled=true;
+      document.querySelector(".topchapter").textContent="ACT III · CHAPTER EIGHT";document.title="The Ninth Bell — Chapter Eight";
+      appendTemplate(state.road==="crown"?32:state.road==="sword"?33:34);
+      const partner=closestInfatuationName();
+      const panel=feed.querySelector("#c8-heart-scene");
+      if(panel&&partner){panel.innerHTML="";const p=document.createElement("p");p.textContent=heartSceneText(partner);panel.appendChild(p);}
+      return;
+    }
     const chapterSevenContinue=event.target.closest(".continue[data-c7-next]");
     if(chapterSevenContinue){
       if(chapterSevenContinue.dataset.used==="true")return;
@@ -2404,6 +2607,8 @@ button{font:inherit}
       if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
       return;
     }
+    const chapterNineButton=event.target.closest("#chapter-nine-start");
+    if(chapterNineButton){chapterNineButton.disabled=true;chapterNineButton.textContent="CHAPTER NINE WILL FOLLOW";return;}
     const chapterSevenButton=event.target.closest("#chapter-seven-start");
     if(chapterSevenButton){
       if(chapterSevenButton.dataset.used==="true")return;
