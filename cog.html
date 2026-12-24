@@ -951,6 +951,7 @@ button{font:inherit}
     gender:null,background:null,
     stats:{grace:2,guile:2,steel:2,heart:2},
     meters:freshMeters(),
+    met:{},
     keys:{},memories:{},
     road:null,debtTo:null,
     quietVisitsActI:0,
@@ -978,9 +979,16 @@ button{font:inherit}
   });
 
   const meterLimit=value=>Math.max(0,Math.min(100,value));
+  function markContact(name){
+    if(state.meters[name])state.met[name]=true;
+  }
+  function hasContact(name){
+    return !!state.met[name]||state.quietVisitedActI.includes(name)||state.quietVisitedActII.includes(name);
+  }
   function addAffection(name,infatuation=8,liking=8){
     const person=state.meters[name];
     if(!person)return;
+    markContact(name);
     person.liking=meterLimit(person.liking+liking);
     if(person.gender&&person.gender===state.gender){
       person.liking=meterLimit(person.liking+infatuation);
@@ -991,7 +999,7 @@ button{font:inherit}
   function addLiking(name){addAffection(name,8,8);}
   function addHate(name,amount=8){
     const person=state.meters[name];
-    if(person)person.hate=meterLimit(person.hate+amount);
+    if(person){markContact(name);person.hate=meterLimit(person.hate+amount);}
   }
   function roadForPerson(name){
     if(["Corvin","Isolde","Cassian","Seraphine"].includes(name))return "crown";
@@ -1005,7 +1013,48 @@ button{font:inherit}
       veil:state.stats.heart>=7
     };
   }
+  function markChoiceContacts(groupName,choice){
+    const fixed={
+      "gate":["Gareth"],
+      "last-cupbearer":["Nessa"],
+      "third-cup":["Lucan"],
+      "draught-room":["Lucan"],
+      "draught-stair":["Lucan"],
+      "king-body":choice==="thread"?["Elowen"]:[],
+      "cassian-question":["Cassian"],
+      "c5-crown-gareth":["Gareth"],
+      "c5-sword-boy":["Gareth","Brenna"],
+      "c5-veil-pull":["Elowen"],
+      "c5-veil-supper":["Elowen"],
+      "c6-crown-prisoner":choice==="water"?["Rhys"]:choice==="brenna"?["Brenna"]:[],
+      "c6-crown-seraphine":["Seraphine"],
+      "c6-sword-brenna-rhys":["Brenna","Rhys"],
+      "c6-veil-wall":["Elowen"],
+      "c6-veil-bruises":choice==="lucan"?["Lucan","Nessa"]:["Nessa"],
+      "handle-echo":["Rhys"]
+    };
+    const byChoice={
+      "king-name":{answer:["Nessa"],correct:["Gareth"]},
+      "wrist":{proper:["Rhys"],answer:["Rhys"],bold:["Rhys","Gareth"]},
+      "great-turn":{crown:["Corvin","Isolde"],sword:["Gareth"],veil:["Elowen"]},
+      "c5-crown-first":{corvin:["Corvin"],isolde:["Isolde"],eldest:["Corvin","Cassian"]},
+      "c5-crown-will":{isolde:["Isolde"],corvin:["Corvin"]},
+      "c5-sword-carried":{apron:["Nessa"],cup:["Gareth"],knife:["Brenna"]},
+      "c5-sword-ride":{fell:["Rhys"],isolde:["Isolde"],corvin:["Corvin"]},
+      "c5-veil-witness":{lucan:["Elowen","Lucan"],nessa:["Elowen","Nessa"],alone:["Elowen"]},
+      "c6-crown-tally":{council:["Cassian"],seraphine:["Seraphine"],bargain:["Cassian"]},
+      "c6-sword-first":{isolde:["Isolde"]},
+      "c6-sword-alliance":{shared:["Rhys","Isolde"],fight:["Rhys","Brenna"],send:["Brenna","Rhys"]},
+      "c6-veil-truth":{public:["Seraphine"],bargain:["Cassian"],psalm:["Elowen"]},
+      "note":{nessa:["Nessa"],gareth:["Gareth"]}
+    };
+    const names=byChoice[groupName]
+      ?(byChoice[groupName][choice]||[])
+      :(fixed[groupName]||[]);
+    names.forEach(markContact);
+  }
   function applyChoice(groupName,choice){
+    markChoiceContacts(groupName,choice);
     if(groupName==="gate"){
       if(choice==="salt"){
         const passed=state.stats.grace>=4;
@@ -1538,6 +1587,161 @@ button{font:inherit}
       ]
     }
   };
+  // First private visits for characters the player has not meaningfully interacted with yet.
+  const quietFirstVisitActions={
+    Corvin:[
+      {label:"Tell him you came to understand the ration figures, not to flatter a prince.",good:true,result:"Corvin's hand stills above the ledger. He seems surprised that you came without asking for a favour. “Then look at the figures,” he says, moving the page towards you. He watches whether you actually read it."},
+      {label:"Ask whether he expects everyone to obey him already.",good:false,result:"Corvin draws the ledger back. “You have mistaken a room for a throne,” he says. His glove goes on before he returns to the page."},
+      {label:"Admit that you had no particular reason beyond wanting to know him.",good:true,result:"For a moment Corvin seems unsure what answer the court would expect. Then he removes one glove. “That is at least an honest reason,” he says. He does not send you away."}
+    ],
+    Gareth:[
+      {label:"Tell him the gate encounter stayed in your mind, and ask what he watches for.",good:true,result:"Gareth's thumb leaves the crossguard. He gives you a measured look, then explains what he listens for on a night watch. He speaks plainly, as though your question has earned a plain answer."},
+      {label:"Ask whether he ever allows himself to stand down.",good:true,result:"He glances at the door before answering. “Not as often as I should.” He seems surprised you asked about the man beneath the office, but he does not dismiss the question."},
+      {label:"Tell him a guard's work cannot be very difficult.",good:false,result:"Gareth's expression settles. “Then you have never had to keep anyone safe,” he says. He turns back to the watch list."}
+    ],
+    Lucan:[
+      {label:"Ask him to explain how he knows a draught is safe before serving it.",good:true,result:"Lucan blinks, then looks towards the measures. He had expected an accusation or a request. Instead he explains the work, careful and patient, and gradually forgets to hide his stained fingers."},
+      {label:"Make a small joke about the cloves and ask whether he ever smells anything else.",good:true,result:"Lucan laughs before he can stop himself. “On good days, rosemary,” he says. The answer is lighter than the question deserves, and he seems relieved you did not begin with the king's illness."},
+      {label:"Ask whether he has ever poisoned a patient.",good:false,result:"Lucan's fingers close around the vial. “That is a serious charge disguised as a question,” he says. The warmth leaves his voice."}
+    ],
+    Rhys:[
+      {label:"Tell him you wanted to hear about the marsh from someone who knows it.",good:true,result:"Rhys turns from the window. The teasing answer seems ready, but he lets it go. He describes the water paths and the places no lowland map records. “That is a better question than most people bring me,” he says."},
+      {label:"Ask whether he feels more like an envoy or a prisoner here.",good:true,result:"His laugh is brief. “You noticed the difference matters,” he says. He tells you which doors are opened for him and which are only left unlocked when someone is watching."},
+      {label:"Call him a hostage dressed in a lord's clothes.",good:false,result:"The smile disappears. Rhys looks back towards the marsh. “You could have asked me something worth answering,” he says."}
+    ],
+    Cassian:[
+      {label:"Ask what he expects from a new cupbearer who has begun to notice things.",good:true,result:"Cassian turns his signet once beneath his thumb. “Discretion first. Judgment second,” he says. He studies your face as though deciding whether you understand that the order matters."},
+      {label:"Tell him you came because you would rather know where you stand with him.",good:true,result:"Cassian's expression barely changes. He seems to appreciate that you have made the question privately. “Then do not mistake courtesy for safety,” he says. He allows the conversation to continue."},
+      {label:"Demand that he explain what happened to Tam.",good:false,result:"His signet touches his lower lip. “You have chosen a dangerous first question,” he says softly. The passage feels less private than it did a moment ago."}
+    ],
+    Isolde:[
+      {label:"Ask what she wants the kingdom to understand about her, beyond the question of succession.",good:true,result:"Isolde's thumbnail leaves her palm. She looks at you for a moment, measuring whether the question is another form of flattery. Then she answers without mentioning the crown."},
+      {label:"Ask her opinion of the grain accounts and offer your own observation.",good:true,result:"She turns the ledger towards you. Your observation does not settle the matter, but she listens and asks where you learned to notice it."},
+      {label:"Tell her she would make a beautiful queen.",good:false,result:"Isolde closes the ledger. “Then you have come to praise an image, not speak to me,” she says."}
+    ],
+    Brenna:[
+      {label:"Ask her to show you how to hold a practice sword properly.",good:true,result:"Brenna looks you over, then passes you the wooden sword. “At least you have asked to learn before pretending you can fight.” She corrects your grip with two blunt taps."},
+      {label:"Ask about the young squire she was training.",good:true,result:"Her left shoulder rolls once. She says the boy will return tomorrow and that he is learning to get up after a fall. Her voice is rough, but she does not mock him."},
+      {label:"Tell her that knocking a boy down is an ugly way to teach.",good:false,result:"Brenna sets the practice sword against the wall. “You saw one fall and decided you know the lesson,” she says. She gives you no invitation to stay."}
+    ],
+    Seraphine:[
+      {label:"Speak indirectly about the things people hear in the laundry and kitchens.",good:true,result:"Seraphine's fan remains closed. She studies you, then gives a small nod. “You understand where a household's true conversations happen,” she says. She offers no names, but she does not dismiss you."},
+      {label:"Ask how she knows so much without seeming to ask anyone anything.",good:true,result:"A faint smile touches her mouth. “People speak when they believe no one important is listening.” She watches to see whether you understand the warning inside the answer."},
+      {label:"Ask her to protect you from the court.",good:false,result:"Her fan touches her lips. “I do not collect people,” she says. “And I do not care to be mistaken for a shelter.”"}
+    ],
+    Elowen:[
+      {label:"Ask whether the bell rope has ever moved when no one was near it.",good:true,result:"Elowen's lips stop counting. She looks at the rope before answering. “You have noticed more than I hoped,” she says. She does not call what happened a miracle."},
+      {label:"Ask whether she ever doubts the Order.",good:true,result:"Her fingers tighten around the prayer book. “Yes,” she says, after a long silence. The answer seems to surprise her as much as it does you."},
+      {label:"Mock the prayers and ask whether a bell can save anyone.",good:false,result:"Elowen closes the prayer book. “Then do not ask me to explain what you have already decided to ridicule,” she says."}
+    ],
+    Nessa:[
+      {label:"Tell her you came to speak to her, not to ask another question about the kitchen.",good:true,result:"Nessa looks up sharply. She had expected a request, perhaps another question about Tam. “You came just to talk?” she asks. She does not quite believe it yet, but she moves the bread away from the knife and makes room beside the board."},
+      {label:"Ask what she remembers about Tam before he came to the keep.",good:true,result:"Her hand stills over the bread. She watches you carefully, then gives you one small memory: Tam stealing the warm heel before it had cooled. She does not make the story cheerful, but she lets you hear it."},
+      {label:"Ask whether she has anything left to eat, without acknowledging her.",good:false,result:"Nessa looks at you, then at the bread. “There is food,” she says. “That does not mean it is yours.” She turns back to the board."}
+    ]
+  };
+  const quietRelationshipReactions={
+    Corvin:{
+      familiar:"Corvin recognises you without the pause reserved for a stranger. He sets his glove aside, but leaves the ledger between you.",
+      close:"Corvin moves the ledger to make room at the table. He does not ask what you want before making space for you.",
+      romantic:"Corvin's bare hand remains on the table when he looks up. He seems more aware of your arrival than he means to show.",
+      hostile:"Corvin squares the papers and puts his glove back on. “Say what you came to say,” he tells you, keeping the table between you."
+    },
+    Gareth:{
+      familiar:"Gareth knows your step now. His thumb leaves the crossguard before you have spoken.",
+      close:"Gareth shifts aside to make room beside the bench. He does not need to check the doorway before he turns his attention to you.",
+      romantic:"Gareth looks at you for a moment longer than duty requires, then finds something to do with his hands.",
+      hostile:"Gareth's thumb settles against the crossguard. He gives you his full attention, but none of his ease."
+    },
+    Lucan:{
+      familiar:"Lucan recognises you and does not bother covering his fingers at once. He waits for you to speak.",
+      close:"Lucan sets the measure down and gives you his attention without rushing to fill the silence.",
+      romantic:"Lucan begins to say something light, loses the line, and looks down at the instruments before trying again.",
+      hostile:"Lucan folds the stained cloth over his fingers. His voice stays gentle, but he does not invite you nearer."
+    },
+    Rhys:{
+      familiar:"Rhys recognises your footsteps. He turns from the marsh before you reach the window.",
+      close:"Rhys leaves the view of the marsh and stands beside you instead. For once, he lets the silence arrive without a joke.",
+      romantic:"Rhys holds your gaze, but the teasing answer arrives later than usual. He looks away first.",
+      hostile:"Rhys watches you as carefully as he watches the road. The smile is present, but it offers no welcome."
+    },
+    Cassian:{
+      familiar:"Cassian recognises you at once. His signet turns once, then stills while he waits for your purpose.",
+      close:"Cassian gives you the courtesy of his full attention. He does not interrupt, though you can see him weighing every word.",
+      romantic:"Cassian's expression barely changes, but his signet remains still. He has chosen to give you his attention without disguise.",
+      hostile:"Cassian keeps his signet near his lower lip. “Choose your words carefully,” he says, as if the warning were a kindness."
+    },
+    Isolde:{
+      familiar:"Isolde recognises you and closes the ledger only halfway. She is no longer deciding whether you belong in the room.",
+      close:"Isolde moves the ledger aside and makes room beside her. She expects you to speak plainly, not to praise her.",
+      romantic:"Isolde's thumbnail presses once into her palm, then releases. Her attention stays on you rather than the ledger.",
+      hostile:"Isolde closes the ledger. Her thumbnail presses into her palm as she waits for you to explain yourself."
+    },
+    Brenna:{
+      familiar:"Brenna recognises you and lowers the practice sword without being asked.",
+      close:"Brenna sets the practice sword aside and gives you her full attention. The grin comes easier now.",
+      romantic:"Brenna's left shoulder rolls, but she does not turn it into a joke. She looks at you openly, waiting to see what you will do.",
+      hostile:"Brenna puts the practice sword down with care. “If you've come to start something, get to the point,” she says."
+    },
+    Seraphine:{
+      familiar:"Seraphine recognises you before you reach the window. Her fan remains closed; she does not need to ask who sent you.",
+      close:"Seraphine turns fully towards you and lets the laundresses pass without watching them. Your conversation has her attention.",
+      romantic:"Seraphine's fan pauses against her palm. The measured ease in her expression gives way to something more personal.",
+      hostile:"Seraphine's fan rises to her lips. “Careful,” she says, and leaves the warning between you."
+    },
+    Elowen:{
+      familiar:"Elowen recognises you and stops counting. She does not look surprised to find you on the stair again.",
+      close:"Elowen closes her prayer book and leaves it between you. She is willing to let the silence be shared.",
+      romantic:"Elowen's lips begin to count, then stop when she sees you. She holds your gaze instead.",
+      hostile:"Elowen closes the prayer book. Her fingers tighten around its cover as she waits for you to speak."
+    },
+    Nessa:{
+      familiar:"Nessa knows your face now. Her hands pause only briefly before she wipes the flour onto her apron and turns to you.",
+      close:"Nessa nudges the bread towards your side of the board. She no longer has to decide whether you are welcome beside her.",
+      romantic:"Nessa looks up quickly, then busies her hands with the cloth. Your arrival unsettles her more than she lets on.",
+      hostile:"Nessa lays the knife flat and turns towards you. “What is it?” she asks, without offering you a place beside her."
+    }
+  };
+  function quietRelationshipState(name){
+    const m=state.meters[name]||{infatuation:0,liking:0,hate:0};
+    if(m.infatuation>=60&&m.hate>=50)return "obsessed";
+    if(m.infatuation>=60&&m.liking>=50&&m.hate<30)return "devoted";
+    if(m.hate>=60)return "enemy";
+    if(m.liking>=50&&m.hate<30)return "ally";
+    if(m.infatuation>=25)return "attracted";
+    if(m.hate>=30)return "wary";
+    if(m.liking>=30)return "warm";
+    return hasContact(name)?"familiar":"stranger";
+  }
+  function quietReactionText(name,status){
+    const cues=quietRelationshipReactions[name];
+    if(!cues)return "";
+    if(status==="stranger")return "They were not expecting you. The visit catches them off guard.";
+    if(status==="familiar")return cues.familiar;
+    if(status==="ally"||status==="warm")return cues.close;
+    if(status==="attracted"||status==="devoted"||status==="obsessed"){
+      let line=cues.romantic;
+      if(status==="devoted")line+=" The affection is steady now; neither of you has to pretend it is only curiosity.";
+      if(status==="obsessed")line+=" The attention has become difficult to escape; affection now carries a possessive edge.";
+      return line;
+    }
+    if(status==="wary"||status==="enemy"){
+      let line=cues.hostile;
+      if(status==="enemy")line+=" Whatever trust once existed has been badly damaged.";
+      return line;
+    }
+    return cues.familiar;
+  }
+  function quietQuestion(status){
+    if(status==="stranger")return "They have little reason to expect your company. What do you say?";
+    if(status==="ally"||status==="warm")return "There is some trust between you. How do you spend the moment?";
+    if(status==="attracted")return "There is a feeling between you now. How do you answer it?";
+    if(status==="devoted")return "Their devotion is no longer hidden. How do you respond?";
+    if(status==="obsessed")return "Their attention has become intense. How do you respond?";
+    if(status==="wary")return "They remain guarded. How do you approach them?";
+    if(status==="enemy")return "They have little reason to welcome you. What do you do?";
+    return "They recognise you. What do you bring to this conversation?";
+  }
   // Act I follow-up visits: each character remembers the first meeting.
   const quietRepeat={
     Corvin:{intro:"Corvin has left the grain ledger open where you last saw it. A second column has been added in a narrower hand. He notices you looking at it. “You asked what I thought. I have been trying to make the figures answer.”",actions:[
@@ -1660,11 +1864,17 @@ button{font:inherit}
     }
   }
   function showQuietInteraction(name){
+    const priorQuietVisit=state.quietVisitedActI.includes(name)||state.quietVisitedActII.includes(name);
     const repeatActI=state.activeQuietChapter===3&&state.quietVisitedActI.includes(name);
-    const repeatActII=(state.activeQuietChapter===5||state.activeQuietChapter===6)&&state.quietVisitedActII.includes(name);
-    const repeatType=repeatActII?"actII":repeatActI?"actI":"";
+    const repeatActII=(state.activeQuietChapter===5||state.activeQuietChapter===6)&&priorQuietVisit;
+    const actIIKnown=(state.activeQuietChapter===5||state.activeQuietChapter===6)&&hasContact(name);
+    const repeatType=repeatActII||actIIKnown?"actII":repeatActI?"actI":"";
     const person=repeatType==="actII"?quietRepeatActII[name]:repeatType==="actI"?quietRepeat[name]:quietPeople[name];
     if(!person)return;
+    const status=quietRelationshipState(name);
+    const firstContact=status==="stranger";
+    const actions=firstContact?quietFirstVisitActions[name]:person.actions;
+    if(!actions)return;
     document.querySelectorAll(".quiet-person").forEach(button=>{
       button.disabled=true;
       button.classList.toggle("selected",button.dataset.person===name);
@@ -1681,20 +1891,24 @@ button{font:inherit}
     const paragraph=document.createElement("p");
     paragraph.textContent=person.intro;
     prose.appendChild(paragraph);
+    const reaction=document.createElement("p");
+    reaction.textContent=quietReactionText(name,status);
+    prose.appendChild(reaction);
     const choices=document.createElement("div");
     choices.className="choices";
     choices.dataset.quietPerson=name;
     choices.dataset.quietChapter=String(state.activeQuietChapter);
     choices.dataset.repeat=repeatType;
+    choices.dataset.relationship=status;
     const label=document.createElement("div");
     label.className="choice-label";
-    label.textContent="Your approach";
+    label.textContent=firstContact?"A first conversation":"Your approach";
     const question=document.createElement("h2");
     question.className="choice-question";
-    question.textContent="How do you spend the moment?";
+    question.textContent=quietQuestion(status);
     const list=document.createElement("div");
     list.className="option-list";
-    person.actions.forEach((action,index)=>{
+    actions.forEach((action,index)=>{
       const button=document.createElement("button");
       button.type="button";
       button.className="story-option quiet-action";
@@ -1713,6 +1927,7 @@ button{font:inherit}
     panel.scrollIntoView({behavior:"smooth",block:"start"});
   }
   function finishQuietHour(name,actionIndex,button){
+    markContact(name);
     const group=button.closest(".choices");
     const repeatType=group?group.dataset.repeat:"";
     const person=repeatType==="actII"?quietRepeatActII[name]:repeatType==="actI"?quietRepeat[name]:quietPeople[name];
@@ -2007,6 +2222,7 @@ button{font:inherit}
     state.background=null;
     state.stats={grace:2,guile:2,steel:2,heart:2};
     state.meters=freshMeters();
+    state.met={};
     state.keys={};
     state.memories={};
     state.road=null;
