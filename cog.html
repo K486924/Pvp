@@ -392,11 +392,9 @@ button{font:inherit}
   <div class="prose">
     <p>Osric's ordinary wine has already been poured. He has drunk it slowly and set the empty silver cup beside his plate. Now Lucan rises from the physicians' end of the table. He carries a narrow tray with a small covered cup upon it: the king's medicine, measured and prepared. Its silver is the same pattern as the royal wine service. Lucan says something to the nearest servant, then looks towards you. The cup is to be carried the last few steps and presented by the royal cupbearer.</p>
     <p>You take the tray. The covered cup is light, its lid secured by a small leaf-shaped handle. The empty wine cup remains beside the king's plate. The two vessels are identical beneath their lids; only the smell escaping from the prepared one distinguishes it. You move towards the king. Corvin's ledger is squared to the table; Isolde's nail presses against her finger. Somewhere behind you, a chair creaks.</p>
-    <p>Your hand rises. Someone catches your wrist.</p>
-    <p><span id="wrist-name">A hand closes around you</span> <span id="wrist-detail"></span></p>
-    <p id="wrist-dialogue"></p>
-    <p>The grip is not hard enough to hurt. It is firm enough to interrupt the pour. You feel the warmth of the other person's palm through your sleeve, and the small pressure of a thumb where the pulse moves beneath the skin. The jug remains steady. The wine does not spill.</p>
-    <p>For a moment, the two of you are close enough that the rest of the hall becomes an arrangement of light and blurred movement. Their eyes are not on your face at first. They are watching the wine, your fingers, the angle of the jug. Then their gaze lifts and stays with yours. There is a question in it, though their hand has already asked one.</p>
+    <p>Your hand rises. Rhys of the Fell reaches across the narrow space between you and catches your wrist.</p>
+    <p>He has been watching you since Lucan placed the covered medicine cup on the tray. The interruption is deliberate: an envoy testing how much nerve the new royal cupbearer possesses, and how much the court will let him get away with. His grip is firm, not painful, and it stops your hand before you can present the cup.</p>
+    <p>His thumb rests against the pulse beneath your sleeve. At first his eyes stay on your hand and the covered silver cup; then he looks up and holds your gaze. Across the table, Brenna's left shoulder shifts beneath her coat. She has seen exactly who touched you.</p>
     <p>At the edge of the table, Corvin has stopped turning a page. Isolde's attention is still on the ledger, but the pressure of her thumbnail has eased. Gareth stands near the doors, his thumb resting against the crossguard of his sword. He has not moved towards you. His eyes have not left your wrist.</p>
     <p>The hand remains there for another heartbeat. You can comply with the courtesy of the table, answer the person who has touched you, or make it very clear that your hand is your own.</p>
   </div>
@@ -764,7 +762,7 @@ button{font:inherit}
       return "You do not correct him. You lower your eyes the proper measure, lift the jug and let the wine speak in your place. Osric watches the stream fall into his cup. His thumb continues its slow turn around the ring.";
     }
     if(groupName==="wrist"){
-      const wristPerson=state.gender==="woman"?"Rhys":"Brenna";
+      const wristPerson="Rhys";
       const heir=state.gender==="woman"?"Corvin":"Isolde";
       if(choice==="proper"){
         const passed=state.stats.grace>=4;
