@@ -660,7 +660,7 @@ button{font:inherit}
     <p>The Great Bell sounds.</p>
     <p>One toll. It moves through the chamber before you understand what it is. The glass trembles in its leaded frame. Somewhere below, every dog in the keep falls silent. No one speaks over the sound. No one moves until it has passed.</p>
     <p>Isolde stands in the doorway. Her thumbnail is driven hard into the centre of her palm. Lucan kneels beside the king and reaches for his wrist; his fingers slip once, then return, searching for a pulse he cannot find. Brenna has turned sideways across the entrance, barring the room with her body. Behind her, the first guards are gathering on the stair.</p>
-    <p>Cassian enters last. His cuffs are immaculate. His gaze passes over the king, the physician, the princess, and finally the cup you have set down.</p>
+    <p>Cassian enters last. His cuffs are immaculate. He sets his own untouched cup beside the one you brought. His gaze passes over the king, the physician, the princess, and finally the cups on the table.</p>
     <p><span class="spoken">"Who brought him his last drink?"</span></p>
     <p>He asks it softly. The softness makes the question travel farther.</p>
     <p id="chapter-four-night-clue" hidden></p>
@@ -1011,7 +1011,7 @@ button{font:inherit}
           :"You follow Elowen up the tower stair. She does not look back until the chamber door has closed below you. Then she takes your hand and leads you towards the rope, where the first toll is still trembling in the stone.";
     }
     if(groupName==="handle-echo"){
-      const person=state.gender==="woman"?"Rhys":"Brenna";
+      const person="Rhys";
       if(choice==="confess"){
         state.keys.CONFESSED=true;
         addAffection(person,8,8);
@@ -1047,7 +1047,7 @@ button{font:inherit}
       const page=last.querySelector('[data-chapter-three-condition="page"]');
       const king=last.querySelector('[data-chapter-three-condition="king"]');
       const handlePerson=last.querySelector("#chapter-three-handle-person");
-      const wristPerson=state.gender==="woman"?"Rhys":"Brenna";
+      const wristPerson="Rhys";
       if(intro){
         if(state.keys.KING_DRANK)intro.textContent="If the king drank the second cup, you have already seen his hands tremble when he lifted the medicine. A servant said he retired early. No one has yet called for the physician in public.";
         else if(state.keys.SAW_PAGE)intro.textContent="The page you saw slip into this room has left no sign of himself. The shelves are closed, the table is wiped, and the still-room smells of fresh cloves. Lucan has not mentioned the page.";
@@ -1076,7 +1076,7 @@ button{font:inherit}
     }
     if(id===13&&last){
       const who=last.querySelector("#chapter-three-handle-person");
-      if(who)who.textContent=(state.gender==="woman"?"Rhys":"Brenna")+" is waiting in the half-light. Their expression is hard to read, but the empty cup in their hand is turned carefully towards you.";
+      if(who)who.textContent="Rhys is waiting in the half-light. His expression is hard to read, but the empty cup in his hand is turned carefully towards you."
     }
     if(id===16&&last){
       const clue=last.querySelector("#chapter-four-night-clue");
