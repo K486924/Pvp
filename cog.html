@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#141914">
-<title>The Ninth Bell — Chapters One to Three</title>
+<title>The Ninth Bell — Chapters One to Four</title>
 <style>
 :root{
   color-scheme:dark;
@@ -637,6 +637,105 @@ button{font:inherit}
     <h2>The Midnight Draught</h2>
     <p id="chapter-three-ending">The candles burn low. The king's chamber is quiet behind its closed door. Morning will bring the first bell.</p>
     <p style="margin-top:12px">Next: <em>Chapter Four — The First Bell.</em></p>
+    <button type="button" id="chapter-four-start">Continue to Chapter Four</button>
+  </div>
+</section>
+</template>
+
+<template id="scene-16">
+<section class="passage">
+  <header class="chapter-head">
+    <div class="eyebrow">Act I · The first morning</div>
+    <h1 class="chapter-title">The First Bell</h1>
+    <div class="chapter-subtitle">Dawn · The king's chamber · The first toll</div>
+    <div class="head-rule"></div>
+  </header>
+  <div class="passage-kicker">The room before the sound</div>
+  <div class="prose">
+    <p>Dawn comes without colour. The narrow windows of the king's chamber hold a strip of pale grey, and the fire has collapsed into a bed of red ash. You have the morning cup in your hands. The servants outside have been quiet since the first watch changed. No one has told you why.</p>
+    <p>King Osric sits in the chair beside the queen's kneeling stool. At first, the angle of his head makes him look asleep. His chin has fallen towards his chest. One hand rests on the carved arm of the chair; the other lies open on his knee. The signet ring has turned inward, its face pressed against his palm.</p>
+    <p>You say his name. The room gives nothing back.</p>
+    <p>When you step closer, you see that his mouth has not quite closed. The skin at the corners is drawn tight, and a faint dark trace rests beneath the lower lip. His eyes are open by the smallest measure. They do not follow you. The fingers of his right hand are curled as though they had been holding something that is no longer there.</p>
+    <p>You lower the cup onto the table. The silver touches the wood.</p>
+    <p>The Great Bell sounds.</p>
+    <p>One toll. It moves through the chamber before you understand what it is. The glass trembles in its leaded frame. Somewhere below, every dog in the keep falls silent. No one speaks over the sound. No one moves until it has passed.</p>
+    <p>Isolde stands in the doorway. Her thumbnail is driven hard into the centre of her palm. Lucan kneels beside the king and reaches for his wrist; his fingers slip once, then return, searching for a pulse he cannot find. Brenna has turned sideways across the entrance, barring the room with her body. Behind her, the first guards are gathering on the stair.</p>
+    <p>Cassian enters last. His cuffs are immaculate. His gaze passes over the king, the physician, the princess, and finally the cup you have set down.</p>
+    <p><span class="spoken">"Who brought him his last drink?"</span></p>
+    <p>He asks it softly. The softness makes the question travel farther.</p>
+    <p id="chapter-four-night-clue" hidden></p>
+    <p id="chapter-four-night-drink" hidden></p>
+    <p id="chapter-four-evidence" hidden></p>
+    <p id="chapter-four-tasted" hidden></p>
+    <p>The room waits for you to move. The king's body is still in the chair. The bell has already spoken once.</p>
+  </div>
+  <div class="choices" data-choice-group="king-body" data-next="17">
+    <div class="choice-label">Choice one · The body</div>
+    <h2 class="choice-question">What do you do first?</h2>
+    <div class="option-list">
+      <button class="story-option" type="button" data-choice="widow"><strong>Make the widow's pour and close his eyes.</strong><small>Grace · Use the left hand, as the custom requires.</small></button>
+      <button class="story-option" type="button" data-choice="lips"><strong>Look closely at his nails and lips.</strong><small>Guile · Find what the room has not yet noticed.</small></button>
+      <button class="story-option" type="button" data-choice="thread"><strong>Take Elowen's black thread and tie it on him.</strong><small>Heart · Mark the king for mourning.</small></button>
+    </div>
+    <div class="choice-result" hidden></div>
+    <button class="continue" type="button" hidden>Continue</button>
+  </div>
+</section>
+</template>
+
+<template id="scene-17">
+<section class="passage">
+  <div class="passage-kicker">The question remains</div>
+  <div class="prose">
+    <p>The first movement in the room comes from Lucan. He rises too quickly and catches the edge of the table. The cup you brought is still where you left it. No one has touched it.</p>
+    <p>Cassian has not repeated his question. He does not need to. His attention rests on you with the patience of a man who expects an answer eventually, and who intends to remember the shape of it.</p>
+    <p><span class="spoken">"You were the cupbearer,"</span> he says. <span class="spoken">"You know who carried the last drink to this room."</span></p>
+    <p>Isolde looks at the king rather than at you. Brenna keeps the doorway blocked. At the edge of the chamber, Nessa has appeared among the servants. Her hands are clean, but she wipes them once against her apron before she sees you watching.</p>
+  </div>
+  <div class="choices" data-choice-group="cassian-question" data-next="18">
+    <div class="choice-label">Choice two · Cassian's question</div>
+    <h2 class="choice-question">How do you answer?</h2>
+    <div class="option-list">
+      <button class="story-option" type="button" data-choice="grieve"><strong>Say you do not know, and let him see you grieve.</strong><small>Heart · Refuse to turn the king's death into an argument.</small></button>
+      <button class="story-option" type="button" data-choice="accuse"><strong>"You sent it up, my lord."</strong><small>Guile · Put the question back into the chancellor's hands.</small></button>
+      <button class="story-option" type="button" data-choice="drink"><strong>Drink what remains in the cup.</strong><small>Steel · Take the risk into your own body.</small></button>
+    </div>
+    <div class="choice-result" hidden></div>
+    <button class="continue" type="button" hidden>Continue</button>
+  </div>
+</section>
+</template>
+
+<template id="scene-18">
+<section class="passage">
+  <div class="passage-kicker">The guards on the stair</div>
+  <div class="prose">
+    <p>The answer changes the room, but it does not settle it. Cassian gives no order. He only turns his signet once beneath his thumb. The guards outside shift their weight. Beyond them, the keep is waking to the first bell: doors opening, bare feet on stone, the low murmur of people who have not yet been told what has happened.</p>
+    <p>Then the stair divides before you. At the lower landing, Gareth waits beside the postern passage. He has one hand extended, not quite an order and not quite a plea. Above, Elowen stands beneath the bell rope. Her lips move as she counts, but when she sees you, the counting stops. Beyond the council doors, Corvin has gathered the clerks and two members of the household council. He is waiting to hear whether anyone will demand that the succession be spoken of in public.</p>
+    <p>There is no safe road out of the chamber. There are only the roads you have made possible.</p>
+  </div>
+  <div class="choices" data-choice-group="great-turn" data-next="19">
+    <div class="choice-label">The first great turn · Choose your road</div>
+    <h2 class="choice-question">Where do you go?</h2>
+    <div class="option-list">
+      <button class="story-option" type="button" data-choice="crown" data-road-option="crown"><strong>Demand a hearing before the council.</strong><small>Crown Road · Requires Grace + Guile of 11.</small></button>
+      <button class="story-option" type="button" data-choice="sword" data-road-option="sword"><strong>Take Gareth's hand at the postern.</strong><small>Sword Road · Requires Steel 7.</small></button>
+      <button class="story-option" type="button" data-choice="veil" data-road-option="veil"><strong>Follow Elowen up into the tower.</strong><small>Veil Road · Requires Heart 7.</small></button>
+      <button class="story-option" type="button" data-choice="fallback" data-road-option="fallback" hidden><strong>Follow the person who comes for you.</strong><small>You have no road open. Someone else will choose where you go.</small></button>
+    </div>
+    <div class="choice-result" hidden></div>
+    <button class="continue" type="button" hidden>Continue</button>
+  </div>
+</section>
+</template>
+
+<template id="scene-19">
+<section class="passage">
+  <div class="end-card">
+    <div class="end-label">ACT I · THE SHARED ROAD IS COMPLETE</div>
+    <h2 id="chapter-four-road-title">The First Bell</h2>
+    <p id="chapter-four-ending">The first bell has sounded. The shared road ends here.</p>
+    <p style="margin-top:12px">The next chapter begins on the road you have chosen.</p>
     <button type="button" id="restart">RETURN TO THE BEGINNING</button>
   </div>
 </section>
@@ -678,6 +777,7 @@ button{font:inherit}
     stats:{grace:2,guile:2,steel:2,heart:2},
     meters:freshMeters(),
     keys:{},memories:{},
+    road:null,debtTo:null,
     quietVisitsActI:0,
     activeQuietChapter:2
   };
@@ -713,6 +813,23 @@ button{font:inherit}
   function addHate(name,amount=8){
     const person=state.meters[name];
     if(person)person.hate=meterLimit(person.hate+amount);
+  }
+  function roadForPerson(name){
+    if(["Corvin","Isolde","Cassian","Seraphine"].includes(name))return "crown";
+    if(["Gareth","Brenna","Rhys"].includes(name))return "sword";
+    return "veil";
+  }
+  function mostLikedPerson(){
+    return Object.entries(state.meters)
+      .filter(([name])=>name!=="Osric")
+      .sort((a,b)=>b[1].liking-a[1].liking)[0][0];
+  }
+  function availableRoads(){
+    return {
+      crown:state.stats.grace+state.stats.guile>=11,
+      sword:state.stats.steel>=7,
+      veil:state.stats.heart>=7
+    };
   }
   function applyChoice(groupName,choice){
     if(groupName==="gate"){
@@ -842,6 +959,57 @@ button{font:inherit}
       addAffection(heir,8,8);
       return "You leave the draught untouched and go to wake "+heir+". The heir arrives without a cloak, one side of their hair still marked by the pillow. They look first at the king, then at the cup. Osric seems to gather himself when he sees them. He says that he has wronged one of his children. He does not name which one. "+heir+" asks him to explain, but his eyes have already drifted towards the queen's kneeling stool.";
     }
+    if(groupName==="king-body"){
+      if(choice==="widow"){
+        const passed=state.stats.grace>=5;
+        state.stats.grace+=1;
+        state.keys.WIDOW=true;
+        return passed
+          ?"You take the cup in your left hand. The pour falls cleanly into the rushes beside the chair, a courtesy reserved for the dead. Then you close Osric's eyes with two fingers. Elowen lowers her head. Cassian watches the gesture without interrupting."
+          :"You reach for the cup with your left hand, but the movement catches against the chair. The wine runs into Cassian's waiting cup. For one terrible breath, the room sees you perform the widow's pour for a living man. You close the king's eyes afterwards. The gesture will be remembered, though not as you intended.";
+      }
+      if(choice==="lips"){
+        state.stats.guile+=1;
+        state.keys.LIPS=true;
+        return "You look at the king's hands before you look at his face. The nails are grey at their beds. Beneath the lower lip, the dark trace has gathered in the fine crease of the skin. It is not enough to name a poison, but it is enough to know that the death was not as peaceful as the room would like to pretend. You keep the observation to yourself.";
+      }
+      state.stats.heart+=1;
+      addLiking("Elowen");
+      state.keys.BLACK_THREAD=true;
+      return "Elowen holds out a length of black thread. Her rope-burned fingers are careful as she places it in your palm. You tie it around the king's wrist, above the turned-in ring. The knot is small and plain. Elowen watches you finish, then touches the thread once with the tip of her finger.";
+    }
+    if(groupName==="cassian-question"){
+      if(choice==="grieve"){
+        state.stats.heart+=1;
+        addLiking("Nessa");
+        return "You say you do not know. You let the grief show in your face rather than turning it into a defence. Cassian studies you, perhaps waiting for a better answer. Nessa looks down at her hands. When she looks up again, there is something gentler in her expression.";
+      }
+      if(choice==="accuse"){
+        state.stats.guile+=1;
+        state.meters.Cassian.liking=meterLimit(state.meters.Cassian.liking-8);
+        return "\"You sent it up, my lord.\" The words are quiet enough to sound like an answer, not an accusation. Cassian's signet stops beneath his thumb. He looks at the cup, then at you. He does not deny it. He does not agree. The silence he leaves behind is more dangerous than either.";
+      }
+      state.stats.steel+=1;
+      addLiking("Gareth");
+      addLiking("Brenna");
+      return "You lift the cup before anyone can stop you. The wine left in it is cold. You drink it without looking away from Cassian. Brenna's hand tightens against the doorframe. Gareth takes one step towards you, then stops when you set the empty cup down. The room has seen what you are willing to risk.";
+    }
+    if(groupName==="great-turn"){
+      if(choice==="fallback"){
+        const person=mostLikedPerson();
+        state.road=roadForPerson(person);
+        state.debtTo=person;
+        state.keys.IN_DEBT=true;
+        return person+" reaches you before you can choose. They take your arm and lead you away from the chamber. You have no road of your own yet; you begin this one in their debt.";
+      }
+      state.road=choice;
+      state.debtTo=null;
+      return choice==="crown"
+        ?"You demand a hearing before the council. Corvin turns towards you; Isolde does not move, but her attention sharpens. The council doors open, and the court begins to gather around the question of who may inherit."
+        :choice==="sword"
+          ?"You take Gareth's hand. He closes his fingers around yours and leads you towards the postern. Brenna falls in behind you; Rhys is already waiting beyond the arch. The keep's guards have not yet decided whether to follow."
+          :"You follow Elowen up the tower stair. She does not look back until the chamber door has closed below you. Then she takes your hand and leads you towards the rope, where the first toll is still trembling in the stone.";
+    }
     if(groupName==="handle-echo"){
       const person=state.gender==="woman"?"Rhys":"Brenna";
       if(choice==="confess"){
@@ -909,6 +1077,73 @@ button{font:inherit}
     if(id===13&&last){
       const who=last.querySelector("#chapter-three-handle-person");
       if(who)who.textContent=(state.gender==="woman"?"Rhys":"Brenna")+" is waiting in the half-light. Their expression is hard to read, but the empty cup in their hand is turned carefully towards you.";
+    }
+    if(id===16&&last){
+      const clue=last.querySelector("#chapter-four-night-clue");
+      const drink=last.querySelector("#chapter-four-night-drink");
+      const evidence=last.querySelector("#chapter-four-evidence");
+      const tasted=last.querySelector("#chapter-four-tasted");
+      if(clue&&state.keys.CLUE){
+        clue.hidden=false;
+        clue.textContent="You remember the draught going into the rushes the night before. Osric did not drink it. Whatever ended his life came by another means, or at another hour.";
+      }
+      if(drink&&state.keys.PSALM){
+        drink.hidden=false;
+        drink.textContent="You remember the half-cup he drank, his cold hand around yours, and the verse he whispered. The medicine may have weakened him, but you cannot know what killed him.";
+      }
+      if(drink&&state.keys.HEIR_HEARD){
+        drink.hidden=false;
+        drink.textContent="You remember leaving the cup untouched and waking the heir. Osric spoke of having wronged one of his children. That confession is now all the more difficult to hear.";
+      }
+      if(evidence&&state.keys.CUP){
+        evidence.hidden=false;
+        evidence.textContent="Lucan tested the hidden second cup and went very quiet. You still do not know what he found, only that the physician was frightened by it.";
+      }else if(evidence&&state.keys.SAW_PAGE){
+        evidence.hidden=false;
+        evidence.textContent="You saw Cassian's page enter the still-room after you were sent away from the feast. He is not among the people gathered around the king.";
+      }else if(evidence&&state.keys.KING_DRANK){
+        evidence.hidden=false;
+        evidence.textContent="Osric drank from the second cup at the feast. You saw his hands tremble afterwards. You cannot say whether that drink was his last.";
+      }
+      if(tasted&&state.keys.TASTED){
+        tasted.hidden=false;
+        tasted.textContent="Your own lips still remember the draught's numbness. The sensation has faded, but not entirely.";
+      }
+    }
+    if(id===18&&last){
+      const roads=availableRoads();
+      let openCount=0;
+      last.querySelectorAll("[data-road-option]").forEach(option=>{
+        const road=option.dataset.roadOption;
+        if(road==="fallback")return;
+        option.hidden=!roads[road];
+        if(roads[road])openCount+=1;
+      });
+      const fallback=last.querySelector('[data-road-option="fallback"]');
+      if(openCount===0&&fallback){
+        const person=mostLikedPerson();
+        const road=roadForPerson(person);
+        const roadName=road.charAt(0).toUpperCase()+road.slice(1);
+        fallback.hidden=false;
+        fallback.querySelector("strong").textContent="Follow "+person+" to the "+roadName+" Road.";
+        fallback.querySelector("small").textContent="No road is open to you. "+person+" will take you there, and you will begin in their debt.";
+      }
+    }
+    if(id===19&&last){
+      const title=last.querySelector("#chapter-four-road-title");
+      const copy=last.querySelector("#chapter-four-ending");
+      const roadNames={crown:"The Crown Road",sword:"The Sword Road",veil:"The Veil Road"};
+      const descriptions={
+        crown:"You have demanded a hearing before the council. Corvin, Isolde, Cassian and Seraphine now stand between you and the truth of the succession. The first bell has sounded; the question of the crown can no longer be kept private.",
+        sword:"You have taken Gareth's hand at the postern. Gareth, Brenna and Rhys are the people who will shape the road ahead. Beyond the keep, the Fell clans are still moving south.",
+        veil:"You have followed Elowen into the tower. Lucan, Elowen and Nessa hold the secrets closest to the king's medicine, the bell and Tam's death."
+      };
+      if(title)title.textContent=roadNames[state.road]||"The First Bell";
+      if(copy){
+        copy.textContent=descriptions[state.road]||"The first bell has sounded. The shared road ends here.";
+        if(state.keys.IN_DEBT)copy.textContent+=" "+state.debtTo+" chose the road for you. You begin Act II in their debt.";
+        if(state.keys.WIDOW)copy.textContent+=" Cassian will remember the widow's pour.";
+      }
     }
     if(last)last.scrollIntoView({behavior:"smooth",block:"start"});
   }
@@ -1193,6 +1428,17 @@ button{font:inherit}
       return;
     }
 
+    const chapterFourButton=event.target.closest("#chapter-four-start");
+    if(chapterFourButton){
+      if(chapterFourButton.dataset.used==="true")return;
+      chapterFourButton.dataset.used="true";
+      chapterFourButton.disabled=true;
+      document.querySelector(".topchapter").textContent="ACT I · CHAPTER FOUR";
+      document.title="The Ninth Bell — Chapter Four";
+      appendTemplate(16);
+      return;
+    }
+
     const chapterThreeButton=event.target.closest("#chapter-three-start");
     if(chapterThreeButton){
       if(chapterThreeButton.dataset.used==="true")return;
@@ -1242,6 +1488,8 @@ button{font:inherit}
     state.meters=freshMeters();
     state.keys={};
     state.memories={};
+    state.road=null;
+    state.debtTo=null;
     state.quietVisitsActI=0;
     selections.gender=null;
     selections.background=null;
