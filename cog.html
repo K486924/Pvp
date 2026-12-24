@@ -721,7 +721,16 @@ button{font:inherit}
       <button class="story-option" type="button" data-choice="crown" data-road-option="crown"><strong>Demand a hearing before the council.</strong><small>Crown Road · Requires Grace + Guile of 11.</small></button>
       <button class="story-option" type="button" data-choice="sword" data-road-option="sword"><strong>Take Gareth's hand at the postern.</strong><small>Sword Road · Requires Steel 7.</small></button>
       <button class="story-option" type="button" data-choice="veil" data-road-option="veil"><strong>Follow Elowen up into the tower.</strong><small>Veil Road · Requires Heart 7.</small></button>
-      <button class="story-option" type="button" data-choice="fallback" data-road-option="fallback" hidden><strong>Follow the person who comes for you.</strong><small>You have no road open. Someone else will choose where you go.</small></button>
+      <button class="story-option" type="button" data-choice="follow-Corvin" data-person-option hidden><strong>Follow Corvin.</strong><small>Crown Road · The prince and the succession.</small></button>
+      <button class="story-option" type="button" data-choice="follow-Isolde" data-person-option hidden><strong>Follow Isolde.</strong><small>Crown Road · The princess and her claim.</small></button>
+      <button class="story-option" type="button" data-choice="follow-Cassian" data-person-option hidden><strong>Follow Cassian.</strong><small>Crown Road · The chancellor and his influence.</small></button>
+      <button class="story-option" type="button" data-choice="follow-Seraphine" data-person-option hidden><strong>Follow Seraphine.</strong><small>Crown Road · The court's quiet networks.</small></button>
+      <button class="story-option" type="button" data-choice="follow-Gareth" data-person-option hidden><strong>Follow Gareth.</strong><small>Sword Road · The guard and the way out.</small></button>
+      <button class="story-option" type="button" data-choice="follow-Brenna" data-person-option hidden><strong>Follow Brenna.</strong><small>Sword Road · The master-at-arms.</small></button>
+      <button class="story-option" type="button" data-choice="follow-Rhys" data-person-option hidden><strong>Follow Rhys.</strong><small>Sword Road · The Fell envoy and his people.</small></button>
+      <button class="story-option" type="button" data-choice="follow-Lucan" data-person-option hidden><strong>Follow Lucan.</strong><small>Veil Road · The physician and the king's medicine.</small></button>
+      <button class="story-option" type="button" data-choice="follow-Elowen" data-person-option hidden><strong>Follow Elowen.</strong><small>Veil Road · The bell-keeper and the tower.</small></button>
+      <button class="story-option" type="button" data-choice="follow-Nessa" data-person-option hidden><strong>Follow Nessa.</strong><small>Veil Road · The kitchen and Tam's hidden life.</small></button>
     </div>
     <div class="choice-result" hidden></div>
     <button class="continue" type="button" hidden>Continue</button>
@@ -989,11 +998,6 @@ button{font:inherit}
     if(["Gareth","Brenna","Rhys"].includes(name))return "sword";
     return "veil";
   }
-  function mostLikedPerson(){
-    return Object.entries(state.meters)
-      .filter(([name])=>name!=="Osric")
-      .sort((a,b)=>b[1].liking-a[1].liking)[0][0];
-  }
   function availableRoads(){
     return {
       crown:state.stats.grace+state.stats.guile>=11,
@@ -1165,12 +1169,11 @@ button{font:inherit}
       return "You lift the cup before anyone can stop you. The wine left in it is cold. You drink it without looking away from Cassian. Brenna's hand tightens against the doorframe. Gareth takes one step towards you, then stops when you set the empty cup down. The room has seen what you are willing to risk.";
     }
     if(groupName==="great-turn"){
-      if(choice==="fallback"){
-        const person=mostLikedPerson();
+      if(choice.startsWith("follow-")){
+        const person=choice.slice(7);
         state.road=roadForPerson(person);
-        state.debtTo=person;
-        state.keys.IN_DEBT=true;
-        return person+" reaches you before you can choose. They take your arm and lead you away from the chamber. You have no road of your own yet; you begin this one in their debt.";
+        state.debtTo=null;
+        return "You choose to follow "+person+". They meet your eyes, then turn towards the road that belongs to them. You follow by your own decision, knowing that trust may prove as dangerous as suspicion.";
       }
       state.road=choice;
       state.debtTo=null;
@@ -1404,14 +1407,12 @@ button{font:inherit}
         option.hidden=!roads[road];
         if(roads[road])openCount+=1;
       });
-      const fallback=last.querySelector('[data-road-option="fallback"]');
-      if(openCount===0&&fallback){
-        const person=mostLikedPerson();
-        const road=roadForPerson(person);
-        const roadName=road.charAt(0).toUpperCase()+road.slice(1);
-        fallback.hidden=false;
-        fallback.querySelector("strong").textContent="Follow "+person+" to the "+roadName+" Road.";
-        fallback.querySelector("small").textContent="No road is open to you. "+person+" will take you there, and you will begin in their debt.";
+      const personOptions=last.querySelectorAll("[data-person-option]");
+      personOptions.forEach(option=>option.hidden=openCount!==0);
+      if(openCount===0){
+        last.querySelectorAll("[data-road-option]").forEach(option=>option.hidden=true);
+        const question=last.querySelector(".choice-question");
+        if(question)question.textContent="No road is yet open to you. Whom do you trust enough to follow?";
       }
     }
     if(id===19&&last){
