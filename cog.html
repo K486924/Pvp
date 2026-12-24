@@ -914,7 +914,87 @@ button{font:inherit}
 <div id="c6-veil-after" class="prose" hidden><p>The names remain in the wall. The ledger is no longer only an account of money; it is evidence that the Order has been paid to keep the crown's price hidden.</p></div>
 </section></template>
 
-<template id="scene-27"><section class="passage"><div class="end-card"><div class="end-label">ACT II · CHAPTER SIX COMPLETE</div><h2 id="chapter-six-next-title">Chapter Seven</h2><p id="chapter-six-ending">The next bell is waiting.</p><p style="margin-top:12px">Your choices and memories will carry into the next chapter on this road.</p><button type="button" id="restart">RETURN TO THE BEGINNING</button></div></section></template>
+<template id="scene-27"><section class="passage"><div class="end-card"><div class="end-label">ACT II · CHAPTER SIX COMPLETE</div><h2 id="chapter-six-next-title">Chapter Seven</h2><p id="chapter-six-ending">The next bell is waiting.</p><p style="margin-top:12px">Your choices and memories will carry into the next chapter on this road.</p><button type="button" id="chapter-seven-start">BEGIN CHAPTER SEVEN</button><button type="button" id="restart">RETURN TO THE BEGINNING</button></div></section></template>
+
+<template id="scene-28">
+<section class="passage" data-road="crown">
+<header class="chapter-head"><div class="eyebrow">Act II · The Crown Road · Bells five and six</div><h1 class="chapter-title">The Chancellor’s Supper</h1><div class="chapter-subtitle">Cassian’s study · One jug, two cups</div><div class="head-rule"></div></header>
+<div class="passage-kicker">A private invitation</div><div class="prose">
+<p>Cassian sends for you after the household has gone quiet. His study is warm, the fire banked low. A small supper has been laid for two: one jug, two cups, a plate of cold meat neither of you has touched. He asks you to pour.</p>
+<p>The jug is heavy. Your cup smells faintly of wet iron. Cassian watches you notice it. If the tally book was exposed, he has been cornered and knows it. If Seraphine took the book, he is alone. If you bargained, he receives you as someone he hopes to court into his confidence. His signet turns once beneath his thumb.</p>
+<p>“You have been useful,” he says. “Tell me what you want, and do not pretend you came here for supper.”</p>
+</div>
+<div class="choices" data-choice-group="c7-crown-pour"><div class="choice-label">The two cups · The first pour</div><h2 class="choice-question">How do you pour?</h2><div class="option-list">
+<button class="story-option" type="button" data-choice="correct"><strong>Pour correctly, and wait.</strong><small>Grace · Keep the service exact and let him speak first.</small></button>
+<button class="story-option" type="button" data-choice="widow"><strong>Pour left-handed, the widow’s pour, while looking at him.</strong><small>Steel · Make the warning unmistakable.</small></button>
+<button class="story-option" type="button" data-choice="turn"><strong>Turn the tray while he faces the fire.</strong><small>Guile · Change which cup is nearest him.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" type="button" data-c7-next="second" hidden>Continue</button></div>
+<div class="choices" id="c7-crown-second" hidden data-choice-group="c7-crown-want"><div class="choice-label">The price · What you want</div><h2 class="choice-question">Cassian asks what you want. What do you tell him?</h2><div class="option-list">
+<button class="story-option" type="button" data-choice="chair"><strong>“Your chair.”</strong><small>Guile · Ask for the power he has kept for himself.</small></button>
+<button class="story-option" type="button" data-choice="truth"><strong>“The truth about Tam.”</strong><small>Heart · Ask him to say what happened, knowing no one else may believe it.</small></button>
+<button class="story-option" type="button" data-choice="nothing"><strong>“Nothing you can pay.”</strong><small>Steel · Refuse to let him name your price.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" type="button" data-c7-next="main" hidden>Continue</button></div>
+<div class="choices" id="c7-crown-main" hidden data-choice-group="c7-crown-cup"><div class="choice-label">The reeking cup · The final decision</div><h2 class="choice-question">What do you do with the cup?</h2><div class="option-list">
+<button class="story-option" type="button" data-choice="let"><strong>Let him drink it.</strong><small>He dies at your table. Both heirs will ask whether you meant it.</small></button>
+<button class="story-option" type="button" data-choice="strike"><strong>Strike it from his hand.</strong><small>Keep him alive to answer before a trial.</small></button>
+<button class="story-option" type="button" data-choice="drink"><strong>Drink it yourself.</strong><small>Lucan waits behind the arras with the remedy. If his Liking is below 40, he may be too late.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" type="button" data-c7-next="finish" hidden>Continue</button></div>
+<div id="c7-crown-after" class="prose" hidden><p id="c7-crown-echo"></p></div>
+</section></template>
+
+<template id="scene-29">
+<section class="passage" data-road="sword">
+<header class="chapter-head"><div class="eyebrow">Act II · The Sword Road · Bells five and six</div><h1 class="chapter-title">The Burning Granary</h1><div class="chapter-subtitle">Marl village · The granary yard</div><div class="head-rule"></div></header>
+<div class="passage-kicker">Three days of bread</div><div class="prose">
+<p>The army has three days of bread. Marl village lies beyond the last ridge, its granary built against the old road. Cassian’s men have come with torches. They mean to burn the stores so neither Isolde’s soldiers nor Rhys’s people can eat from them.</p>
+<p>You go with the raid into smoke and splitting sacks. The grain catches underfoot and rolls through the yard like dry hail. Villagers are locked inside the tithe barn. Men with torches move between the doors. Somewhere beyond the smoke, Gareth is calling for the line to hold.</p>
+<p>Corvin has ridden ahead to stop his own captain. Your side takes him prisoner in the yard. Then Gareth falls in the smoke, and the fight around you changes shape.</p>
+</div>
+<div class="choices" data-choice-group="c7-sword-fire"><div class="choice-label">The fire · What can be saved?</div><h2 class="choice-question">Where do you turn first?</h2><div class="option-list">
+<button class="story-option" type="button" data-choice="grain"><strong>Save the grain.</strong><small>Guile · Get the stores out before the roof falls.</small></button>
+<button class="story-option" type="button" data-choice="barn"><strong>Open the tithe barn where the villagers are locked.</strong><small>Heart · Get the people out, even if the food burns.</small></button>
+<button class="story-option" type="button" data-choice="torches"><strong>Hunt the men with torches.</strong><small>Steel · Stop the fire at its source.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" type="button" data-c7-next="second" hidden>Continue</button></div>
+<div class="choices" id="c7-sword-second" hidden data-choice-group="c7-sword-gareth"><div class="choice-label">Gareth in the smoke</div><h2 class="choice-question">Gareth falls. What do you do?</h2><div class="option-list">
+<button class="story-option" type="button" data-choice="carry"><strong>Carry him out.</strong><small>Steel · Get him clear of the burning yard.</small></button>
+<button class="story-option" type="button" data-choice="lucan"><strong>Hold the wound and call for Lucan.</strong><small>Heart · Keep him alive until the physician reaches you.</small></button>
+<button class="story-option" type="button" data-choice="orders"><strong>Take his sword and give his orders.</strong><small>Guile · Keep the line from breaking.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" type="button" data-c7-next="main" hidden>Continue</button></div>
+<div class="choices" id="c7-sword-main" hidden data-choice-group="c7-sword-prince"><div class="choice-label">The captured prince · Corvin in the yard</div><h2 class="choice-question">What do you do with Corvin?</h2><div class="option-list">
+<button class="story-option" type="button" data-choice="free"><strong>Return both his gloves and free him.</strong><small>He may bring his column over if he is allowed to choose.</small></button>
+<button class="story-option" type="button" data-choice="hold"><strong>Hold him.</strong><small>His column will halt while he remains your prisoner.</small></button>
+<button class="story-option" type="button" data-choice="fell" data-requires-fell="true"><strong>Give him to Rhys’s men.</strong><small>Requires the Fell alliance. He will die at dawn and ask that you pour.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" type="button" data-c7-next="finish" hidden>Continue</button></div>
+<div id="c7-sword-after" class="prose" hidden><p id="c7-sword-echo"></p></div>
+</section></template>
+
+<template id="scene-30">
+<section class="passage" data-road="veil">
+<header class="chapter-head"><div class="eyebrow">Act II · The Veil Road · Bells five and six</div><h1 class="chapter-title">The Willing</h1><div class="chapter-subtitle">The nave · Beneath the hooded brothers</div><div class="head-rule"></div></header>
+<div class="passage-kicker">A payment freely given</div><div class="prose">
+<p>The brothers have brought you into the nave before the fifth stroke. Their hoods are salt-white at the hems. They speak of the ninth bell as though it were a guest expected at supper. The ledger and the names have not made them afraid. They say the old bargain requires a willing payment, and the bell is still hungry.</p>
+<p>They have chosen Elowen. She stands before the altar with her rope-burned hands folded. She is afraid; you can see it in the way her lips begin to count and stop. Still, when the eldest brother asks, she says she is ready.</p>
+<p>Lucan steps forward. He says he should go instead. He gave the king the drops, he says, and if a life is owed for the king, it should be his. Elowen turns towards him. Neither looks at you. The brothers wait for someone to make the choice real.</p>
+</div>
+<div class="choices" data-choice-group="c7-veil-elowen"><div class="choice-label">Elowen · Before the altar</div><h2 class="choice-question">What do you say to her?</h2><div class="option-list">
+<button class="story-option" type="button" data-choice="afraid"><strong>“You are allowed to be afraid.”</strong><small>Heart · Give her permission to be more than the Order’s answer.</small></button>
+<button class="story-option" type="button" data-choice="paid"><strong>Show her who paid for Tam.</strong><small>Guile · Put Cassian’s ledger and the truth before her.</small></button>
+<button class="story-option" type="button" data-choice="lamp"><strong>Break the Order’s lamp before them.</strong><small>Steel · Refuse the ritual its light.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" type="button" data-c7-next="second" hidden>Continue</button></div>
+<div class="choices" id="c7-veil-second" hidden data-choice-group="c7-veil-lucan"><div class="choice-label">Lucan · The physician’s guilt</div><h2 class="choice-question">What do you tell him?</h2><div class="option-list">
+<button class="story-option" type="button" data-choice="innocent"><strong>Tell him he did not kill the king.</strong><small>Heart · Do not let guilt make the decision for him.</small></button>
+<button class="story-option" type="button" data-choice="drops"><strong>Prove it from the count of drops.</strong><small>Guile · Requires the DROPS memory. Show him what you counted.</small></button>
+<button class="story-option" type="button" data-choice="believe"><strong>Let him believe it.</strong><small>Steel · Do not interrupt the sacrifice he has chosen.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" type="button" data-c7-next="main" hidden>Continue</button></div>
+<div class="choices" id="c7-veil-main" hidden data-choice-group="c7-veil-payment"><div class="choice-label">The name · The willing payment</div><h2 class="choice-question">Whose name is cut into the salt?</h2><div class="option-list">
+<button class="story-option" type="button" data-choice="elowen"><strong>Hers, as she asks.</strong><small>The bell quiets for one night.</small></button>
+<button class="story-option" type="button" data-choice="yours"><strong>Yours, by your own hand.</strong><small>Give the Order a name that was chosen freely.</small></button>
+<button class="story-option" type="button" data-choice="nobody" data-requires-psalm="true"><strong>Nobody’s.</strong><small>Requires the second half of the psalm. Defy the brothers in the nave.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" type="button" data-c7-next="finish" hidden>Continue</button></div>
+<div id="c7-veil-after" class="prose" hidden><p id="c7-veil-echo"></p></div>
+</section></template>
+<template id="scene-31"><section class="passage"><div class="end-card"><div class="end-label">ACT II · CHAPTER SEVEN COMPLETE</div><h2 id="chapter-seven-next-title">Chapter Eight</h2><p id="chapter-seven-ending">The seventh bell waits beyond the dark.</p><p style="margin-top:12px">Your choices, relationships and memories will carry into the final road.</p><button type="button" id="restart">RETURN TO THE BEGINNING</button></div></section></template>
+
 
 <script>
 (()=>{
@@ -1031,6 +1111,15 @@ button{font:inherit}
       "c6-sword-brenna-rhys":["Brenna","Rhys"],
       "c6-veil-wall":["Elowen"],
       "c6-veil-bruises":choice==="lucan"?["Lucan","Nessa"]:["Nessa"],
+      "c7-crown-pour":["Cassian"],
+      "c7-crown-want":["Cassian"],
+      "c7-crown-cup":["Cassian","Lucan"],
+      "c7-sword-fire":["Gareth"],
+      "c7-sword-gareth":["Gareth","Lucan"],
+      "c7-sword-prince":["Corvin","Rhys"],
+      "c7-veil-elowen":["Elowen"],
+      "c7-veil-lucan":["Lucan"],
+      "c7-veil-payment":["Elowen"],
       "handle-echo":["Rhys"]
     };
     const heir=state.gender==="woman"?"Corvin":"Isolde";
@@ -1324,6 +1413,54 @@ button{font:inherit}
       if(choice==="public"){state.keys.PUBLIC=true;return "You take the ledger and the names to the council. Seraphine arranges witnesses before Cassian can close the doors. The payment records are read aloud, and the Order's accounts are opened in front of the court. By nightfall, the hooded brothers have lost the quiet protection that kept them in the tower.";}
       if(choice==="bargain"){state.keys.BARGAIN=true;addLiking("Cassian");return "You sell Cassian your silence in exchange for the Order's keys. He understands that you are not giving the ledger away; you are giving him time. The keys are placed in your hand, one after another. The brothers will still open their doors to you. They will know why you have come.";}
       state.keys.PSALM=true;state.keys.PSALM_SECOND_HALF=true;return "You stay below. At the oldest cut, where the salt has grown over the first letters, you find the second half of the psalm. The lines fit the verse Osric whispered, though they change what the prayer asks of the living. You copy them carefully. The bell's hunger has a name now, and the words that may answer it.";
+    }
+
+    if(groupName==="c7-crown-pour"){
+      if(choice==="correct"){state.stats.grace+=1;return "You hold the jug steadily and pour without turning the handle away from the place setting. Cassian watches the stream, then the angle of your wrist. He says nothing. The cup remains between you, and the wet-iron smell grows stronger as the wine settles.";}
+      if(choice==="widow"){state.stats.steel+=1;addLiking("Cassian");return "You take the jug in your left hand. The wine falls in the widow's pour, a deliberate courtesy for the dead. You keep your eyes on Cassian. His signet touches his lower lip. “You have spent days deciding whether that was a threat,” he says. He does not ask you to explain it.";}
+      state.stats.guile+=1;return "You turn the tray as Cassian faces the fire. The cups change places by the width of a hand. When he turns back, he notices the movement but cannot say which cup you meant for him. He watches you set the jug down.";
+    }
+    if(groupName==="c7-crown-want"){
+      if(choice==="chair"){state.stats.guile+=1;addLiking("Cassian");return "“Your chair.” Cassian's expression does not change, but his signet stops moving. “You have mistaken the price of admission for the price of the room,” he says. He does not refuse you. He begins to explain what the chair would require.";}
+      if(choice==="truth"){state.stats.heart+=1;state.keys.CONFESSION=true;return "“The truth about Tam.” Cassian touches his signet to his lip. For once, he does not soften his voice. He tells you that Tam saw the king's altered orders and that Cassian had him killed before he could speak. He says it because no one will believe a cupbearer over a chancellor. He has mistaken your silence for agreement.";}
+      state.stats.steel+=1;return "“Nothing you can pay.” Cassian looks at the two cups. “Everyone can be paid,” he says. “The only question is whether they know what they have sold.” You do not answer. He seems less certain of you than he was when you entered.";
+    }
+    if(groupName==="c7-crown-cup"){
+      if(choice==="let"){state.keys.CASSIAN_DEAD=true;return "You leave the cup before him. Cassian studies your face, then drinks. The wet-iron smell reaches him too late. His hand closes around the table edge. He dies at your table, with the signet still against his lower lip. By morning, both heirs will ask whether you meant it.";}
+      if(choice==="strike"){state.keys.CASSIAN_TRIAL=true;return "You strike the cup from his hand. It breaks against the hearthstone. Cassian rises, but the guards enter before he can reach the door. He will live to be tried, and every word he spoke in this room may yet be made to matter.";}
+      state.keys.CASSIAN_TAKEN=true;const ready=state.meters.Lucan.liking>=40;return ready?"You lift the cup and drink. Behind the arras, Lucan is already moving. He catches you before your knees reach the floor and gives you the remedy. The court will find a poisoned cupbearer and a physician who was ready. Cassian is taken alive while the room is in confusion.":"You lift the cup and drink. Lucan comes from behind the arras, but he is late. The remedy reaches you after the worst of the poison has passed through you. Your hands shake and will continue to do so. The court finds a poisoned cupbearer and Cassian is taken alive.";
+    }
+    if(groupName==="c7-sword-fire"){
+      if(choice==="grain"){state.stats.guile+=1;state.keys.GRAIN=true;return "You turn the work party towards the storehouse. Sacks are dragged clear of the burning wall and passed hand to hand into the lane. Smoke fills your mouth. By the time the roof begins to fall, enough grain has been saved to feed the army beyond the next march.";}
+      if(choice==="barn"){state.stats.heart+=1;addLiking("Nessa");addLiking("Lucan");state.keys.VILLAGERS_SAVED=true;return "You reach the tithe barn. The villagers are packed behind the barred door, coughing in the smoke. You wrench the bar free and pull them out one by one. The grain catches behind you. Nessa will hear that the people came first; Lucan will see the burns on their hands before he sees the empty stores.";}
+      state.stats.steel+=1;addLiking("Gareth");state.keys.TORCHMEN_HUNTED=true;return "You go after the men with torches. One drops his brand and runs; another turns with a short blade. You drive them from the yard before the fire can spread to the cottages. Gareth calls your name through the smoke, then his voice breaks into a cough.";
+    }
+    if(groupName==="c7-sword-gareth"){
+      if(choice==="carry"){state.stats.steel+=1;addLiking("Gareth");state.keys.GARETH_CARRIED=true;return "You get your shoulder beneath Gareth's arm and carry him out of the smoke. He is heavier than he looks. He tries to walk before you reach the yard, but his knees fail. You keep hold of him until the air clears.";}
+      if(choice==="lucan"){state.stats.heart+=1;addLiking("Lucan");state.keys.GARETH_TREATED=true;return "You press both hands against the wound and call for Lucan. Gareth's eyes find yours once, then lose focus. Lucan reaches you with his satchel open and orders everyone back. You keep pressure on the wound while he works.";}
+      state.stats.guile+=1;state.keys.GARETH_ORDERS=true;return "You take Gareth's sword and give his orders. The men obey because they recognise the blade and because your voice does not break. Gareth remains in the smoke until the line is clear. When you reach him, he is still breathing, but the command has passed to you.";
+    }
+    if(groupName==="c7-sword-prince"){
+      if(choice==="free"){state.keys.CORVIN_FREE=true;return "You return both gloves. Corvin looks at them before he looks at you. You cut his bonds and let him stand without a guard's hand on his shoulder. He may bring his column over now, if he chooses to make his own terms rather than Cassian's.";}
+      if(choice==="hold"){state.keys.CORVIN_HELD=true;return "You keep Corvin under guard. He does not struggle. He asks whether the men outside know he is alive. You tell him they will know when you decide they should. His column halts beyond the ridge, waiting for orders that do not come.";}
+      if(!state.keys.FELL_ALLY)return "Rhys's men will not take Corvin without the Fell alliance.";
+      state.keys.CORVIN_DEAD=true;return "You give Corvin to Rhys's men. He does not plead. At dawn he is dead, and the last thing he asks is that you pour for him. Rhys does not look at you while the order is carried out.";
+    }
+    if(groupName==="c7-veil-elowen"){
+      if(choice==="afraid"){state.stats.heart+=1;addLiking("Elowen");return "“You are allowed to be afraid.” Elowen's lips stop counting. She looks at the brothers, then back at you. “I know,” she says. “I am still going to say yes.” The answer is hers, but now the fear has been spoken aloud.";}
+      if(choice==="paid"){state.stats.guile+=1;return "You show her the ledger and the payment beside Tam's name. Elowen reads it once. Her hands begin to tremble. “They paid for him,” she says. “And now they ask me to call it willing.” She does not step away from the altar, but she no longer looks at the brothers.";}
+      state.stats.steel+=1;state.keys.ORDER_LAMP_BROKEN=true;return "You break the Order's lamp before them. The flame goes out against the stone. One brother reaches for you; another catches his sleeve. In the dark, Elowen takes one step away from the altar. The brothers do not withdraw their demand.";
+    }
+    if(groupName==="c7-veil-lucan"){
+      if(choice==="innocent"){state.stats.heart+=1;addLiking("Lucan");return "You tell Lucan he did not kill the king. He looks at the satchel in his hands. “I gave him the drops,” he says. “But I did not make the thing beneath this place hungry.” He does not look convinced, yet he stops asking to take Elowen's place.";}
+      if(choice==="drops"){if(!state.keys.DROPS)return "You do not have the count of drops to prove it.";state.stats.guile+=1;addAffection("Lucan",16,16);state.keys.LUCAN_CLEARED=true;return "You give him the count: the number, the pauses, the measure he used. Lucan listens without moving. Then he checks the figures against his own notes. The dose could not have killed Osric as the court claimed. His guilt has been misplaced, and for the first time he lets someone else carry it with him.";}
+      state.stats.steel+=1;return "You let Lucan believe the king's death is his to answer for. He steps towards the altar. Elowen does not stop him. The brothers make room, pleased that someone has offered without being asked twice.";
+    }
+    if(groupName==="c7-veil-payment"){
+      if(choice==="elowen"){state.keys.ELOWEN_GIVEN=true;return "You let the brothers cut Elowen's name, as she asks. She does not look away. The fifth and sixth bells answer with a low note that settles through the nave. For one night, the bell is quiet. Elowen remains standing until the brothers lower their knives.";}
+      if(choice==="yours"){state.keys.MY_NAME=true;return "You take the blade and cut your own name into the salt. The letters sting beneath your hand. The brothers fall silent: this time the name was given by its owner. The bell answers, but it does not take you yet. The choice is yours, and the debt is yours to carry.";}
+      if(!state.keys.PSALM_SECOND_HALF)return "You do not have the second half of the psalm. The brothers bar the nave doors and refuse to let you pass.";
+      state.keys.DEFIED=true;return "You speak the second half of the psalm and refuse to give them a name. The brothers bar the nave doors. Elowen stands beside you; Lucan steps between you and the eldest. The bell does not quiet, but the payment has not been made.";
     }
     if(groupName==="handle-echo"){
       const person="Rhys";
@@ -2049,6 +2186,32 @@ button{font:inherit}
     const list=document.createElement("div");list.className="option-list";Object.keys(quietPeople).forEach(name=>{const button=document.createElement("button");button.type="button";button.className="story-option quiet-person";button.dataset.person=name;const strong=document.createElement("strong");strong.textContent=name;button.appendChild(strong);list.appendChild(button);});
     const skip=document.createElement("button");skip.type="button";skip.className="continue quiet-skip";skip.dataset.chapter="6";skip.textContent="Skip remaining quiet hours";choices.append(label,list,skip);panel.append(kicker,prose,choices);feed.appendChild(panel);panel.scrollIntoView({behavior:"smooth",block:"start"});
   }
+
+  function showChapterSevenEnding(){
+    appendTemplate(31);
+    const title=document.getElementById("chapter-seven-next-title");
+    const copy=document.getElementById("chapter-seven-ending");
+    if(title)title.textContent=state.road==="crown"?"Chapter Eight · The Vigil of Heirs":state.road==="sword"?"Chapter Eight · The Night Before the Ford":"Chapter Eight · The Voice Below";
+    let ending="";
+    if(state.road==="crown"){
+      ending=state.keys.CASSIAN_DEAD?"Cassian died at his supper table. The heirs will demand to know whether you meant his death.":state.keys.CASSIAN_TRIAL?"Cassian lives and will stand trial. His confession, if you secured it, may be heard with the evidence.":"Cassian has been taken after you drank from the reeking cup.";
+      if(state.keys.CONFESSION)ending+=" He confessed that he had Tam killed because Tam knew the truth about the king's orders.";
+      if(state.keys.CASSIAN_TAKEN&&state.meters.Lucan.liking<40)ending+=" Your hands shake from the late remedy.";
+      if(state.keys.WIDOW)ending+=" Cassian remembered the widow's pour as a possible threat.";
+      if(state.keys.FIRST_THREAD)ending+=" He also remembered that you named him first.";
+    }else if(state.road==="sword"){
+      ending=state.keys.GRAIN?"Enough grain was saved to feed the army beyond the next march.":state.keys.VILLAGERS_SAVED?"The villagers escaped the tithe barn, though the granary burned.":"The men with torches were driven from the yard.";
+      ending+=state.keys.GARETH_CARRIED?" Gareth was carried clear of the smoke.":state.keys.GARETH_TREATED?"Lucan treated Gareth in the yard.": "You took Gareth's sword and held the line in his place.";
+      ending+=state.keys.CORVIN_DEAD?" Corvin died at dawn and asked that you pour.":state.keys.CORVIN_FREE?" Corvin was freed with both gloves returned.":" Corvin remains held, and his column has halted.";
+      if(state.keys.HORSEMASTER)ending+=" The horse-master's earlier mistake still follows your command.";
+    }else{
+      ending=state.keys.ELOWEN_GIVEN?"Elowen was given as the willing payment. The bell quieted for one night.":state.keys.MY_NAME?"You gave your own name freely. The brothers cannot call it an unwilling payment.":state.keys.DEFIED?"You refused to give a name, using the second half of the psalm. The brothers barred the nave.":"The brothers still wait for the name the bell demands.";
+      if(state.keys.LUCAN_CLEARED)ending+=" You proved from the count of drops that Lucan did not kill the king.";
+      if(state.keys.ORDER_LAMP_BROKEN)ending+=" The Order's lamp lies broken before the altar.";
+      if(state.keys.SALTED)ending+=" A brother remembers that you fed the dead once already.";
+    }
+    if(copy)copy.textContent=ending;
+  }
   function showChapterSixEnding(){
     appendTemplate(27);
     const title=document.getElementById("chapter-six-next-title"),copy=document.getElementById("chapter-six-ending");
@@ -2212,6 +2375,46 @@ button{font:inherit}
       }
       const target=step==="second"?feed.querySelector("#c6-crown-second, #c6-sword-second, #c6-veil-second"):step==="main"?feed.querySelector("#c6-crown-main, #c6-sword-main, #c6-veil-main"):feed.querySelector("[data-quiet-chapter='6']");
       if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+      return;
+    }
+
+    const chapterSevenContinue=event.target.closest(".continue[data-c7-next]");
+    if(chapterSevenContinue){
+      if(chapterSevenContinue.dataset.used==="true")return;
+      chapterSevenContinue.dataset.used="true";chapterSevenContinue.disabled=true;
+      const step=chapterSevenContinue.dataset.c7Next;
+      if(step==="second"){
+        const next=feed.querySelector("#c7-crown-second, #c7-sword-second, #c7-veil-second");if(next)next.hidden=false;
+      }else if(step==="main"){
+        const next=feed.querySelector("#c7-crown-main, #c7-sword-main, #c7-veil-main");if(next)next.hidden=false;
+        const drops=next&&next.querySelector('[data-choice="drops"]');if(drops){drops.disabled=!state.keys.DROPS;const small=drops.querySelector("small");if(small)small.textContent=state.keys.DROPS?"You have the count from the still-room.":"Requires DROPS · You never counted Lucan's measure.";}
+        const nobody=next&&next.querySelector('[data-choice="nobody"]');if(nobody){nobody.disabled=!state.keys.PSALM_SECOND_HALF;const small=nobody.querySelector("small");if(small)small.textContent=state.keys.PSALM_SECOND_HALF?"Use the second half of the psalm to defy the brothers.":"Requires PSALM · You have not found the second half.";}
+        const fell=next&&next.querySelector('[data-choice="fell"]');if(fell){fell.disabled=!state.keys.FELL_ALLY;const small=fell.querySelector("small");if(small)small.textContent=state.keys.FELL_ALLY?"The Fell alliance is in place.":"Requires FELL_ALLY · Rhys's men are not allied with you.";}
+      }else{
+        const after=feed.querySelector("#c7-crown-after, #c7-sword-after, #c7-veil-after");if(after)after.hidden=false;
+        const echo=feed.querySelector("#c7-crown-echo");
+        if(echo){echo.textContent=(state.keys.WIDOW?"Cassian says he has spent days deciding whether your widow's pour was a threat. ":"")+(state.keys.FIRST_THREAD?"He also remembers that you named him first.":"");}
+        const swordEcho=feed.querySelector("#c7-sword-echo");
+        if(swordEcho){swordEcho.textContent=state.keys.CORVIN_DEAD?"At dawn, Corvin is dead. His last request was that you pour.":state.keys.CORVIN_FREE?"Corvin has been freed with both gloves returned. His column may yet come over.":"Corvin remains your prisoner; his column has halted beyond the ridge.";}
+        const veilEcho=feed.querySelector("#c7-veil-echo");
+        if(veilEcho){veilEcho.textContent=state.keys.SALTED?"A brother remembers the altar loaf you salted: “You have fed the dead once already.”":state.keys.DEFIED?"The brothers have barred the nave. The payment remains unpaid.":state.keys.ELOWEN_GIVEN?"Elowen's name was given, and the bell has quieted for one night.":state.keys.MY_NAME?"Your own name is cut into the salt. The Order cannot claim it was taken without your hand.":"The nave holds its breath around the name you chose.";}
+        showChapterSevenEnding();
+      }
+      const target=step==="second"?feed.querySelector("#c7-crown-second, #c7-sword-second, #c7-veil-second"):step==="main"?feed.querySelector("#c7-crown-main, #c7-sword-main, #c7-veil-main"):feed.querySelector("#c7-crown-after, #c7-sword-after, #c7-veil-after");
+      if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+      return;
+    }
+    const chapterSevenButton=event.target.closest("#chapter-seven-start");
+    if(chapterSevenButton){
+      if(chapterSevenButton.dataset.used==="true")return;
+      chapterSevenButton.dataset.used="true";chapterSevenButton.disabled=true;
+      document.querySelector(".topchapter").textContent="ACT II · CHAPTER SEVEN";
+      document.title="The Ninth Bell — Chapter Seven";
+      appendTemplate(state.road==="crown"?28:state.road==="sword"?29:30);
+      if(state.road==="veil"){
+        const drops=feed.querySelector('#c7-veil-second [data-choice="drops"]');
+        if(drops){drops.disabled=!state.keys.DROPS;const small=drops.querySelector("small");if(small)small.textContent=state.keys.DROPS?"You have the count from the still-room.":"Requires DROPS · You never counted Lucan's measure.";}
+      }
       return;
     }
     const chapterSixButton=event.target.closest("#chapter-six-start");
