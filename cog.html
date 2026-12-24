@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#141914">
-<title>The Ninth Bell — Chapters One to Four</title>
+<title>The Ninth Bell — Chapters One to Six</title>
 <style>
 :root{
   color-scheme:dark;
@@ -821,7 +821,91 @@ button{font:inherit}
 <div id="c5-veil-after" class="prose" hidden><p>The rope is greased. The next stroke has not yet come, but the tower is no longer empty.</p></div>
 </section></template>
 
-<template id="scene-23"><section class="passage"><div class="end-card"><div class="end-label">ACT II · CHAPTER FIVE COMPLETE</div><h2 id="chapter-five-next-title">Chapter Six</h2><p id="chapter-five-ending">The next bell is waiting.</p><p style="margin-top:12px">Your choices and memories will carry into the next chapter on this road.</p><button type="button" id="restart">RETURN TO THE BEGINNING</button></div></section></template>
+<template id="scene-23"><section class="passage"><div class="end-card"><div class="end-label">ACT II · CHAPTER FIVE COMPLETE</div><h2 id="chapter-five-next-title">Chapter Six</h2><p id="chapter-five-ending">The next bell is waiting.</p><p style="margin-top:12px">Your choices and memories will carry into the next chapter on this road.</p><button type="button" id="chapter-six-start">BEGIN CHAPTER SIX</button><button type="button" id="restart">RETURN TO THE BEGINNING</button></div></section></template>
+
+<template id="scene-24">
+<section class="passage" data-road="crown">
+<header class="chapter-head"><div class="eyebrow">Act II · The Crown Road · Bells three and four</div><h1 class="chapter-title">The Envoy in Chains</h1><div class="chapter-subtitle">The cellar · The kitchens</div><div class="head-rule"></div></header>
+<div class="passage-kicker">A prisoner the court can believe</div><div class="prose">
+<p>By the third morning, the keep has found a shape for its fear. The doors are watched, the servants are questioned, and every cup brought near the king's rooms is carried by two people. The court has not found the person who killed Osric. It has found someone it can accuse.</p>
+<p>Rhys is chained in the lower cellar. They say he poisoned the king. A hillman with a foreign tongue and an army beyond the marsh is a simple answer, and the household has repeated it until the words sound like evidence. His wrists are rubbed raw beneath the iron. He sits with his back to the wall and watches the water gather between the stones.</p>
+<p>Brenna holds the key. She stands outside the grate with one hand closed around it. She has not struck him. She has not asked him to confess. When Rhys looks up, she looks away first. She knows he is innocent, and the knowledge has made her less comfortable than the accusation would have.</p>
+<p>In the kitchens, Nessa has found something behind the flour bins: Tam's tally book. Its pages record every cup carried through the keep, every name attached to it, and the person who paid for the night someone called Gareth away from the cellar stair. The entries are cramped but careful. It is the sort of record a cupbearer would keep because no one else thinks the work worth remembering.</p>
+<p>When you return to your room, the mattress has been cut open. The straw lies across the floor. Nothing has been taken. Whoever searched wanted you to know that they had been there.</p></div>
+<div class="choices" data-choice-group="c6-crown-prisoner"><div class="choice-label">The prisoner · The cellar grate</div><h2 class="choice-question">What do you do when you see Rhys?</h2><div class="option-list">
+<button class="story-option" type="button" data-choice="water"><strong>Bring him water and salt, as to a guest.</strong><small>Heart · Offer the courtesy the court has denied him.</small></button>
+<button class="story-option" type="button" data-choice="brenna"><strong>Ask Brenna why she is so sure.</strong><small>Steel · Make her speak about the man she guards.</small></button>
+<button class="story-option" type="button" data-choice="grate"><strong>Listen at the grate.</strong><small>Guile · Hear what the prisoner and his guards say when they think you have gone.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" type="button" data-c6-next="second" hidden>Continue</button></div>
+<div class="choices" id="c6-crown-second" hidden data-choice-group="c6-crown-seraphine"><div class="choice-label">An offer in the passage</div><h2 class="choice-question">Seraphine offers to hide you. What do you do?</h2><div class="option-list">
+<button class="story-option" type="button" data-choice="accept"><strong>Accept, and drink first so she need not.</strong><small>Grace · Take the risk before asking her to take it.</small></button>
+<button class="story-option" type="button" data-choice="refuse"><strong>Refuse her to her face.</strong><small>Steel · Do not let her decide where you belong.</small></button>
+<button class="story-option" type="button" data-choice="husband"><strong>Ask which husband she did not kill.</strong><small>Guile · Make her answer the question everyone avoids.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" type="button" data-c6-next="main" hidden>Continue</button></div>
+<div class="choices" id="c6-crown-main" hidden data-choice-group="c6-crown-tally"><div class="choice-label">The tally book · What the names prove</div><h2 class="choice-question">What do you do with Tam's record?</h2><div class="option-list">
+<button class="story-option" type="button" data-choice="council"><strong>Lay it before the council.</strong><small>Make Cassian answer where everyone can hear him.</small></button>
+<button class="story-option" type="button" data-choice="seraphine"><strong>Give it to Seraphine.</strong><small>Let her trade it for the letter that binds her.</small></button>
+<button class="story-option" type="button" data-choice="keep"><strong>Keep it, and let Cassian know.</strong><small>Make him offer terms instead of sending men to your room.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" type="button" data-c6-next="finish" hidden>Continue</button></div>
+<div id="c6-crown-after" class="prose" hidden><p>The book leaves the kitchens. Whatever happens next, Cassian can no longer assume that Tam's careful little entries have died with him.</p><p id="c6-crown-water-echo" hidden>Corvin finds you by the stair. “How long did you stay with him?” he asks. He does not say Rhys's name. He does not need to.</p></div>
+</section></template>
+
+<template id="scene-25">
+<section class="passage" data-road="sword">
+<header class="chapter-head"><div class="eyebrow">Act II · The Sword Road · Bells three and four</div><h1 class="chapter-title">The Council at Greyford</h1><div class="chapter-subtitle">The only ford back to Vigilmoor</div><div class="head-rule"></div></header>
+<div class="passage-kicker">Whoever holds the crossing</div><div class="prose">
+<p>Greyford is not a town so much as a stretch of hard ground around a river that has refused to choose a bed. The ford is shallow enough for horses at the centre and deep enough to take a careless rider at either bank. It is the only crossing by which an army can reach Vigilmoor before the next bells.</p>
+<p>Isolde holds the eastern bank with soldiers who have eaten their last proper meal. Their boots are white with dried salt. Rhys arrives from the north carrying an offer of grain and two thousand spears from the Fell. Corvin's banner is a day away, moving beneath Cassian's colours. Every messenger brings a different account of what the prince intends.</p>
+<p>You are still a cupbearer. No one has given you a commander's cloak or a place on the council. But the people gathered at the ford know the old court custom: whoever you pour for first will be understood to command. The cups have been set out. The leaders are waiting to see whose hand you approach.</p>
+<p>Brenna stands apart from the others, her left shoulder held unusually still. Rhys watches her whenever he thinks she is not looking. He knows who killed his brother. She knows he is waiting for her to say it.</p></div>
+<div class="choices" data-choice-group="c6-sword-first"><div class="choice-label">The first pour · Who commands?</div><h2 class="choice-question">Whose cup do you fill first?</h2><div class="option-list">
+<button class="story-option" type="button" data-choice="isolde"><strong>Isolde, who holds the ford.</strong><small>Grace · Recognise the authority already in place.</small></button>
+<button class="story-option" type="button" data-choice="thirstiest"><strong>Whoever looks thirstiest.</strong><small>Heart · Hidden check: Grace 5. On failure, you name the horse-master commander.</small></button>
+<button class="story-option" type="button" data-choice="yourself"><strong>Yourself, as taster.</strong><small>Guile · Take the first risk before serving anyone else.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" type="button" data-c6-next="second" hidden>Continue</button></div>
+<div class="choices" id="c6-sword-second" hidden data-choice-group="c6-sword-brenna-rhys"><div class="choice-label">Brenna and the dead brother</div><h2 class="choice-question">Rhys is waiting for Brenna to speak. What do you do?</h2><div class="option-list">
+<button class="story-option" type="button" data-choice="truth"><strong>Tell Rhys the truth before he asks.</strong><small>Heart · Say plainly that Brenna killed his brother.</small></button>
+<button class="story-option" type="button" data-choice="stand"><strong>Stand where his knife must pass you.</strong><small>Steel · Put yourself between them.</small></button>
+<button class="story-option" type="button" data-choice="cups"><strong>Keep both cups full until they sit.</strong><small>Guile · Give neither of them an empty hand to reach with.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" type="button" data-c6-next="main" hidden>Continue</button></div>
+<div class="choices" id="c6-sword-main" hidden data-choice-group="c6-sword-alliance"><div class="choice-label">The alliance · One ford, two armies</div><h2 class="choice-question">How do you settle the space between them?</h2><div class="option-list">
+<button class="story-option" type="button" data-choice="shared" data-requires-rhys="30"><strong>One cup, handle to him, then to her.</strong><small>Requires Rhys Liking 30 · Make the promise visible to both.</small></button>
+<button class="story-option" type="button" data-choice="fight"><strong>Let them fight to first blood.</strong><small>They will drink afterwards. Brenna's good arm will be cut.</small></button>
+<button class="story-option" type="button" data-choice="brenna"><strong>Back Brenna and send Rhys home.</strong><small>Keep the captain beside you; refuse the Fell offer.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" type="button" data-c6-next="finish" hidden>Continue</button></div>
+<div id="c6-sword-after" class="prose" hidden><p>The cups are no longer waiting. The ford has an answer for tonight, though it has not yet decided what the answer will cost.</p><p id="c6-sword-horsemaster-echo" hidden>The horse-master returns the empty cup. “Orders, commander?” he asks. The words are polite. The men behind him have heard them too.</p></div>
+</section></template>
+
+<template id="scene-26">
+<section class="passage" data-road="veil">
+<header class="chapter-head"><div class="eyebrow">Act II · The Veil Road · Bells three and four</div><h1 class="chapter-title">The Vault of Names</h1><div class="chapter-subtitle">Beneath the salt</div><div class="head-rule"></div></header>
+<div class="passage-kicker">What the crowns were paid with</div><div class="prose">
+<p>The stair beneath the tower narrows until you must turn your shoulders to pass. The air grows colder, then strangely warm. Salt has pushed through the joints in the stone. It lies in white seams along the walls, thickest near the lowest landing. Elowen knows the way without a lamp. She counts under her breath, but the numbers no longer seem to mark the steps.</p>
+<p id="c6-veil-lucan" hidden>Lucan follows with his lamp held close to the wall. He has brought the satchel he carries to the king's rooms, though there is no patient below. His eyes keep returning to the dark stains on his fingers. “I thought I was looking for the thing that killed him,” he says. “I did not know the house had been keeping a list.”</p>
+<p id="c6-veil-nessa" hidden>Nessa comes with food wrapped in cloth and the chisel she took from the stores. She does not ask whether the place is sacred. She tests the edge of the tool against the salt and asks where the wall is weakest.</p>
+<p id="c6-veil-alone" hidden>You have brought no one else. Elowen walks ahead with the lamp, and you follow her counting into the dark. When she stops, she does not turn around. The silence between you is the only witness you have chosen.</p>
+<p>One name has been cut into the wall for every crowning. The lines are old and deep, renewed whenever a ruler takes the throne. The newest name is still pale against the salt: <strong>TAM QUILL</strong>. The Order offered him as payment, but he was not willing. It did not count. The bell is still hungry.</p>
+<p>Beside the names lies a narrow ledger sealed with the Chancellor's mark. Its entries record payments made to the Order: grain, oil, roof repairs, and coin sent in the days before each crowning. The name beside the latest payment is Cassian Mordaunt.</p>
+<p>Elowen's lips move again. Lucan, if he is with you, closes the lamp shutter. Nessa, if she is with you, has gone very still. The wall does not say why Tam was chosen. The ledger says who paid.</p></div>
+<div class="choices" data-choice-group="c6-veil-wall"><div class="choice-label">The wall · The newest name</div><h2 class="choice-question">What do you do with Tam's name?</h2><div class="option-list">
+<button class="story-option" type="button" data-choice="chisel"><strong>Chisel his name off.</strong><small>Steel · Refuse to let the Order keep the mark.</small></button>
+<button class="story-option" type="button" data-choice="read"><strong>Read every name aloud.</strong><small>Heart · Make the dead more than marks in salt.</small></button>
+<button class="story-option" type="button" data-choice="copy"><strong>Copy the names.</strong><small>Guile · Keep a record the Order cannot quietly erase.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" type="button" data-c6-next="second" hidden>Continue</button></div>
+<div class="choices" id="c6-veil-second" hidden data-choice-group="c6-veil-bruises"><div class="choice-label">The bruises on Tam</div><h2 class="choice-question">What do you do with what Lucan knows?</h2><div class="option-list">
+<button class="story-option" type="button" data-choice="tell"><strong>Tell Nessa yourself.</strong><small>Heart · Do not let her hear it from someone else.</small></button>
+<button class="story-option" type="button" data-choice="lucan"><strong>Make Lucan tell her.</strong><small>Grace · He washed Tam's body and lied about the bruises.</small></button>
+<button class="story-option" type="button" data-choice="silence"><strong>Say nothing.</strong><small>Guile · Keep the truth from her for now.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" type="button" data-c6-next="main" hidden>Continue</button></div>
+<div class="choices" id="c6-veil-main" hidden data-choice-group="c6-veil-truth"><div class="choice-label">The truth · What the ledger means</div><h2 class="choice-question">What do you do with what you have found?</h2><div class="option-list">
+<button class="story-option" type="button" data-choice="public"><strong>Take it to the council.</strong><small>Seraphine can arrange witnesses. The Order will be exposed.</small></button>
+<button class="story-option" type="button" data-choice="bargain"><strong>Sell Cassian your silence for the Order's keys.</strong><small>Trade the ledger's truth for access to the place that keeps it.</small></button>
+<button class="story-option" type="button" data-choice="psalm"><strong>Stay below and search the oldest cut.</strong><small>Look for the second half of the psalm.</small></button>
+</div><div class="choice-result" hidden></div><button class="continue" type="button" data-c6-next="finish" hidden>Continue</button></div>
+<div id="c6-veil-after" class="prose" hidden><p>The names remain in the wall. The ledger is no longer only an account of money; it is evidence that the Order has been paid to keep the crown's price hidden.</p></div>
+</section></template>
+
+<template id="scene-27"><section class="passage"><div class="end-card"><div class="end-label">ACT II · CHAPTER SIX COMPLETE</div><h2 id="chapter-six-next-title">Chapter Seven</h2><p id="chapter-six-ending">The next bell is waiting.</p><p style="margin-top:12px">Your choices and memories will carry into the next chapter on this road.</p><button type="button" id="restart">RETURN TO THE BEGINNING</button></div></section></template>
 
 <script>
 (()=>{
@@ -864,6 +948,7 @@ button{font:inherit}
     quietVisitedActI:[],
     activeQuietChapter:2,
     quietVisitsActII:0,
+    quietVisitsActIIChapter6:0,
     quietVisitedActII:[]
   };
 
@@ -1142,6 +1227,51 @@ button{font:inherit}
       if(choice==="nessa"){state.keys.WITH_NESSA=true;return "You send for Nessa. She comes with food wrapped in cloth and a small chisel taken from the stores. She looks at the rope, then at Elowen. “Show me where the stone is weakest,” she says. She does not ask whether the tower is holy. She asks where to put the tool.";}
       state.keys.ALONE=true;addAffection("Elowen",16,16);return "You bring no one else. Elowen watches the searchers leave, then moves closer to you. She does not thank you for keeping the secret. She only stops counting, and for a little while the tower belongs to the two of you.";
     }
+    if(groupName==="c6-crown-prisoner"){
+      if(choice==="water"){state.stats.heart+=1;state.keys.RHYS_WATER=true;addAffection("Rhys",8,8);return "You carry water and a little dish of salt to the grate. You set them down as you would for a guest, not a prisoner. Rhys looks at the salt for a long moment before touching it to his lips. “You are either very brave,” he says, “or very poor at staying alive.” You leave the cup within his reach. Brenna watches you go, but does not take the key from her belt.";}
+      if(choice==="brenna"){state.stats.steel+=1;addAffection("Brenna",8,8);return "You ask Brenna why she is so sure Rhys did not kill the king. Her left shoulder rolls once. “He'd have used a knife,” she says. “He does not poison people from a safe distance.” She looks down at the key in her fist. It is not an argument that would satisfy the council. It is an answer she believes.";}
+      state.stats.guile+=1;state.keys.CIPHER=true;return "You move away from the grate, then stop where the stones turn the voices back towards you. Rhys says nothing. Two guards speak beyond the next arch. They mention Isolde's letters, the sealed phrases she has been sending across the marsh, and a cipher that has not yet been broken. You keep the words to yourself. They may matter more than the accusation against Rhys.";
+    }
+    if(groupName==="c6-crown-seraphine"){
+      if(choice==="accept"){state.stats.grace+=1;addLiking("Seraphine");return "You accept. Seraphine pours a finger of wine and offers the cup. You drink first. Only then does she take it back and wet her lips. Her fan remains closed against her palm. “You understand the difference between asking someone to trust you and asking them to risk something,” she says. She gives you a room where the servants will not look.";}
+      if(choice==="refuse"){state.stats.steel+=1;return "You refuse her plainly. Seraphine does not look offended. She watches you as though the refusal has answered a question she had not asked aloud. “Then do not come to me when the door is already closing,” she says. Her fan touches her lower lip once, and she leaves you in the passage.";}
+      state.stats.guile+=1;addLiking("Seraphine");return "You ask which husband she did not kill. For once, the fan does not move. Seraphine studies you long enough for the candles to gutter. “The one who died of his own illness,” she says. “The others were more complicated.” She does not explain further, but she does not end the conversation either.";
+    }
+    if(groupName==="c6-crown-tally"){
+      if(choice==="council"){state.keys.EXPOSED=true;return "You carry Tam's tally book into the council chamber and lay it open beneath the succession papers. The entries are plain: cups, names, payments, and the night the guard captain was called away. Cassian does not deny the handwriting. He asks who else has seen it. For the first time, he must move in the open.";}
+      if(choice==="seraphine"){state.keys.ISOLATED=true;return "You give the tally book to Seraphine. She reads the entries without changing expression, then names the letter she will trade for it: the one that binds her to Cassian and proves what he has done. By nightfall she has the letter. The chancellor has neither her protection nor the comfort of believing she will stand beside him.";}
+      state.keys.BARGAIN=true;addLiking("Cassian");return "You keep the tally book and let Cassian know exactly what it contains. He does not threaten you. He offers you a chair at the real table, where the decisions are made before the council is told they have been made. The offer is quiet, almost courteous. You understand that he has not asked you to forget what you know. He has asked you to make use of it.";
+    }
+    if(groupName==="c6-sword-first"){
+      if(choice==="isolde"){state.stats.grace+=1;addLiking("Isolde");return "You fill Isolde's cup first. She accepts it without looking towards Rhys. Her soldiers see the order and straighten behind her. The first command at Greyford has been given, though no one has spoken it aloud.";}
+      if(choice==="thirstiest"){state.stats.heart+=1;const passed=state.stats.grace>=5;if(!passed){state.keys.HORSEMASTER=true;state.memories.HORSEMASTER="Horse-master";return "You try to read the faces around the cups, but the cold and the hunger make every expression look alike. You hand the first cup to the horse-master. He accepts it before anyone can correct you. For a moment, the men wait for him to give an order. Then Isolde's captain steps forward. The mistake has already been seen.";}return "You wait until the room has settled. The person who truly needs the first cup is not the one standing closest to the water. You place it in the right hands, and the horse-master remains where he belongs: beside the reins, not at the head of the council.";}
+      state.stats.guile+=1;state.keys.SELF_TASTER=true;return "You lift the first cup yourself and taste it before serving anyone. The water is clean, but the gesture changes the room. You have made yourself the first person to take a risk, and no one can claim you asked another to drink what you would not.";
+    }
+    if(groupName==="c6-sword-brenna-rhys"){
+      if(choice==="truth"){state.stats.heart+=1;state.keys.TOLD_RHYS_TRUTH=true;addAffection("Rhys");addHate("Brenna",10);return "You speak before Rhys can ask. Brenna killed his brother. You do not soften the words or hide behind the story the court tells about the Fell. Rhys's gaze stays on her. Brenna rolls her left shoulder, then lets it fall. “I did,” she says. “And I remember him.” Rhys does not thank you for telling him. He does not look away either.";}
+      if(choice==="stand"){state.stats.steel+=1;state.keys.STOOD_FOR_BRENNA=true;addLiking("Brenna");return "You step into the space between them. Rhys's hand moves, but the knife does not clear its sheath. Brenna's left shoulder rolls; she could move you aside, but she does not. “I will not ask you to forgive me,” she tells him. Rhys looks at you instead. The distance between the cups is suddenly the distance between two armies.";}
+      state.stats.guile+=1;state.keys.KEPT_CUPS_FULL=true;return "You keep both cups filled. Whenever one of them looks ready to speak, you move the jug before the silence can become an accusation. It is a small, practical occupation. For a little while, it keeps their hands on the table and not on their weapons.";
+    }
+    if(groupName==="c6-sword-alliance"){
+      if(choice==="shared"){if(state.meters.Rhys.liking<30)return "Rhys will not take the cup from you yet. He has not agreed to an alliance.";state.keys.FELL_ALLY=true;return "You fill one cup and turn its handle towards Rhys. He accepts it, but does not drink. You take it back, turn the handle towards Isolde, and set it between them. The promise is visible to both: grain and spears from the Fell, passage and a place at the council from the crown. Rhys drinks first. Isolde follows. No one calls it peace. For now, it is an alliance.";}
+      if(choice==="fight"){state.keys.FELL_ALLY=true;state.keys.ARM=true;return "You let them fight to first blood. Rhys moves quickly; Brenna does not retreat. The cut opens along her good arm, and she keeps her hand closed until the blood reaches her wrist. Then she lowers her weapon. Rhys does the same. They drink afterwards, because the ford is still in danger and neither can afford to leave it undefended.";}
+      state.keys.RHYS_SENT_HOME=true;addLiking("Brenna");addHate("Rhys",10);return "You stand with Brenna and send Rhys back to the north bank. He does not beg you to reconsider. He looks once at the cups, then at the crossing, and leaves with the grain wagons behind him. Brenna remains beside you. The ford is held, but the offer of two thousand spears has gone with him.";
+    }
+    if(groupName==="c6-veil-wall"){
+      if(choice==="chisel"){state.stats.steel+=1;state.keys.TAM_NAME_REMOVED=true;addLiking("Nessa");return "You take the chisel and strike at the newest cut. Salt breaks away in hard white flakes. The letters do not disappear cleanly; the wall keeps their shape beneath the damage. You work until TAM QUILL can no longer be read from the stair. Elowen watches without counting. The bell does not quiet, but the name is no longer offered to it.";}
+      if(choice==="read"){state.stats.heart+=1;addLiking("Elowen");state.keys.NAMES_READ=true;return "You read every name aloud. Some are worn almost smooth; others have been cut so deeply that the edges still hold dust. Elowen's lips move with you, then stop. She lowers her hands. For the first time since you entered the tower, she is not counting.";}
+      state.stats.guile+=1;state.keys.NAMES=true;return "You copy the names into the margin of the ledger. You keep the order, the dates where they can still be read, and the marks beside each crowning. The page fills slowly. You now carry a record of the people the Order tried to turn into a price.";
+    }
+    if(groupName==="c6-veil-bruises"){
+      if(choice==="tell"){state.stats.heart+=1;state.keys.TOLD_NESSA_BRUISES=true;addLiking("Nessa");return "You send for Nessa and tell her yourself. Lucan does not interrupt. You explain that Tam's body carried bruises that did not fit a simple fall, and that Lucan saw them when he washed him. Nessa's hands go to her apron. She asks why no one told her. You do not have an answer that makes the question smaller.";}
+      if(choice==="lucan"){state.stats.grace+=1;state.keys.LUCAN_TOLD_NESSA=true;addLiking("Lucan");return "You make Lucan tell her. He looks at the floor before he speaks. He says he washed Tam's body and saw the bruises; he says he lied because he was afraid of what the truth would mean. Nessa strikes him once across the face. Then she steps back, breathes, and lets him stay. Lucan does not ask her to forgive him.";}
+      state.stats.guile+=1;state.keys.NESSA_NOT_TOLD=true;addHate("Nessa",10);return "You say nothing. Nessa finds out anyway. The truth reaches the kitchens before the next bell, carried by a servant who heard Lucan speak. She looks at you once across the room, then wipes her clean hands on her apron. She does not ask why you kept it from her.";
+    }
+    if(groupName==="c6-veil-truth"){
+      if(choice==="public"){state.keys.PUBLIC=true;return "You take the ledger and the names to the council. Seraphine arranges witnesses before Cassian can close the doors. The payment records are read aloud, and the Order's accounts are opened in front of the court. By nightfall, the hooded brothers have lost the quiet protection that kept them in the tower.";}
+      if(choice==="bargain"){state.keys.BARGAIN=true;addLiking("Cassian");return "You sell Cassian your silence in exchange for the Order's keys. He understands that you are not giving the ledger away; you are giving him time. The keys are placed in your hand, one after another. The brothers will still open their doors to you. They will know why you have come.";}
+      state.keys.PSALM=true;state.keys.PSALM_SECOND_HALF=true;return "You stay below. At the oldest cut, where the salt has grown over the first letters, you find the second half of the psalm. The lines fit the verse Osric whispered, though they change what the prayer asks of the living. You copy them carefully. The bell's hunger has a name now, and the words that may answer it.";
+    }
     if(groupName==="handle-echo"){
       const person="Rhys";
       if(choice==="confess"){
@@ -1245,6 +1375,26 @@ button{font:inherit}
     if(id===20&&last){const clue=last.querySelector("#c5-crown-clue"),sealed=last.querySelector("#c5-crown-sealed"),handle=last.querySelector("#c5-crown-handle");if(clue)clue.hidden=!state.keys.CLUE;if(sealed)sealed.hidden=!!state.keys.CLUE;if(handle)handle.hidden=!state.keys.HANDLE;}
     if(id===21&&last){const echo=last.querySelector("#c5-sword-handle-echo");if(echo)echo.hidden=!state.keys.HANDLE;}
     if(id===22&&last){const psalm=last.querySelector("#c5-veil-king-psalm"),handle=last.querySelector("#c5-veil-handle");if(psalm)psalm.hidden=!state.keys.PSALM;if(handle)handle.hidden=!state.keys.HANDLE;}
+    if(id===24&&last){
+      const echo=last.querySelector("#c6-crown-water-echo");
+      if(echo)echo.hidden=!state.keys.RHYS_WATER;
+    }
+    if(id===25&&last){
+      const echo=last.querySelector("#c6-sword-horsemaster-echo");
+      if(echo)echo.hidden=!state.keys.HORSEMASTER;
+      const shared=last.querySelector('[data-requires-rhys="30"]');
+      if(shared&&state.meters.Rhys.liking<30){
+        shared.disabled=true;
+        const note=shared.querySelector("small");
+        if(note)note.textContent="Requires Rhys Liking 30 · He will not accept the shared cup yet.";
+      }
+    }
+    if(id===26&&last){
+      const lucan=last.querySelector("#c6-veil-lucan"),nessa=last.querySelector("#c6-veil-nessa"),alone=last.querySelector("#c6-veil-alone");
+      if(lucan)lucan.hidden=!state.keys.WITH_LUCAN;
+      if(nessa)nessa.hidden=!state.keys.WITH_NESSA;
+      if(alone)alone.hidden=!state.keys.ALONE;
+    }
     if(id===18&&last){
       const roads=availableRoads();
       let openCount=0;
@@ -1440,6 +1590,59 @@ button{font:inherit}
       {label:"Tell her she should be grateful someone still visits her.",good:false,result:"She turns the cloth over in her hands. “I did not ask to be pitied,” she says. The space beside her is no longer an invitation."}
     ]}
   };
+  // Act II repeat visits acknowledge that the same person has already been sought out on this road.
+  const quietRepeatActII={
+    Corvin:{place:"The map room",intro:"Corvin is still at the map table. The papers have changed, but the same square weight holds their corners down. He looks up when you return. “We have both had time to think,” he says. “I would rather hear what you think now.”",actions:[
+      {label:"Ask what decision he is afraid to make, and listen.",good:true,result:"Corvin answers without looking at the map. He admits that every possible order will cost someone something. When he finishes, he leaves the paper between you instead of drawing it back."},
+      {label:"Tell him the crown will make every choice right.",good:false,result:"His glove closes over the edge of the map. “A crown changes who must answer,” he says. “It does not make an answer right.”"},
+      {label:"Ask him to stop worrying and trust the people around him.",good:false,result:"He gives you a tired look. “Trust is not a substitute for knowing what a person will do,” he says, and returns to the map."}
+    ]},
+    Gareth:{place:"The armory",intro:"Gareth has returned to the armory. He recognises you before you speak and makes room beside the bench. His thumb rests on the crossguard, but it is not gripping it.",actions:[
+      {label:"Ask what oath he still believes he can keep.",good:true,result:"He considers the question for a long time. “The one that protects the people who cannot choose where the fighting happens,” he says. He looks at you when he adds, “I should have remembered that sooner.”"},
+      {label:"Ask him to choose a side before he knows the cost.",good:false,result:"His thumb presses against the crossguard. “That is how men end up serving the wrong thing,” he says."},
+      {label:"Call his caution cowardice.",good:false,result:"Gareth's face closes. “You can call it what you like,” he says. “You will still need someone to stand the watch.”"}
+    ]},
+    Lucan:{place:"The still-room",intro:"Lucan has set out clean measures and left the stained cloth folded beside them. He seems to have expected you, though he does not ask why you came back.",actions:[
+      {label:"Ask him what he is certain of, rather than what he fears.",good:true,result:"Lucan separates what he saw from what he suspects. For once, he does not apologise for either. He leaves the notes where you can read them."},
+      {label:"Call him a coward for waiting so long to speak.",good:false,result:"He does not defend himself. He folds the cloth over his fingers and says, “I know what I failed to do. I do not need you to make it smaller.”"},
+      {label:"Ask him to promise that no one else will die.",good:false,result:"Lucan looks at the empty measures. “I cannot promise that,” he says. “You know I cannot.”"}
+    ]},
+    Rhys:{place:"The outer walk",intro:"Rhys is watching the road beyond the wall. He turns when he hears your step. The humour arrives first, but it does not quite reach his eyes.",actions:[
+      {label:"Ask what the Fell needs before it needs another battle.",good:true,result:"He speaks of grain, shelter and a road that will not be closed when winter comes. He watches you while he speaks, as though measuring whether you heard the answer."},
+      {label:"Ask whether he has come to beg for the lowland's mercy.",good:false,result:"His expression cools. “My people have survived without your mercy before,” he says."},
+      {label:"Tell him that every envoy is only a hostage with better clothes.",good:false,result:"He gives a short laugh without warmth. “Then you have mistaken the clothes for the chain,” he says."}
+    ]},
+    Cassian:{place:"The council passage",intro:"Cassian stands beneath the portrait again. His signet turns once beneath his thumb when he sees you. “You have returned,” he says, as if that too can be entered in a ledger.",actions:[
+      {label:"Speak carefully about what you are prepared to risk for a place at the table.",good:true,result:"Cassian listens without interrupting. “You understand that every place is paid for,” he says. He does not offer you one yet, but he lets the silence remain an invitation."},
+      {label:"Accuse him loudly before the servants.",good:false,result:"He glances towards the nearest doorway. “A public accusation is only useful when it can survive the answer,” he says."},
+      {label:"Tell him you came because you need his protection.",good:false,result:"His signet touches his lower lip. “Need is a poor bargaining position,” he says, and leaves you in the passage."}
+    ]},
+    Isolde:{place:"The salt alcove",intro:"Isolde has returned to the household's salt alcove. Her glove lies folded beside the open grain ledger. She looks up and waits for you to say what has changed.",actions:[
+      {label:"Ask what she would protect first if the ford were hers to command.",good:true,result:"She names the people who cannot leave and the stores that must reach them. She does not make the answer sound noble. “A ruler is measured by what survives the order,” she says."},
+      {label:"Tell her that everyone already knows she should be queen.",good:false,result:"Her thumbnail presses into her palm. “Then you have confused agreement with a decision,” she says."},
+      {label:"Ask her to let Corvin decide for her.",good:false,result:"She closes the ledger. “I have spent my life being told who may decide for me,” she says. “Do not add your voice to theirs.”"}
+    ]},
+    Brenna:{place:"The practice yard",intro:"Brenna is checking the edge of a practice blade. She glances up when you enter, then tests the grip once before setting it down.",actions:[
+      {label:"Ask what makes a war worth winning.",good:true,result:"Her left shoulder rolls. “One where the people who survive it have something left to live for,” she says. The answer is quieter than her usual voice."},
+      {label:"Call her a weapon and ask who owns her.",good:false,result:"She looks at you without smiling. “I have spent enough years being pointed at people,” she says. “Do not mistake that for ownership.”"},
+      {label:"Tell her Rhys should simply forget his brother.",good:false,result:"The practice blade touches the bench with a hard sound. “You do not get to decide what another person carries,” she says."}
+    ]},
+    Seraphine:{place:"The west gallery",intro:"Seraphine's fan is closed. She is watching the servants cross the yard, but turns before you reach her. “A second conversation is rarely an accident,” she says.",actions:[
+      {label:"Ask what price she would set on keeping a confidence safe.",good:true,result:"She names no coin. She speaks instead of timing, witnesses and the cost of being the first person to say a thing aloud. “You are learning to ask the useful question,” she says."},
+      {label:"Ask her to shelter you without asking anything in return.",good:false,result:"Her fan touches her lips. “Then you have learned nothing about the way shelter works in this house,” she says."},
+      {label:"Demand that she tell you every name in her network.",good:false,result:"She gives you a small, patient look. “A list is not a gift,” she says. “Nor is it a thing I hand to someone who demands it.”"}
+    ]},
+    Elowen:{place:"The bell stair",intro:"Elowen is sitting beside the rope with her prayer book closed. Her lips are moving, but she stops when you return. She leaves the book shut between you.",actions:[
+      {label:"Ask what the Order has taught her not to question.",good:true,result:"She looks towards the dark below the stair. “That obedience and goodness are the same thing,” she says. The admission frightens her, but she does not take it back."},
+      {label:"Tell her that faith is only fear with a prayer over it.",good:false,result:"Her fingers close around the book. “You have come back to be cruel,” she says, and turns away."},
+      {label:"Ask her to prove the bell is real.",good:false,result:"She looks at the rope. “You heard it move,” she says. “I cannot make you believe what you have already felt.”"}
+    ]},
+    Nessa:{place:"The kitchens",intro:"Nessa has left a small plate beside the board. She sees you looking at it and pushes it a little farther from the knife. She does not ask whether you came for food or for her.",actions:[
+      {label:"Sit with her and share the food without asking for an answer.",good:true,result:"You sit. Nessa breaks the bread and leaves half within your reach. She works while you eat. Once, she looks at you as if she might speak, then turns back to the board. She does not need to fill the silence for you to remain."},
+      {label:"Ask when she will stop grieving and help you instead.",good:false,result:"Her hands go still. “You can ask me for help,” she says. “You cannot set a time limit on my brother.”"},
+      {label:"Tell her Tam would have wanted her to forget.",good:false,result:"Nessa's eyes lift. She wipes her clean hands on her apron. “You did not know what he wanted,” she says."}
+    ]}
+  };
   const rivalPairs=[
     ["Corvin","Rhys"],["Gareth","Cassian"],["Lucan","Gareth"],
     ["Isolde","Seraphine"],["Brenna","Elowen"],["Nessa","Isolde"]
@@ -1456,8 +1659,10 @@ button{font:inherit}
     }
   }
   function showQuietInteraction(name){
-    const repeated=state.activeQuietChapter!==5&&state.quietVisitedActI.includes(name);
-    const person=repeated?quietRepeat[name]:quietPeople[name];
+    const repeatActI=state.activeQuietChapter===3&&state.quietVisitedActI.includes(name);
+    const repeatActII=(state.activeQuietChapter===5||state.activeQuietChapter===6)&&state.quietVisitedActII.includes(name);
+    const repeatType=repeatActII?"actII":repeatActI?"actI":"";
+    const person=repeatType==="actII"?quietRepeatActII[name]:repeatType==="actI"?quietRepeat[name]:quietPeople[name];
     if(!person)return;
     document.querySelectorAll(".quiet-person").forEach(button=>{
       button.disabled=true;
@@ -1479,7 +1684,7 @@ button{font:inherit}
     choices.className="choices";
     choices.dataset.quietPerson=name;
     choices.dataset.quietChapter=String(state.activeQuietChapter);
-    choices.dataset.repeat=String(repeated);
+    choices.dataset.repeat=repeatType;
     const label=document.createElement("div");
     label.className="choice-label";
     label.textContent="Your approach";
@@ -1508,8 +1713,8 @@ button{font:inherit}
   }
   function finishQuietHour(name,actionIndex,button){
     const group=button.closest(".choices");
-    const repeated=group&&group.dataset.repeat==="true";
-    const person=repeated?quietRepeat[name]:quietPeople[name];
+    const repeatType=group?group.dataset.repeat:"";
+    const person=repeatType==="actII"?quietRepeatActII[name]:repeatType==="actI"?quietRepeat[name]:quietPeople[name];
     const action=person&&person.actions[actionIndex];
     if(!action)return;
     if(group.dataset.locked==="true")return;
@@ -1524,7 +1729,7 @@ button{font:inherit}
     }else{
       addHate(name,8);
     }
-    if(state.activeQuietChapter===5){state.quietVisitsActII+=1;if(!state.quietVisitedActII.includes(name))state.quietVisitedActII.push(name);}else{state.quietVisitsActI+=1;if(!state.quietVisitedActI.includes(name))state.quietVisitedActI.push(name);}
+    if(state.activeQuietChapter===5||state.activeQuietChapter===6){state.quietVisitsActII+=1;if(state.activeQuietChapter===6)state.quietVisitsActIIChapter6+=1;if(!state.quietVisitedActII.includes(name))state.quietVisitedActII.push(name);}else{state.quietVisitsActI+=1;if(!state.quietVisitedActI.includes(name))state.quietVisitedActI.push(name);}
     const result=group.querySelector(".choice-result");
     result.textContent=action.result;
     result.hidden=false;
@@ -1547,6 +1752,52 @@ button{font:inherit}
     const list=document.createElement("div");list.className="option-list";Object.keys(quietPeople).forEach(name=>{const button=document.createElement("button");button.type="button";button.className="story-option quiet-person";button.dataset.person=name;const strong=document.createElement("strong");strong.textContent=name;button.appendChild(strong);list.appendChild(button);});
     const skip=document.createElement("button");skip.type="button";skip.className="continue quiet-skip";skip.dataset.chapter="5";skip.textContent="Skip remaining quiet hours";choices.append(label,list,skip);panel.append(kicker,prose,choices);feed.appendChild(panel);panel.scrollIntoView({behavior:"smooth",block:"start"});
   }
+  function showChapterSixQuietRoster(){
+    state.activeQuietChapter=6;
+    const panel=document.createElement("section");panel.className="passage";panel.dataset.quietChapter="6";
+    const kicker=document.createElement("div");kicker.className="passage-kicker";kicker.textContent="Act II · A quiet hour";
+    const prose=document.createElement("div");prose.className="prose";const paragraph=document.createElement("p");
+    paragraph.textContent=state.quietVisitsActIIChapter6===0?"The work of the fourth bell is done. Before the next stroke, there is time for two quiet visits. The keep and the camps have not become safer, but there are still people you may choose to stand beside.":"One visit has passed. There is time for one more before the next chapter begins. Choose someone to visit.";
+    prose.appendChild(paragraph);const choices=document.createElement("div");choices.className="choices";const label=document.createElement("div");label.className="choice-label";label.textContent="Choose someone to visit";
+    const list=document.createElement("div");list.className="option-list";Object.keys(quietPeople).forEach(name=>{const button=document.createElement("button");button.type="button";button.className="story-option quiet-person";button.dataset.person=name;const strong=document.createElement("strong");strong.textContent=name;button.appendChild(strong);list.appendChild(button);});
+    const skip=document.createElement("button");skip.type="button";skip.className="continue quiet-skip";skip.dataset.chapter="6";skip.textContent="Skip remaining quiet hours";choices.append(label,list,skip);panel.append(kicker,prose,choices);feed.appendChild(panel);panel.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  function showChapterSixEnding(){
+    appendTemplate(27);
+    const title=document.getElementById("chapter-six-next-title"),copy=document.getElementById("chapter-six-ending");
+    const nextTitles={crown:"Chapter Seven · The Chancellor's Supper",sword:"Chapter Seven · The Burning Granary",veil:"Chapter Seven · The Willing"};
+    if(title)title.textContent=nextTitles[state.road]||"Chapter Seven";
+    let ending="";
+    if(state.road==="crown"){
+      if(state.keys.EXPOSED)ending="Tam's tally book lies before the council. The cups, names and payments are in the open, and Cassian must answer where the court can hear him.";
+      else if(state.keys.ISOLATED)ending="Seraphine has the tally book and the letter that binds her to Cassian. The chancellor has been left without her protection, and she has the witnesses she needs.";
+      else if(state.keys.BARGAIN)ending="You kept the tally book and let Cassian see it. He has offered you a chair at the real table. The next decision will test what that place is worth.";
+      if(state.keys.CIPHER)ending+=" At the grate, you heard of Isolde's letters and the cipher they carry. The words have not yet been deciphered.";
+      if(state.keys.RHYS_WATER)ending+=" Corvin asked how long you stayed with Rhys. You have not answered him.";
+    }else if(state.road==="sword"){
+      if(state.keys.FELL_ALLY)ending="The ford has an alliance: Isolde's soldiers and Rhys's offer of grain and spears will stand together for now.";
+      else if(state.keys.RHYS_SENT_HOME)ending="You backed Brenna and sent Rhys home. The ford remains in your hands, but the Fell offer of grain and two thousand spears has gone with him.";
+      if(state.keys.ARM)ending+=" Brenna's good arm is cut. She has not left the council.";
+      if(state.keys.HORSEMASTER)ending+=" The horse-master accepted the first cup. His question, “Orders, commander?”, has been heard by the men who stood behind him.";
+      if(state.keys.SELF_TASTER)ending+=" You tasted the first cup yourself before serving the others.";
+    }else{
+      ending="Beneath the salt, you found the names of those offered at every crowning. Tam's name was newest, but his unwillingness meant the payment did not count. The ledger bears the Chancellor's mark.";
+      if(state.keys.TAM_NAME_REMOVED)ending+=" You damaged the newest name until it could no longer be read.";
+      if(state.keys.NAMES_READ)ending+=" Elowen stopped counting while you read the names aloud.";
+      if(state.keys.NAMES)ending+=" You carry a copy of the names.";
+      if(state.keys.TOLD_NESSA_BRUISES)ending+=" Nessa heard from you that Tam's body bore bruises.";
+      if(state.keys.LUCAN_TOLD_NESSA)ending+=" Lucan told Nessa what he saw when he washed Tam's body.";
+      if(state.keys.NESSA_NOT_TOLD)ending+=" Nessa learned that you had kept the bruises from her.";
+      if(state.keys.PUBLIC)ending+=" Seraphine has arranged witnesses, and the Order's accounts have been opened.";
+      if(state.keys.BARGAIN)ending+=" Cassian has given you the Order's keys in exchange for your silence.";
+      if(state.keys.PSALM_SECOND_HALF)ending+=" You found the second half of the psalm in the oldest cut.";
+    }
+    if(state.keys.IN_DEBT)ending+=" You still owe "+state.debtTo+" for the road that brought you here.";
+    if(copy)copy.textContent=ending||"The next bell is waiting.";
+    document.querySelector(".topchapter").textContent="ACT II · CHAPTER SIX COMPLETE";
+    document.title="The Ninth Bell — Chapter Six Complete";
+  }
+
   function showChapterFiveEnding(){
     appendTemplate(23);const title=document.getElementById("chapter-five-next-title"),copy=document.getElementById("chapter-five-ending");
     const nextTitles={crown:"Chapter Six · The Envoy in Chains",sword:"Chapter Six · The Council at Greyford",veil:"Chapter Six · The Vault of Names"};if(title)title.textContent=nextTitles[state.road]||"Chapter Six";
@@ -1639,9 +1890,47 @@ button{font:inherit}
       return;
     }
     const quietSkip=event.target.closest(".quiet-skip");
-    if(quietSkip){state.activeQuietChapter=Number(quietSkip.dataset.chapter||2);quietSkip.disabled=true;quietSkip.textContent="No visit tonight";document.querySelectorAll(".quiet-person").forEach(button=>button.disabled=true);if(state.activeQuietChapter===5){state.quietVisitsActII=2;showChapterFiveEnding();}else if(state.activeQuietChapter===3)showChapterThreeEnding();else showChapterTwoEnding();return;}
+    if(quietSkip){state.activeQuietChapter=Number(quietSkip.dataset.chapter||2);quietSkip.disabled=true;quietSkip.textContent="No visit tonight";document.querySelectorAll(".quiet-person").forEach(button=>button.disabled=true);if(state.activeQuietChapter===5){state.quietVisitsActII=2;showChapterFiveEnding();}else if(state.activeQuietChapter===6){state.quietVisitsActII+=2-state.quietVisitsActIIChapter6;state.quietVisitsActIIChapter6=2;showChapterSixEnding();}else if(state.activeQuietChapter===3)showChapterThreeEnding();else showChapterTwoEnding();return;}
     const quietFinish=event.target.closest("[data-quiet-finish]");
-    if(quietFinish){quietFinish.disabled=true;if(state.activeQuietChapter===5){if(state.quietVisitsActII<2)showChapterFiveQuietRoster();else showChapterFiveEnding();}else if(state.activeQuietChapter===3)showChapterThreeEnding();else showChapterTwoEnding();return;}
+    if(quietFinish){quietFinish.disabled=true;if(state.activeQuietChapter===5){if(state.quietVisitsActII<2)showChapterFiveQuietRoster();else showChapterFiveEnding();}else if(state.activeQuietChapter===6){if(state.quietVisitsActIIChapter6<2)showChapterSixQuietRoster();else showChapterSixEnding();}else if(state.activeQuietChapter===3)showChapterThreeEnding();else showChapterTwoEnding();return;}
+
+    const chapterSixContinue=event.target.closest(".continue[data-c6-next]");
+    if(chapterSixContinue){
+      if(chapterSixContinue.dataset.used==="true")return;
+      chapterSixContinue.dataset.used="true";
+      chapterSixContinue.disabled=true;
+      const step=chapterSixContinue.dataset.c6Next;
+      if(step==="second"){
+        const next=feed.querySelector("#c6-crown-second, #c6-sword-second, #c6-veil-second");
+        if(next)next.hidden=false;
+      }else if(step==="main"){
+        const next=feed.querySelector("#c6-crown-main, #c6-sword-main, #c6-veil-main");
+        if(next)next.hidden=false;
+      }else if(step==="finish"){
+        const after=feed.querySelector("#c6-crown-after, #c6-sword-after, #c6-veil-after");
+        if(after)after.hidden=false;
+        const crownEcho=feed.querySelector("#c6-crown-water-echo");
+        if(crownEcho)crownEcho.hidden=!state.keys.RHYS_WATER;
+        const swordEcho=feed.querySelector("#c6-sword-horsemaster-echo");
+        if(swordEcho)swordEcho.hidden=!state.keys.HORSEMASTER;
+        state.quietVisitsActIIChapter6=0;
+        showChapterSixQuietRoster();
+      }
+      const target=step==="second"?feed.querySelector("#c6-crown-second, #c6-sword-second, #c6-veil-second"):step==="main"?feed.querySelector("#c6-crown-main, #c6-sword-main, #c6-veil-main"):feed.querySelector("[data-quiet-chapter='6']");
+      if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
+      return;
+    }
+    const chapterSixButton=event.target.closest("#chapter-six-start");
+    if(chapterSixButton){
+      if(chapterSixButton.dataset.used==="true")return;
+      chapterSixButton.dataset.used="true";
+      chapterSixButton.disabled=true;
+      state.quietVisitsActIIChapter6=0;
+      document.querySelector(".topchapter").textContent="ACT II · CHAPTER SIX";
+      document.title="The Ninth Bell — Chapter Six";
+      appendTemplate(state.road==="crown"?24:state.road==="sword"?25:26);
+      return;
+    }
 
     const chapterFiveContinue=event.target.closest(".continue[data-c5-next]");
     if(chapterFiveContinue){if(chapterFiveContinue.dataset.used==="true")return;chapterFiveContinue.dataset.used="true";chapterFiveContinue.disabled=true;const step=chapterFiveContinue.dataset.c5Next;
@@ -1717,6 +2006,7 @@ button{font:inherit}
     state.quietVisitsActI=0;
     state.quietVisitedActI=[];
     state.quietVisitsActII=0;
+    state.quietVisitsActIIChapter6=0;
     state.quietVisitedActII=[];
     selections.gender=null;
     selections.background=null;
