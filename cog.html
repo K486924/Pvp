@@ -2291,7 +2291,8 @@ button{font:inherit}
     if(!action)return;
     if(group.dataset.locked==="true")return;
     group.dataset.locked="true";
-    group.querySelectorAll(".quiet-action").forEach(item=>{
+    state.choiceHistory.push({group:"quiet — "+name,choice:action.result});
+    group.querySelectorAll(".quiet-action").forEach(item=>{}
       item.disabled=true;
       item.classList.toggle("selected",item===button);
     });
@@ -2593,7 +2594,7 @@ button{font:inherit}
       return;
     }
     const quietSkip=event.target.closest(".quiet-skip");
-    if(quietSkip){state.activeQuietChapter=Number(quietSkip.dataset.chapter||2);quietSkip.disabled=true;quietSkip.textContent="No visit tonight";document.querySelectorAll(".quiet-person").forEach(button=>button.disabled=true);if(state.activeQuietChapter===5){state.quietVisitsActII=2;showChapterFiveEnding();}else if(state.activeQuietChapter===6){state.quietVisitsActII+=2-state.quietVisitsActIIChapter6;state.quietVisitsActIIChapter6=2;showChapterSixEnding();}else if(state.activeQuietChapter===3)showChapterThreeEnding();else showChapterTwoEnding();return;}
+    if(quietSkip){state.choiceHistory.push({group:"quiet hours",choice:"skipped the remaining visits"});state.activeQuietChapter=Number(quietSkip.dataset.chapter||2);quietSkip.disabled=true;quietSkip.textContent="No visit tonight";document.querySelectorAll(".quiet-person").forEach(button=>button.disabled=true);if(state.activeQuietChapter===5){state.quietVisitsActII=2;showChapterFiveEnding();}else if(state.activeQuietChapter===6){state.quietVisitsActII+=2-state.quietVisitsActIIChapter6;state.quietVisitsActIIChapter6=2;showChapterSixEnding();}else if(state.activeQuietChapter===3)showChapterThreeEnding();else showChapterTwoEnding();return;}
     const quietFinish=event.target.closest("[data-quiet-finish]");
     if(quietFinish){quietFinish.disabled=true;if(state.activeQuietChapter===5){if(state.quietVisitsActII<2)showChapterFiveQuietRoster();else showChapterFiveEnding();}else if(state.activeQuietChapter===6){if(state.quietVisitsActIIChapter6<2)showChapterSixQuietRoster();else showChapterSixEnding();}else if(state.activeQuietChapter===3)showChapterThreeEnding();else showChapterTwoEnding();return;}
 
