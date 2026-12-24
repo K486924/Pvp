@@ -790,7 +790,7 @@ button{font:inherit}
 <button class="story-option" type="button" data-choice="isolde"><strong>East, to Isolde's garrison.</strong><small>She will take your oath on salt.</small></button>
 <button class="story-option" type="button" data-choice="corvin"><strong>West, to Corvin's column.</strong><small>You will leave carrying his glove and his terms.</small></button>
 </div><div class="choice-result" hidden></div><button class="continue" type="button" data-c5-next="finish" hidden>Continue</button></div>
-<div id="c5-sword-after" class="prose" hidden><p>All three roads lead to Greyford. By nightfall, the flooded causeway is behind you, but the keep's pursuit has not ended.</p></div>
+<div id="c5-sword-after" class="prose" hidden><p>All three roads lead to Greyford. By nightfall, the flooded causeway is behind you, but the keep's pursuit has not ended.</p><p id="c5-sword-handle-echo" hidden></p></div>
 </section></template>
 
 <template id="scene-22">
@@ -1242,6 +1242,7 @@ button{font:inherit}
       }
     }
     if(id===20&&last){const clue=last.querySelector("#c5-crown-clue"),sealed=last.querySelector("#c5-crown-sealed"),handle=last.querySelector("#c5-crown-handle");if(clue)clue.hidden=!state.keys.CLUE;if(sealed)sealed.hidden=!!state.keys.CLUE;if(handle)handle.hidden=!state.keys.HANDLE;}
+    if(id===21&&last){const echo=last.querySelector("#c5-sword-handle-echo");if(echo)echo.hidden=!state.keys.HANDLE;}
     if(id===22&&last){const psalm=last.querySelector("#c5-veil-king-psalm"),handle=last.querySelector("#c5-veil-handle");if(psalm)psalm.hidden=!state.keys.PSALM;if(handle)handle.hidden=!state.keys.HANDLE;}
     if(id===18&&last){
       const roads=availableRoads();
@@ -1502,7 +1503,7 @@ button{font:inherit}
     }else if(state.road==="sword"){
       ending=state.keys.RIDE_FELL?"You are bound for Greyford by way of the Fell pickets. Rhys will be the first to hear what happened in the barn.":state.keys.RIDE_ISOLDE?"You are bound for Greyford by way of Isolde's garrison. Your oath on salt remains to be spoken.":"You are bound for Greyford by way of Corvin's column, carrying his glove and his terms.";
       if(state.keys.INTEL)ending+=" The boy's warning follows you: Corvin's column rides under Cassian's banner.";
-      if(state.keys.HANDLE)ending+=" At the first fire, "+(state.keys.RIDE_FELL?"Rhys":"Brenna")+" turns the old cup gesture back towards you.";
+      
     }else{
       ending=state.keys.WITH_LUCAN?"Lucan has joined you in the tower, carrying his lamp and his guilt.":state.keys.WITH_NESSA?"Nessa has joined you in the tower with food and a chisel.":"You and Elowen have kept the tower's secret between you. She has stopped counting.";
       if(state.keys.HAIR)ending+=" A strand of human hair has been cut from the great rope.";
@@ -1589,7 +1590,7 @@ button{font:inherit}
     if(chapterFiveContinue){if(chapterFiveContinue.dataset.used==="true")return;chapterFiveContinue.dataset.used="true";chapterFiveContinue.disabled=true;const step=chapterFiveContinue.dataset.c5Next;
       if(step==="second"){const next=feed.querySelector("#c5-crown-second, #c5-sword-second, #c5-veil-second");if(next)next.hidden=false;}
       else if(step==="main"){const next=feed.querySelector("#c5-crown-main, #c5-sword-main, #c5-veil-main");if(next)next.hidden=false;}
-      else if(step==="finish"){const after=feed.querySelector("#c5-crown-after, #c5-sword-after, #c5-veil-after");if(after)after.hidden=false;state.quietVisitsActII=0;state.quietVisitedActII=[];showChapterFiveQuietRoster();}
+      else if(step==="finish"){const after=feed.querySelector("#c5-crown-after, #c5-sword-after, #c5-veil-after");if(after)after.hidden=false;const swordEcho=feed.querySelector("#c5-sword-handle-echo");if(swordEcho&&state.keys.HANDLE){const witness=state.keys.RIDE_FELL?"Rhys":"Brenna";swordEcho.hidden=false;swordEcho.textContent=witness+" brings up the cup at the first fire. The handle turns towards you. “Your life, in my keeping. Did you mean it?” "+(state.keys.CONFESSED?"You remind "+(witness==="Rhys"?"him":"her")+" that you confessed it was a mistake.":state.keys.PLAYED?"You let the old answer stand.":"The question waits for your answer.");}state.quietVisitsActII=0;state.quietVisitedActII=[];showChapterFiveQuietRoster();}
       const target=step==="second"?feed.querySelector("#c5-crown-second, #c5-sword-second, #c5-veil-second"):step==="main"?feed.querySelector("#c5-crown-main, #c5-sword-main, #c5-veil-main"):feed.querySelector("[data-quiet-chapter='5']");if(target)target.scrollIntoView({behavior:"smooth",block:"start"});return;}
     const chapterFiveButton=event.target.closest("#chapter-five-start");
     if(chapterFiveButton){if(chapterFiveButton.dataset.used==="true")return;chapterFiveButton.dataset.used="true";chapterFiveButton.disabled=true;document.querySelector(".topchapter").textContent="ACT II · CHAPTER FIVE";document.title="The Ninth Bell — Chapter Five";appendTemplate(state.road==="crown"?20:state.road==="sword"?21:22);return;}
