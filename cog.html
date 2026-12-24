@@ -1695,60 +1695,70 @@ button{font:inherit}
   };
   const quietRelationshipReactions={
     Corvin:{
+      stranger:"Corvin stops aligning the ledger. He looks at you as though checking whether you have come with an order, then asks, “What brings you to my room?”",
       familiar:"Corvin recognises you without the pause reserved for a stranger. He sets his glove aside, but leaves the ledger between you.",
       close:"Corvin moves the ledger to make room at the table. He does not ask what you want before making space for you.",
       romantic:"Corvin's bare hand remains on the table when he looks up. He seems more aware of your arrival than he means to show.",
       hostile:"Corvin squares the papers and puts his glove back on. “Say what you came to say,” he tells you, keeping the table between you."
     },
     Gareth:{
+      stranger:"Gareth turns from the watch list. His thumb stays on the crossguard. “Were you looking for me?” he asks, plainly surprised.",
       familiar:"Gareth knows your step now. His thumb leaves the crossguard before you have spoken.",
       close:"Gareth shifts aside to make room beside the bench. He does not need to check the doorway before he turns his attention to you.",
       romantic:"Gareth looks at you for a moment longer than duty requires, then finds something to do with his hands.",
       hostile:"Gareth's thumb settles against the crossguard. He gives you his full attention, but none of his ease."
     },
     Lucan:{
+      stranger:"Lucan pauses with a vial in his hand. “Have I forgotten to send for you?” he asks, searching your face for a reason.",
       familiar:"Lucan recognises you and does not bother covering his fingers at once. He waits for you to speak.",
       close:"Lucan sets the measure down and gives you his attention without rushing to fill the silence.",
       romantic:"Lucan begins to say something light, loses the line, and looks down at the instruments before trying again.",
       hostile:"Lucan folds the stained cloth over his fingers. His voice stays gentle, but he does not invite you nearer."
     },
     Rhys:{
+      stranger:"Rhys turns from the marsh with one eyebrow raised. “You chose my company?” he asks. The amusement does not quite hide his surprise.",
       familiar:"Rhys recognises your footsteps. He turns from the marsh before you reach the window.",
       close:"Rhys leaves the view of the marsh and stands beside you instead. For once, he lets the silence arrive without a joke.",
       romantic:"Rhys holds your gaze, but the teasing answer arrives later than usual. He looks away first.",
       hostile:"Rhys watches you as carefully as he watches the road. The smile is present, but it offers no welcome."
     },
     Cassian:{
+      stranger:"Cassian stops beneath the portrait. His signet turns once. “I wonder what has brought you here,” he says, not quite making it a question.",
       familiar:"Cassian recognises you at once. His signet turns once, then stills while he waits for your purpose.",
       close:"Cassian gives you the courtesy of his full attention. He does not interrupt, though you can see him weighing every word.",
       romantic:"Cassian's expression barely changes, but his signet remains still. He has chosen to give you his attention without disguise.",
       hostile:"Cassian keeps his signet near his lower lip. “Choose your words carefully,” he says, as if the warning were a kindness."
     },
     Isolde:{
+      stranger:"Isolde looks up from the ledger, plainly not expecting you. “Was there something you wished to ask me?”",
       familiar:"Isolde recognises you and closes the ledger only halfway. She is no longer deciding whether you belong in the room.",
       close:"Isolde moves the ledger aside and makes room beside her. She expects you to speak plainly, not to praise her.",
       romantic:"Isolde's thumbnail presses once into her palm, then releases. Her attention stays on you rather than the ledger.",
       hostile:"Isolde closes the ledger. Her thumbnail presses into her palm as she waits for you to explain yourself."
     },
     Brenna:{
+      stranger:"Brenna lowers the practice sword. “You came all the way here for me?” she asks, more curious than welcoming.",
       familiar:"Brenna recognises you and lowers the practice sword without being asked.",
       close:"Brenna sets the practice sword aside and gives you her full attention. The grin comes easier now.",
       romantic:"Brenna's left shoulder rolls, but she does not turn it into a joke. She looks at you openly, waiting to see what you will do.",
       hostile:"Brenna puts the practice sword down with care. “If you've come to start something, get to the point,” she says."
     },
     Seraphine:{
+      stranger:"Seraphine turns her closed fan in one hand. “You have chosen an unusual person to seek out,” she says, watching to see why.",
       familiar:"Seraphine recognises you before you reach the window. Her fan remains closed; she does not need to ask who sent you.",
       close:"Seraphine turns fully towards you and lets the laundresses pass without watching them. Your conversation has her attention.",
       romantic:"Seraphine's fan pauses against her palm. The measured ease in her expression gives way to something more personal.",
       hostile:"Seraphine's fan rises to her lips. “Careful,” she says, and leaves the warning between you."
     },
     Elowen:{
+      stranger:"Elowen's counting stops. She looks up at you, surprised. “Did you need something, or did you mean to come here?”",
       familiar:"Elowen recognises you and stops counting. She does not look surprised to find you on the stair again.",
       close:"Elowen closes her prayer book and leaves it between you. She is willing to let the silence be shared.",
       romantic:"Elowen's lips begin to count, then stop when she sees you. She holds your gaze instead.",
       hostile:"Elowen closes the prayer book. Her fingers tighten around its cover as she waits for you to speak."
     },
     Nessa:{
+      stranger:"Nessa stops moving the bread. She looks from you to the empty kitchen, then back. “You came looking for me?”",
       familiar:"Nessa knows your face now. Her hands pause only briefly before she wipes the flour onto her apron and turns to you.",
       close:"Nessa nudges the bread towards your side of the board. She no longer has to decide whether you are welcome beside her.",
       romantic:"Nessa looks up quickly, then busies her hands with the cloth. Your arrival unsettles her more than she lets on.",
@@ -1757,19 +1767,20 @@ button{font:inherit}
   };
   function quietRelationshipState(name){
     const m=state.meters[name]||{infatuation:0,liking:0,hate:0};
+    if(!hasContact(name))return "stranger";
     if(m.infatuation>=60&&m.hate>=50)return "obsessed";
     if(m.infatuation>=60&&m.liking>=50&&m.hate<30)return "devoted";
     if(m.hate>=60)return "enemy";
     if(m.liking>=50&&m.hate<30)return "ally";
     if(m.infatuation>=25)return "attracted";
     if(m.hate>=30)return "wary";
-    if(m.liking>=30)return "warm";
+    if(m.liking>=35)return "warm";
     return hasContact(name)?"familiar":"stranger";
   }
   function quietReactionText(name,status){
     const cues=quietRelationshipReactions[name];
     if(!cues)return "";
-    if(status==="stranger")return "They were not expecting you. The visit catches them off guard.";
+    if(status==="stranger")return cues.stranger;
     if(status==="familiar")return cues.familiar;
     if(status==="ally"||status==="warm")return cues.close;
     if(status==="attracted"||status==="devoted"||status==="obsessed"){
