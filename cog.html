@@ -1098,7 +1098,7 @@ button{font:inherit}
     stats:{grace:2,guile:2,steel:2,heart:2},
     meters:freshMeters(),
     met:{},
-    keys:{},memories:{},
+    keys:{},memories:{},choiceHistory:[],
     road:null,debtTo:null,
     quietVisitsActI:0,
     quietVisitedActI:[],
@@ -1225,6 +1225,7 @@ button{font:inherit}
     names.forEach(markContact);
   }
   function applyChoice(groupName,choice){
+    state.choiceHistory.push({group:groupName,choice});
     markChoiceContacts(groupName,choice);
     if(groupName==="gate"){
       if(choice==="salt"){
@@ -2367,6 +2368,11 @@ button{font:inherit}
     put("epilogue-kingdom",kingdom);
     const d=[];
     d.push("You chose the "+road+" road. Your final measures were Grace "+state.stats.grace+", Guile "+state.stats.guile+", Steel "+state.stats.steel+" and Heart "+state.stats.heart+".");
+    const chapterLabels={"gate":"At the gate","last-cupbearer":"With Nessa","king-name":"When the king called you Tam","wrist":"When Rhys caught your wrist","third-cup":"With the physician's cup","draught-room":"In the still-room","draught-stair":"On the stair","king-bedside":"At the king's bedside","king-body":"At the king's body","cassian-question":"When Cassian questioned you","c5-crown-first":"At the mourning table","c5-crown-gareth":"With Gareth","c5-crown-will":"With the hidden will","c5-sword-carried":"What you carried from the postern","c5-sword-boy":"With the wounded boy","c5-sword-ride":"The road to Greyford","c5-veil-pull":"At the bell rope","c5-veil-supper":"At Elowen's supper","c5-veil-witness":"Who you trusted with the tower secret","c6-crown-prisoner":"With Rhys in chains","c6-crown-seraphine":"With Seraphine","c6-crown-tally":"What you did with the tally book","c6-sword-first":"At the ford's first cup","c6-sword-brenna-rhys":"Between Brenna and Rhys","c6-sword-alliance":"The alliance at Greyford","c6-veil-wall":"At the names in salt","c6-veil-bruises":"What you told Nessa","c6-veil-truth":"What you did with the truth","c7-crown-pour":"At Cassian's table","c7-crown-want":"What you demanded of Cassian","c7-crown-cup":"The final cup for Cassian","c7-sword-fire":"During the fire","c7-sword-gareth":"With Gareth in the fire","c7-sword-prince":"Corvin's fate","c7-veil-elowen":"With Elowen","c7-veil-lucan":"With Lucan","c7-veil-payment":"The name given to the salt","c8-crown-corvin":"With Corvin","c8-crown-isolde":"With Isolde","c8-crown-stand":"Whose side you took","c8-sword-armour":"Before the last crossing","c8-sword-sentries":"With the sentries","c8-sword-bank":"Who held the far bank","c8-veil-love":"The person you trusted","c8-veil-crown":"Before the crown","c8-veil-gift":"What you asked from the salt","c9-brothers":"Before the brothers","c9-cup":"The last cup","c9-nessa":"Nessa's choice","c9-crown-end":"The crown's final hand","c9-sword-end":"The last order at the ford","c9-veil-end":"The ninth stroke","handle-echo":"On the stair","note":"The note in Tam's apron"};
+    const journey=(state.choiceHistory||[]).map(item=>(chapterLabels[item.group]||item.group.replace(/-/g," "))+" — "+String(item.choice).replace(/^follow-/,"").replace(/-/g," "));
+    if(journey.length)d.push("Your decisions, in the order you made them: "+journey.join("; ")+".");
+    const visits=[...new Set([...(state.quietVisitedActI||[]),...(state.quietVisitedActII||[])])];
+    if(visits.length)d.push("In the quiet hours, you sought out "+visits.join(", ")+". Those visits mattered too; the people you returned to learned what your words alone could not tell them.");
     if(state.keys.KING_DRANK)d.push("You served the king's second cup, and he drank the medicine you carried.");
     else if(state.keys.CUP)d.push("You hid the second cup, and Lucan discovered what had been prepared for the king.");
     else if(state.keys.SAW_PAGE)d.push("You saw Cassian's page enter the still-room, a small sight that later made the larger truth harder to dismiss.");
@@ -2784,6 +2790,7 @@ button{font:inherit}
     state.stats={grace:2,guile:2,steel:2,heart:2};
     state.meters=freshMeters();
     state.met={};
+    state.choiceHistory=[];
     state.keys={};
     state.memories={};
     state.road=null;
