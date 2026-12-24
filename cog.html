@@ -1640,6 +1640,58 @@ button{font:inherit}
       {label:"Ask whether she has anything left to eat, without acknowledging her.",good:false,result:"Nessa looks at you, then at the bread. “There is food,” she says. “That does not mean it is yours.” She turns back to the board."}
     ]
   };
+  const quietRelationshipActions={
+    Corvin:{
+      close:{label:"Place one difficult ration figure before him and ask him to trust your judgment.",good:true,result:"Corvin studies the figure, then lets you finish without correcting you. He moves the ledger between you. “I would not have shown this to everyone,” he says."},
+      romantic:{label:"Let your hand rest beside his and leave him to decide whether to close the distance.",good:true,result:"Corvin looks at your hand, then removes his glove. He does not take yours at once. When his fingers finally touch yours, he leaves them there."},
+      hostile:{label:"Offer one useful fact without asking him to trust you.",good:true,result:"Corvin checks the fact against the ledger. He does not forgive the earlier distance, but he gives you a considered answer instead of dismissing you."}
+    },
+    Gareth:{
+      close:{label:"Ask him to sit for a moment instead of keeping watch over you.",good:true,result:"Gareth looks towards the door out of habit, then sits. His hand leaves the crossguard. For a few minutes, he lets someone else keep watch."},
+      romantic:{label:"Reach for his hand rather than the sword at his side.",good:true,result:"Gareth goes still. Then his hand turns beneath yours, palm meeting palm. He does not make a joke of it or look towards the door."},
+      hostile:{label:"Tell him you know he has reason to doubt you, and let him answer.",good:true,result:"Gareth listens without interrupting. He does not lower his guard, but he tells you exactly what would have to change before he could trust you again."}
+    },
+    Lucan:{
+      close:{label:"Offer to help sort the measures, and let him explain the order of his work.",good:true,result:"Lucan gives you the clean measures first. He corrects your grip once, gently, and then lets you continue. He seems relieved to share the work rather than defend it."},
+      romantic:{label:"Ask to see his hands, and do not look away from the stains.",good:true,result:"Lucan hesitates, then lets you take his hand. He does not hide the darker marks. His thumb moves once against your fingers before he remembers what he meant to say."},
+      hostile:{label:"Ask what proof would satisfy him that you are listening rather than accusing.",good:true,result:"Lucan thinks before answering. He names what he can show you and what he cannot. The conversation remains guarded, but the accusation is no longer the only thing between you."}
+    },
+    Rhys:{
+      close:{label:"Ask him to teach you a word from the Fell tongue, and try to say it properly.",good:true,result:"Rhys corrects your pronunciation twice, then laughs when you try again. He gives you the word's older meaning as well. It is the first thing he has shared that is not an offer or a warning."},
+      romantic:{label:"Hold his gaze and let the silence answer his teasing.",good:true,result:"Rhys's smile fades into something quieter. He looks away first, then comes back to you. “You do know what you are doing,” he says, but there is no accusation in it."},
+      hostile:{label:"Ask what would convince him that you are not making sport of his people.",good:true,result:"Rhys studies you for a long moment. He gives you no easy absolution, but he tells you what he needs to see before he will believe you."}
+    },
+    Cassian:{
+      close:{label:"Trade one confidence of your own before asking him for another.",good:true,result:"Cassian listens without touching his signet. He offers no promise, but gives you a piece of information he would not have placed in an open account."},
+      romantic:{label:"Ask him to set the signet aside and speak without the chancellor's office between you.",good:true,result:"Cassian's fingers pause. He places the signet on the table, though not far from his hand. For one brief exchange, he speaks without the softness he uses to manage a room."},
+      hostile:{label:"Ask him plainly what he believes you know, and do not soften the question.",good:true,result:"Cassian's expression remains composed. He answers with care, but the signet does not rise to his lip. He has understood that you will not be soothed by courtesy."}
+    },
+    Isolde:{
+      close:{label:"Ask what she wants protected before asking what she wants to inherit.",good:true,result:"Isolde answers without reaching for the ledger. She speaks of the people who cannot leave and the stores that must reach them. She seems glad you asked about something other than the crown."},
+      romantic:{label:"Stand beside her and ask what she wants from you when no one is watching.",good:true,result:"Isolde's thumbnail presses into her palm, then releases. She gives you an answer she would not offer in the council chamber. She does not step away."},
+      hostile:{label:"Admit that your earlier words earned her distrust, and let her tell you why.",good:true,result:"Isolde does not make forgiveness easy. She tells you exactly where you mistook her, then waits to see whether you can hear it without defending yourself."}
+    },
+    Brenna:{
+      close:{label:"Take the practice sword and ask her to show you something she has not taught you before.",good:true,result:"Brenna gives you a new stance and knocks your feet out from under you before you can settle into it. Her grin returns when you get up. “There. Now you're learning.”"},
+      romantic:{label:"Let her correct your grip, and stay close when the lesson is over.",good:true,result:"Brenna adjusts your hand, then leaves hers there a moment longer than the lesson requires. Her left shoulder rolls. This time she does not cover the look that follows."},
+      hostile:{label:"Tell her you will listen to the lesson without turning it into a contest.",good:true,result:"Brenna studies you, then gives one short nod. She does not trust the promise yet, but she hands you the wooden sword and lets you begin again."}
+    },
+    Seraphine:{
+      close:{label:"Offer her a small confidence and ask what she thinks it means.",good:true,result:"Seraphine listens without opening her fan. She turns your confidence over once, then gives you an answer that reveals what she has noticed without exposing her sources."},
+      romantic:{label:"Ask what she is like when she does not have to watch the room.",good:true,result:"Seraphine's fan stops moving. For once, she does not answer with a question of her own. She tells you a small truth and watches whether you treat it carefully."},
+      hostile:{label:"Name the boundary between you, then ask whether she will speak plainly.",good:true,result:"Seraphine considers the boundary you have set. She does not promise trust, but she gives you a direct answer instead of another polished warning."}
+    },
+    Elowen:{
+      close:{label:"Sit beside her through the count without asking her to explain it.",good:true,result:"Elowen closes her eyes and counts. This time, she does not stop when you shift beside her. When the count ends, she leaves the prayer book open between you."},
+      romantic:{label:"Offer your hand while she holds the rope, and let her choose whether to take it.",good:true,result:"Elowen looks at your hand as though it were another question she must learn to answer. Then she takes it. Her lips stop counting."},
+      hostile:{label:"Tell her you came to listen, not to mock what she believes.",good:true,result:"Elowen's fingers loosen around the prayer book. She does not forget the hurt between you, but she tells you what she has been afraid to say."}
+    },
+    Nessa:{
+      close:{label:"Set out two bowls and ask her to eat with you before the bread goes cold.",good:true,result:"Nessa looks at the bowls, then at you. She does not ask whether you have come to discuss Tam. She sits, and the meal becomes something you share rather than something you take from her."},
+      romantic:{label:"Leave the bread between you and sit close without turning the moment into a question.",good:true,result:"Nessa's shoulder brushes yours. She looks down, but does not move away. When she finally breaks the bread, she gives you the larger half without comment."},
+      hostile:{label:"Ask what you have done that made her stop trusting you, and listen without defending yourself.",good:true,result:"Nessa tells you plainly. Her hands keep moving over the board, but she does not turn away. You do not get forgiveness from the answer; you get the truth of what it would take."}
+    }
+  };
   const quietRelationshipReactions={
     Corvin:{
       familiar:"Corvin recognises you without the pause reserved for a stranger. He sets his glove aside, but leaves the ledger between you.",
@@ -1873,7 +1925,13 @@ button{font:inherit}
     if(!person)return;
     const status=quietRelationshipState(name);
     const firstContact=status==="stranger";
-    const actions=firstContact?quietFirstVisitActions[name]:person.actions;
+    const relationshipKey=(status==="ally"||status==="warm")?"close":
+      (status==="attracted"||status==="devoted"||status==="obsessed")?"romantic":
+      (status==="wary"||status==="enemy")?"hostile":null;
+    const relationshipAction=relationshipKey&&quietRelationshipActions[name]
+      ?quietRelationshipActions[name][relationshipKey]:null;
+    const actions=firstContact?quietFirstVisitActions[name]:
+      relationshipAction?[relationshipAction,...person.actions.slice(1)]:person.actions;
     if(!actions)return;
     document.querySelectorAll(".quiet-person").forEach(button=>{
       button.disabled=true;
@@ -1900,6 +1958,7 @@ button{font:inherit}
     choices.dataset.quietChapter=String(state.activeQuietChapter);
     choices.dataset.repeat=repeatType;
     choices.dataset.relationship=status;
+    choices.quietActions=actions;
     const label=document.createElement("div");
     label.className="choice-label";
     label.textContent=firstContact?"A first conversation":"Your approach";
@@ -1931,7 +1990,7 @@ button{font:inherit}
     const group=button.closest(".choices");
     const repeatType=group?group.dataset.repeat:"";
     const person=repeatType==="actII"?quietRepeatActII[name]:repeatType==="actI"?quietRepeat[name]:quietPeople[name];
-    const action=person&&person.actions[actionIndex];
+    const action=(group&&group.quietActions&&group.quietActions[actionIndex])||(person&&person.actions[actionIndex]);
     if(!action)return;
     if(group.dataset.locked==="true")return;
     group.dataset.locked="true";
