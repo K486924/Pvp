@@ -861,6 +861,7 @@ button{font:inherit}
     keys:{},memories:{},
     road:null,debtTo:null,
     quietVisitsActI:0,
+    quietVisitedActI:[],
     activeQuietChapter:2,
     quietVisitsActII:0,
     quietVisitedActII:[]
@@ -1386,6 +1387,59 @@ button{font:inherit}
       ]
     }
   };
+  // Act I follow-up visits: each character remembers the first meeting.
+  const quietRepeat={
+    Corvin:{intro:"Corvin has left the grain ledger open where you last saw it. A second column has been added in a narrower hand. He notices you looking at it. “You asked what I thought. I have been trying to make the figures answer.”",actions:[
+      {label:"Offer a practical correction and let him test it.",good:true,result:"You work through the figures together. Corvin checks each sum himself, then moves the ledger half-way between you. “You did not simply agree with me last time,” he says. “I find I prefer that.”"},
+      {label:"Ask whether he has decided you are useful.",good:false,result:"His glove closes over the ledger. “I have not mistaken one conversation for a contract,” he says. He returns to the figures."},
+      {label:"Tell him he should stop carrying the kingdom alone.",good:false,result:"He looks at the open pages. “That is easy to say from the doorway,” he replies, and does not invite you closer."}
+    ]},
+    Gareth:{intro:"Gareth remembers your last conversation. The same sword belt lies across the bench, but this time he is checking a split strap rather than the watch. His thumb leaves the crossguard when he sees you.",actions:[
+      {label:"Ask what happened on the watch, and listen without pressing.",good:true,result:"He tells you about a frightened sentry and a door left unbarred. He does not excuse either. “You listened last time,” he says. “That is why I am telling you now.”"},
+      {label:"Ask him to teach you how to use his sword.",good:false,result:"“A sword is not a conversation piece,” Gareth says. He puts the belt away before answering anything else."},
+      {label:"Suggest he is only kind when someone is watching.",good:false,result:"His expression hardens. “Then you have not been watching very carefully,” he says, and turns back to the strap."}
+    ]},
+    Lucan:{intro:"Lucan has set aside the cloth he used to cover his stained fingers. When you enter, he pauses over a small measure. “You came back,” he says, then seems embarrassed to have said it aloud.",actions:[
+      {label:"Ask him to show you how he checks a medicine before giving it.",good:true,result:"He demonstrates the measure and lets you watch the careful order of his work. This time he does not hide his fingers. “It is easier to explain to someone who waits for the answer,” he says."},
+      {label:"Ask whether he has been hiding something from you.",good:false,result:"His hand closes around the measure. “Everyone in this keep is hiding something,” he says. “That does not make every question fair.”"},
+      {label:"Tell him a good physician would never make a mistake.",good:false,result:"Lucan gives a short, humourless laugh. “Then you have never needed one,” he says, and resumes his work."}
+    ]},
+    Rhys:{intro:"Rhys is in the gallery again, but he has turned away from the marsh to watch the keep behind him. He recognises your step. “I wondered whether you would come back,” he says, with a smile that gives little away.",actions:[
+      {label:"Ask what he sees when he looks towards the marsh.",good:true,result:"He speaks of the waterline, the paths his people use and the places a map leaves blank. His voice loses its teasing edge. “Most people ask what the Fell can give them,” he says. “You asked what I see.”"},
+      {label:"Ask whether he has been waiting for you.",good:false,result:"“Do not flatter yourself,” he says, though his smile returns a moment too late. He turns back to the marsh."},
+      {label:"Tell him you know he is using everyone in the keep.",good:false,result:"His gaze settles on you. “Then you know less than you think,” he says, and the warmth leaves the conversation."}
+    ]},
+    Cassian:{intro:"Cassian is reading a folded account beneath the portrait where you last found him. He folds it away before you reach him. “You have learned where the passage is,” he says. “That is a beginning.”",actions:[
+      {label:"Offer one useful observation without asking what it is worth.",good:true,result:"Cassian hears you out and asks one precise question. His signet turns beneath his thumb. “You have brought me something rather than asking me for something,” he says."},
+      {label:"Demand to know what he remembers about Tam.",good:false,result:"His eyes move briefly to the portrait. “Grief makes people careless with names,” he says. “Do not let it make you careless with mine.”"},
+      {label:"Tell him you expect him to reward your discretion.",good:false,result:"He smiles without warmth. “Then it was never discretion,” he says. The folded account remains in his hand."}
+    ]},
+    Isolde:{intro:"Isolde has returned to the salt alcove. The ledger is closed now, and the mark from her thumbnail has faded. She looks up as you approach. “You disagreed with me before,” she says. “I have not forgotten.”",actions:[
+      {label:"Bring her a detail from the household stores that supports your earlier point.",good:true,result:"She checks the detail against her notes and makes a small correction. “You came back with evidence,” she says. “That is rarer than courage at this court.”"},
+      {label:"Tell her she should trust you because you have been loyal.",good:false,result:"“Loyalty is not a debt I can collect on demand,” she says, closing the ledger."},
+      {label:"Ask whether Corvin has been troubling her.",good:false,result:"Her thumbnail presses into her palm. “My brother is not a subject for your curiosity,” she says."}
+    ]},
+    Brenna:{intro:"Brenna is binding a strip of leather around the practice post. She sees you and taps the wooden sword against her boot. “You found your way back. Good. I was wondering whether your legs had forgiven me.”",actions:[
+      {label:"Ask her to show you how to recover after a fall.",good:true,result:"She demonstrates where to put your weight and makes you try it twice. When you get it right, she gives one approving nod. “You remember the lesson,” she says. “That is better than remembering the bruise.”"},
+      {label:"Tell her you have no intention of being struck again.",good:false,result:"“Then stay away from anyone who means you harm,” she says. “I cannot teach you to live in a cupboard.”"},
+      {label:"Ask whether she enjoyed knocking you down.",good:false,result:"Her left shoulder rolls. “I enjoy seeing whether people get back up,” she says. “You have mistaken the point.”"}
+    ]},
+    Seraphine:{intro:"Seraphine's fan is closed again, but this time she is watching the corridor rather than the courtyard. She acknowledges you with a slight tilt of her head. “You were careful with your words before.”",actions:[
+      {label:"Pass along a small piece of information without naming its source.",good:true,result:"She listens without looking surprised. The fan touches her lips once. “You have understood that a confidence is not a parcel to be dropped at someone's feet,” she says."},
+      {label:"Ask her plainly whom she is spying on.",good:false,result:"“Plain questions are sometimes only lazy questions,” she says. The fan remains closed."},
+      {label:"Ask her to make an enemy disappear for you.",good:false,result:"Her expression barely changes. “I am not your instrument,” she says, and turns back to the window."}
+    ]},
+    Elowen:{intro:"Elowen is standing on the bell stair this time, one hand resting on the rope. Her lips stop moving when she sees you. The prayer book is tucked beneath her arm.",actions:[
+      {label:"Ask whether the doubt she spoke of has changed.",good:true,result:"She considers the question before answering. “It has not gone,” she says. “But I have learned I can still tend the bell while carrying it.” She lets the silence remain kind."},
+      {label:"Tell her that doubt proves the Order is false.",good:false,result:"Her hand tightens on the rope. “You came back only to win an argument,” she says, and looks away."},
+      {label:"Ask her to tell you what is inside the sealed vault.",good:false,result:"Her lips begin counting again. “Some doors are not mine to open,” she says. “And some questions are not yours to ask yet.”"}
+    ]},
+    Nessa:{intro:"The kitchens are nearly dark. Nessa has kept the heel of bread wrapped in cloth beside the board. When you enter, she looks at the bundle, then at you. She does not offer it this time. Instead, she moves the knife away from the edge and makes room beside her.",actions:[
+      {label:"Sit beside her and quietly help finish the work.",good:true,result:"You fold the cloths and stack the bowls while she wipes the board. After a while, she nudges the wrapped bread towards you. When you leave, she catches your sleeve for a moment—not to stop you, only to make sure you look back. She gives a small, tired nod. No words. But this time, she has made room for you."},
+      {label:"Ask her to tell you everything about Tam.",good:false,result:"Nessa's hands stop. She looks at the empty place beside the bread. “Not tonight,” she says. She does not send you away, but she does not continue working beside you either."},
+      {label:"Tell her she should be grateful someone still visits her.",good:false,result:"She turns the cloth over in her hands. “I did not ask to be pitied,” she says. The space beside her is no longer an invitation."}
+    ]}
+  };
   const rivalPairs=[
     ["Corvin","Rhys"],["Gareth","Cassian"],["Lucan","Gareth"],
     ["Isolde","Seraphine"],["Brenna","Elowen"],["Nessa","Isolde"]
@@ -1402,7 +1456,8 @@ button{font:inherit}
     }
   }
   function showQuietInteraction(name){
-    const person=quietPeople[name];
+    const repeated=state.activeQuietChapter!==5&&state.quietVisitedActI.includes(name);
+    const person=repeated?quietRepeat[name]:quietPeople[name];
     if(!person)return;
     document.querySelectorAll(".quiet-person").forEach(button=>{
       button.disabled=true;
@@ -1424,6 +1479,7 @@ button{font:inherit}
     choices.className="choices";
     choices.dataset.quietPerson=name;
     choices.dataset.quietChapter=String(state.activeQuietChapter);
+    choices.dataset.repeat=String(repeated);
     const label=document.createElement("div");
     label.className="choice-label";
     label.textContent="Your approach";
@@ -1451,10 +1507,11 @@ button{font:inherit}
     panel.scrollIntoView({behavior:"smooth",block:"start"});
   }
   function finishQuietHour(name,actionIndex,button){
-    const person=quietPeople[name];
+    const group=button.closest(".choices");
+    const repeated=group&&group.dataset.repeat==="true";
+    const person=repeated?quietRepeat[name]:quietPeople[name];
     const action=person&&person.actions[actionIndex];
     if(!action)return;
-    const group=button.closest(".choices");
     if(group.dataset.locked==="true")return;
     group.dataset.locked="true";
     group.querySelectorAll(".quiet-action").forEach(item=>{
@@ -1467,7 +1524,7 @@ button{font:inherit}
     }else{
       addHate(name,8);
     }
-    if(state.activeQuietChapter===5){state.quietVisitsActII+=1;if(!state.quietVisitedActII.includes(name))state.quietVisitedActII.push(name);}else{state.quietVisitsActI+=1;}
+    if(state.activeQuietChapter===5){state.quietVisitsActII+=1;if(!state.quietVisitedActII.includes(name))state.quietVisitedActII.push(name);}else{state.quietVisitsActI+=1;if(!state.quietVisitedActI.includes(name))state.quietVisitedActI.push(name);}
     const result=group.querySelector(".choice-result");
     result.textContent=action.result;
     result.hidden=false;
@@ -1658,6 +1715,7 @@ button{font:inherit}
     state.road=null;
     state.debtTo=null;
     state.quietVisitsActI=0;
+    state.quietVisitedActI=[];
     state.quietVisitsActII=0;
     state.quietVisitedActII=[];
     selections.gender=null;
