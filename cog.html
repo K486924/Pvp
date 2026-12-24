@@ -1057,7 +1057,7 @@ button{font:inherit}
 <button class="story-option" data-choice="first"><strong>Ask to see the first name.</strong><small>It was a cupbearer. The first owner was offered a cup.</small></button>
 </div><div class="choice-result" hidden></div><button class="continue" data-c8-next="finish" hidden>Continue</button></div>
 <div id="c8-veil-after" class="prose" hidden><p id="c8-veil-echo"></p></div></section></template>
-<template id="scene-35"><section class="passage"><div class="end-card"><div class="end-label">ACT III · CHAPTER EIGHT COMPLETE</div><h2 id="chapter-eight-next-title">Chapter Nine</h2><p id="chapter-eight-ending">The ninth stroke waits.</p><button type="button" id="chapter-nine-start">BEGIN CHAPTER NINE</button><button type="button" id="restart">RETURN TO THE BEGINNING</button></div></section></template>
+<template id="scene-35"><section class="passage"><div class="end-card"><div class="end-label">ACT III · CHAPTER EIGHT COMPLETE</div><h2 id="chapter-eight-next-title">Chapter Nine</h2><p id="chapter-eight-ending">The ninth stroke waits.</p><p>Chapter Nine is the final chapter on this road.</p><button type="button" id="restart">RETURN TO THE BEGINNING</button></div></section></template>
 
 
 
@@ -2607,8 +2607,6 @@ button{font:inherit}
       if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
       return;
     }
-    const chapterNineButton=event.target.closest("#chapter-nine-start");
-    if(chapterNineButton){chapterNineButton.disabled=true;chapterNineButton.textContent="CHAPTER NINE WILL FOLLOW";return;}
     const chapterSevenButton=event.target.closest("#chapter-seven-start");
     if(chapterSevenButton){
       if(chapterSevenButton.dataset.used==="true")return;
