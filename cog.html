@@ -1906,6 +1906,13 @@ button{font:inherit}
       }else if(step==="main"){
         const next=feed.querySelector("#c6-crown-main, #c6-sword-main, #c6-veil-main");
         if(next)next.hidden=false;
+        const shared=next&&next.querySelector('[data-requires-rhys="30"]');
+        if(shared){
+          const eligible=state.meters.Rhys.liking>=30;
+          shared.disabled=!eligible;
+          const note=shared.querySelector("small");
+          if(note)note.textContent=eligible?"Make the promise visible to both.":"Requires Rhys Liking 30 · He will not accept the shared cup yet.";
+        }
       }else if(step==="finish"){
         const after=feed.querySelector("#c6-crown-after, #c6-sword-after, #c6-veil-after");
         if(after)after.hidden=false;
