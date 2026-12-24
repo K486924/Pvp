@@ -1033,24 +1033,25 @@ button{font:inherit}
       "c6-veil-bruises":choice==="lucan"?["Lucan","Nessa"]:["Nessa"],
       "handle-echo":["Rhys"]
     };
+    const heir=state.gender==="woman"?"Corvin":"Isolde";
     const byChoice={
       "king-name":{answer:["Nessa"],correct:["Gareth"]},
-      "wrist":{proper:["Rhys"],answer:["Rhys"],bold:["Rhys","Gareth"]},
+      "wrist":{proper:state.stats.grace>=4?["Rhys",heir]:["Rhys"],answer:["Rhys"],threat:["Rhys","Gareth"]},
       "great-turn":{crown:["Corvin","Isolde"],sword:["Gareth"],veil:["Elowen"]},
-      "c5-crown-first":{corvin:["Corvin"],isolde:["Isolde"],eldest:["Corvin","Cassian"]},
-      "c5-crown-will":{isolde:["Isolde"],corvin:["Corvin"]},
+      "c5-crown-first":{corvin:["Corvin"],isolde:["Isolde"],eldest:state.stats.grace>=5?["Corvin"]:["Cassian"]},
+      "c5-crown-will":{isolde:["Isolde"],corvin:["Corvin"],keep:["Cassian"]},
       "c5-sword-carried":{apron:["Nessa"],cup:["Gareth"],knife:["Brenna"]},
       "c5-sword-ride":{fell:["Rhys"],isolde:["Isolde"],corvin:["Corvin"]},
       "c5-veil-witness":{lucan:["Elowen","Lucan"],nessa:["Elowen","Nessa"],alone:["Elowen"]},
-      "c6-crown-tally":{council:["Cassian"],seraphine:["Seraphine"],bargain:["Cassian"]},
+      "c6-crown-tally":{council:["Cassian"],seraphine:["Seraphine"],keep:["Cassian"]},
       "c6-sword-first":{isolde:["Isolde"]},
-      "c6-sword-alliance":{shared:["Rhys","Isolde"],fight:["Rhys","Brenna"],send:["Brenna","Rhys"]},
+      "c6-sword-alliance":{shared:["Rhys","Isolde"],fight:["Rhys","Brenna"],brenna:["Brenna","Rhys"]},
       "c6-veil-truth":{public:["Seraphine"],bargain:["Cassian"],psalm:["Elowen"]},
       "note":{nessa:["Nessa"],gareth:["Gareth"]}
     };
-    const names=byChoice[groupName]
-      ?(byChoice[groupName][choice]||[])
-      :(fixed[groupName]||[]);
+    const names=groupName==="great-turn"&&choice.startsWith("follow-")
+      ?[choice.slice(7)]
+      :byChoice[groupName]?(byChoice[groupName][choice]||[]):(fixed[groupName]||[]);
     names.forEach(markContact);
   }
   function applyChoice(groupName,choice){
