@@ -153,7 +153,7 @@ $("#topchapter").textContent="ACT "+["","I","II","III"][scene.chapter]+" · "+(s
 document.title="The Hollow Crown — "+scene.title;
 renderStatus();
 const section=document.createElement("section");section.className="passage";
-section.innerHTML='<div class="passage-kicker">'+scene.kicker+'</div><div class="prose">'+scene.paragraphs.map(p=>'<p>'+p+'</p>').join("")+'</div><div class="choices"><div class="choice-label">A choice will be remembered</div><h2 class="choice-question">'+scene.question+'</h2><div class="option-list">'+scene.options.map((o,i)=>'<button class="story-option" type="button" data-option="'+i+'"><strong>'+o.label+'</strong><small>'+o.hint+'</small></button>').join("")+'</div><div class="choice-result" hidden></div><button class="continue" type="button" hidden>Continue</button></div>';
+section.innerHTML='<div class="passage-kicker">'+scene.kicker+'</div><div class="prose">'+scene.paragraphs.map(p=>'<p>'+p+'</p>').join("")+'</div><div class="choices"><div class="choice-label">A choice will be remembered</div><h2 class="choice-question">'+scene.question+'</h2><div class="option-list">'+scene.options.map((o,i)=>({o,i})).filter(x=>!x.o.requires||state.flags[x.o.requires]).map(({o,i})=>'<button class="story-option" type="button" data-option="'+i+'"><strong>'+o.label+'</strong><small>'+o.hint+'</small></button>').join("")+'</div><div class="choice-result" hidden></div><button class="continue" type="button" hidden>Continue</button></div>';
 feed.appendChild(section);
 section.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -167,7 +167,7 @@ state.history.push({scene:state.scene,label:choice.label,passed});
 if(choice.ending){state.ending=choice.ending;state.endingText=text;}
 const box=button.closest(".choices");box.querySelectorAll(".story-option").forEach(b=>{b.disabled=true;b.classList.toggle("selected",b===button)});
 const result=box.querySelector(".choice-result");result.hidden=false;result.innerHTML='<p>'+text+'</p>'+(choice.test?'<p><em>'+statNames[choice.test]+' check: '+(passed?'success':'failure')+'</em></p>':"");
-const cont=box.querySelector(".continue");cont.hidden=false;cont.dataset.next=choice.next||"";
+const cont=box.querySelector(".continue");cont.hidden=false;cont.dataset.next=choice.ending?"ending":(choice.next||"");
 cont.textContent=choice.ending?"See the ending":"Continue";
 renderStatus();
 }
