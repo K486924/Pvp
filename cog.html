@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#100e12">
-<title>The Hollow Crown — A Dark Fantasy</title>
+<title>The White Tithe — A Dark Fantasy</title>
 <style>
 :root{color-scheme:dark;--ink:#e8e0d7;--muted:#a99b91;--gold:#c6a16b;--red:#9b5148;--line:#a987604a;--panel:#211b20;--deep:#141116}
 *{box-sizing:border-box}html{min-height:100%;background:#100e12}body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 50% 0%,#30212a 0%,#19151b 43%,#100e12 100%);color:var(--ink);font-family:Georgia,"Times New Roman",serif;-webkit-font-smoothing:antialiased}button{font:inherit}
@@ -15,129 +15,593 @@
 </head>
 <body>
 <section id="setup" aria-labelledby="setup-title"><div class="setup-inner">
-<div class="brand">A dark fantasy of curses, blood and forgotten gods</div>
-<h1 class="setup-title" id="setup-title">The Hollow Crown</h1><div class="setup-subtitle">The Black Marches · Year of the Ashen Moon</div>
+<div class="brand">A dark fantasy of memory, debt and winter</div>
+<h1 class="setup-title" id="setup-title">The White Tithe</h1><div class="setup-subtitle">The Vale of Orthe · Winter 913</div>
 <div class="ornament">✦ &nbsp; ☽ &nbsp; ✦</div>
-<p class="setup-copy">The old gods are dead. Their bones lie beneath the kingdoms, and their dreams seep into the soil. Magic is forbidden, witch-hunters are honoured, and the dead do not always remain buried. Tonight, a letter bearing your sister's seal has brought you to the village of Blackmere. She has been missing for nine years.</p>
+<p class="setup-copy">The Crown collects memories as a winter tax. The poor surrender faces, voices and whole years; the rich call it protection. You have been sent to Rill's End to audit a dead reeve's accounts. The villagers insist the ledger is false. The bodies say otherwise.</p>
 <div class="field-label">How will the world know you?</div><div class="gender-row" role="group" aria-label="Character gender"><button class="pick" type="button" data-gender="man" aria-pressed="false">A MAN</button><button class="pick" type="button" data-gender="woman" aria-pressed="false">A WOMAN</button></div>
 <div class="field-label">What were you before the letter came?</div><div class="background-grid" role="group" aria-label="Character background">
-<button class="background-card" type="button" data-background="heir" aria-pressed="false"><strong>Disgraced Heir</strong><span>Presence 5 · Steel, Guile and Witchcraft 2</span></button>
-<button class="background-card" type="button" data-background="cutpurse" aria-pressed="false"><strong>Grave-Road Cutpurse</strong><span>Guile 5 · Presence, Steel and Witchcraft 2</span></button>
-<button class="background-card" type="button" data-background="soldier" aria-pressed="false"><strong>Exiled Soldier</strong><span>Steel 5 · Presence, Guile and Witchcraft 2</span></button>
-<button class="background-card" type="button" data-background="foundling" aria-pressed="false"><strong>Hedge Foundling</strong><span>Witchcraft 5 · Presence, Guile and Steel 2</span></button>
-</div><button id="begin" class="primary" type="button" disabled>Enter Blackmere</button><div class="setup-note">Your past will shape what you notice, what you can do, and who trusts you.</div>
+<button class="background-card" type="button" data-background="heir" aria-pressed="false"><strong>Disgraced Clerk</strong><span>Presence 5 · Guile, Steel and Lore 2</span></button>
+<button class="background-card" type="button" data-background="cutpurse" aria-pressed="false"><strong>Quarry Runner</strong><span>Guile 5 · Presence, Steel and Lore 2</span></button>
+<button class="background-card" type="button" data-background="soldier" aria-pressed="false"><strong>Levy Deserter</strong><span>Steel 5 · Presence, Guile and Lore 2</span></button>
+<button class="background-card" type="button" data-background="foundling" aria-pressed="false"><strong>Saltwise Foundling</strong><span>Lore 5 · Presence, Guile and Steel 2</span></button>
+</div><button id="begin" class="primary" type="button" disabled>Enter Rill's End</button><div class="setup-note">Your past shapes what you notice, what you can risk, and who is willing to stand beside you.</div>
 </div></section>
-<main id="game"><header class="topbar"><div class="topbrand">THE HOLLOW CROWN</div><div class="topchapter" id="topchapter">ACT I · THE BLACK MARCHES</div></header>
-<div class="story-wrap"><header class="chapter-head"><div class="eyebrow" id="chapter-eyebrow">Act I · Chapter One</div><h1 class="chapter-title" id="chapter-title">A Letter in the Rain</h1><div class="chapter-subtitle" id="chapter-subtitle">Blackmere, where the bells toll for the living.</div><div class="head-rule"></div></header>
-<div class="status" id="status"></div><div class="relationships" id="relationships"></div><div id="story-feed" aria-live="polite"></div><div class="footer-note">Some doors open only once. Some graves should stay closed.</div></div></main>
+<main id="game"><header class="topbar"><div class="topbrand">THE HOLLOW CROWN</div><div class="topchapter" id="topchapter">ACT I · THE VALE OF ORTHE</div></header>
+<div class="story-wrap"><header class="chapter-head"><div class="eyebrow" id="chapter-eyebrow">Act I · Chapter One</div><h1 class="chapter-title" id="chapter-title">A Ledger for the Dead</h1><div class="chapter-subtitle" id="chapter-subtitle">Rill's End, where the Crown collects what people remember.</div><div class="head-rule"></div></header>
+<div class="status" id="status"></div><div class="relationships" id="relationships"></div><div id="story-feed" aria-live="polite"></div><div class="footer-note">A debt can be inherited. It can also be refused.</div></div></main>
 <script>
 (()=>{
 "use strict";
 const $=s=>document.querySelector(s),feed=$("#story-feed"),setup=$("#setup"),game=$("#game"),begin=$("#begin");
-const statNames={presence:"Presence",guile:"Guile",steel:"Steel",witchcraft:"Witchcraft"};
+const statNames={presence:"Presence",guile:"Guile",steel:"Steel",witchcraft:"Lore"};
 const backgrounds={
- heir:{name:"Disgraced Heir",stats:{presence:5,guile:2,steel:2,witchcraft:2}},
- cutpurse:{name:"Grave-Road Cutpurse",stats:{presence:2,guile:5,steel:2,witchcraft:2}},
- soldier:{name:"Exiled Soldier",stats:{presence:2,guile:2,steel:5,witchcraft:2}},
- foundling:{name:"Hedge Foundling",stats:{presence:2,guile:2,steel:2,witchcraft:5}}
+ heir:{name:"Disgraced Clerk",stats:{presence:5,guile:2,steel:2,witchcraft:2}},
+ cutpurse:{name:"Quarry Runner",stats:{presence:2,guile:5,steel:2,witchcraft:2}},
+ soldier:{name:"Levy Deserter",stats:{presence:2,guile:2,steel:5,witchcraft:2}},
+ foundling:{name:"Saltwise Foundling",stats:{presence:2,guile:2,steel:2,witchcraft:5}}
 };
-const state={gender:null,background:null,stats:{},flags:{},relationships:{Ysra:0,Caldus:0,Maelin:0},history:[],scene:"road",chapter:1,ending:null};
+const state={gender:null,background:null,stats:{},flags:{},relationships:{Ilyra:0,Halen:0,Sella:0},history:[],scene:"road",chapter:1,ending:null};
 const scenes={
-road:{chapter:1,kicker:"The road to Blackmere",title:"A Letter in the Rain",subtitle:"The village has been expecting someone. It does not know who.",paragraphs:[
-"Rain follows you into the Black Marches. It gathers in the ruts of the old imperial road and turns the ash beneath your boots to a grey paste. The villages here have no painted doors, no bright shutters, no children playing in the lanes. Every house has a little bundle of rowan tied above its threshold. Every third window has been nailed shut from the inside.",
-"Your sister's letter is folded inside your coat. The hand is hers, though the writing is cramped and the ink has bled through the paper. Nine years have passed since Elara vanished from your family's house. The letter contains only three lines: <em>Come to Blackmere. Do not trust the priest. Do not let them ring the ninth bell.</em> Beneath it is a mark you remember from childhood: a circle split by a crooked line, like an eye that has been sewn shut.",
-"At the edge of the village, a gallows stands empty. Something has been hung there recently; the rope is dark with rain, and a few pale feathers cling to the knot. A woman in a hunter's coat waits beneath it, one hand resting on the silvered hilt at her hip. Her hair is bound close to her skull. A narrow scar crosses her lower lip.",
-"She watches you approach. <em>“You took your time,”</em> she says. Her voice is low and tired. <em>“Ysra Vale. Warden of the March. I was told to expect a stranger carrying a letter.”</em> Her eyes flick towards your coat. <em>“Before you ask: no, I don't know your sister. And if I did, I would be careful what I told you.”</em>",
-"The village bell gives a single dull note. Ysra does not look up, but the fingers around her sword tighten. <em>“Come inside before dark. The things in the tree line have learned to recognise a lone traveller.”</em>"
-],question:"How do you answer the Warden?",options:[
-{label:"Show her the letter, but keep your hand over the strange mark.",hint:"Presence · Begin with candour, but keep one secret.",test:"presence",success:"Ysra studies your face longer than the paper. The suspicion does not leave her, but she lowers her hand from her sword. “At least you know how to speak plainly.” You have given her a reason to treat you as a person rather than a suspect.",fail:"Ysra reads the letter without expression. “A family summons is not proof of anything.” She returns it, though her eyes linger on the mark.",effect:{Ysra:1},flag:"showedLetter",next:"inn"},
-{label:"Ask why a Warden is waiting for you at a gallows.",hint:"Guile · Make her explain what she knows.",test:"guile",success:"A small, humourless smile touches her mouth. “Good. You understand that questions are safer than answers.” She tells you the village has been watched for three nights.",fail:"Ysra's expression closes. “Because someone has to keep the road clear.” She turns before you can read more.",effect:{Ysra:0},flag:"challengedYsra",next:"inn"},
-{label:"Tell her you have survived worse than village monsters.",hint:"Steel · Refuse to be intimidated.",test:"steel",success:"Ysra looks at your stance, then gives a single nod. “Perhaps. But courage and survival are not the same thing.” There is the faintest trace of respect in her voice.",fail:"She notices the old tension in your shoulders. “Then don't waste what you have left trying to impress me.” ",effect:{Ysra:1},flag:"claimedHardiness",next:"inn"},
-{label:"Ask what she means by things in the tree line.",hint:"Witchcraft · You sense a wrongness beneath the rain.",test:"witchcraft",success:"The mark beneath your coat prickles. For one heartbeat, the rain seems to fall upwards around the gallows. Ysra sees your face change. “So the letter was not the only thing that brought you here.” ",fail:"You feel a faint chill, but it slips away before you can name it. Ysra gives no answer.",effect:{Ysra:0},flag:"feltTheVeil",next:"inn"}
-]},
-inn:{chapter:1,kicker:"The Drowned Stag",title:"A Room Without Mirrors",subtitle:"Three strangers, one locked cellar, and a name spoken in the dark.",paragraphs:[
-"The Drowned Stag is the only inn in Blackmere. Its sign has been painted over so many times that the antlers look like black branches growing through a white wound. Inside, the hearth burns low. The room smells of wet wool, bitter herbs and something metallic beneath the smoke. There are no mirrors. Even the polished tankards have been turned towards the wall.",
-"The innkeeper, Maelin, is a broad-shouldered woman with silver threaded through her dark hair. She listens to Ysra's explanation without interrupting, then sets a bowl of stew before you. Her gaze catches on the letter. For a moment the colour leaves her face. <em>“That seal,”</em> she whispers. <em>“I thought the family had burned them all.”</em>",
-"At the far end of the room, a young priest sits alone with a book open before him. His robe is plain, his hands ink-stained, and a small iron charm hangs at his throat. He looks up when Maelin speaks. <em>“There are no families left in Blackmere who should be using that mark,”</em> he says. <em>“My name is Caldus. If you have come looking for the dead, I suggest you leave before the dead notice.”</em>",
-"Ysra moves between you and the priest. <em>“Caldus, you were told not to speak of the old chapel.”</em> He closes his book. <em>“And you were told not to bring strangers here.”</em> Maelin puts both hands flat on the table. The argument ends, but the silence that replaces it is worse.",
-"Then something knocks from beneath the floorboards. Three slow blows. A pause. Two more. Maelin closes her eyes. <em>“The cellar,”</em> she says. <em>“It has been doing that since the first frost.”</em>"
-],question:"Whose side do you take when the cellar knocks again?",options:[
-{label:"Stand with Ysra and demand that the cellar be opened under guard.",hint:"Steel · Contain the danger before it spreads.",test:"steel",success:"Ysra gives you a short nod and draws her blade. “At least one of us has sense.” Caldus looks disappointed, but Maelin brings the cellar key.",fail:"Ysra takes the lead. The cellar key trembles in Maelin's hand as she passes it over.",effect:{Ysra:1,Caldus:-1},flag:"guardedCellar",next:"cellar"},
-{label:"Ask Caldus what he knows about the old chapel.",hint:"Guile · The priest is hiding more than fear.",test:"guile",success:"Caldus hesitates, then admits the chapel was built over a sealed shrine. “The Church calls it a plague pit. My predecessor called it a mouth.” He looks at the cellar door. “I think the two are the same.” ",fail:"Caldus says only that the chapel is forbidden. His eyes keep returning to the cellar door.",effect:{Caldus:1},flag:"questionedPriest",next:"cellar"},
-{label:"Take Maelin aside and ask about the seal.",hint:"Presence · Trust the person who recognised it.",test:"presence",success:"Maelin tells you that Elara stayed at the inn before she disappeared. She left a small iron key and asked Maelin to keep it until someone came with the family mark.",fail:"Maelin's jaw tightens. “Not here. Not with them listening.” She slips a key into your palm when the others turn away.",effect:{Maelin:2},flag:"hasIronKey",next:"cellar"},
-{label:"Listen to the knocking and answer it in the old words you half remember.",hint:"Witchcraft · Risk a reply from the other side.",test:"witchcraft",success:"The mark beneath your skin warms. You whisper a word your mother forbade you to repeat. The knocking stops. Something below whispers your childhood name. Caldus goes white.",fail:"Your mouth shapes the old syllables, but no sound comes. The knocking stops anyway. That is somehow worse.",effect:{Caldus:-1},flag:"answeredBelow",next:"cellar"}
-]},
-cellar:{chapter:1,kicker:"Beneath the inn",title:"The Thing in the Well",subtitle:"The village has buried its oldest sin beneath the ale barrels.",paragraphs:[
-"The cellar stairs descend farther than the inn's foundations should allow. The air grows cold, then warm, then cold again. A line of salt has been laid across the threshold. It is broken in the middle, as though something has crawled over it from below. Ysra draws her sword. Caldus grips the iron charm at his throat. Maelin stays at the top of the stairs, whispering a prayer that has no words.",
-"At the bottom is a stone chamber and, in its centre, a dry well. Its rim is carved with the same eye-mark as your letter. A length of chain disappears into the dark. Something moves below it, slowly enough that you can hear each link scrape the stone.",
-"On the wall, written in a dark substance that has dried almost black, are the words: <em>THE CROWN IS A LID. THE KING IS A LOCK. THE NINTH BELL IS A KEY.</em> Beneath them someone has scratched a second message: <em>Elara was here. She went willingly.</em>",
-"From the well comes a voice you know. Not as it is now, but as it was when you were both children. <em>“You came back.”</em> Your sister's voice. It is older, roughened by distance, but unmistakably hers. <em>“Don't let them cut the chain. Don't let them take the crown out of the earth.”</em>",
-"Ysra steps forward. <em>“There is no one down there,”</em> she says, but she does not sound certain. Caldus begins to recite a prayer. The chain jerks. A pale hand appears over the rim, fingers too long, nails packed with black soil."
-],question:"What do you do as the hand reaches for the rim?",options:[
-{label:"Draw steel and sever the reaching hand from the well.",hint:"Steel · Stop it before it climbs out.",test:"steel",success:"Your blade strikes with a sound like a church bell heard underwater. The hand recoils. Something below screams, and the chain goes slack. Ysra moves beside you without being asked.",fail:"Your blade bites into stone. The hand vanishes, leaving black water on the rim. Ysra drags you back before it can reach again.",effect:{Ysra:1},flag:"struckTheWell",next:"chapel"},
-{label:"Speak Elara's name and demand that the voice prove itself.",hint:"Guile · A familiar voice can still be a trap.",test:"guile",success:"The voice answers with a memory no stranger should know: the little fox carved into your childhood bedpost, and the promise you made to keep it safe. The hand withdraws. “The chapel,” Elara whispers. “Beneath the altar.” ",fail:"The voice repeats your sister's name, but offers no proof. The hand curls around the stone. You retreat before it can climb.",effect:{Caldus:1},flag:"testedTheVoice",next:"chapel"},
-{label:"Use the iron key, if you have it, on the lock set into the well.",hint:"Presence · Trust the clue Maelin risked giving you.",test:"presence",requires:"hasIronKey",success:"The key turns though there is no visible lock. A hidden mechanism clicks inside the stone. The chain draws tight, and the hand slips away. A small brass token falls onto the floor, stamped with Elara's initials.",fail:"You search the rim but find no lock. The key grows hot in your palm. Whatever lies below has noticed it.",effect:{Maelin:1},flag:"turnedWellKey",next:"chapel"},
-{label:"Reach into the dark and let the mark answer the voice.",hint:"Witchcraft · Let the buried power recognise you.",test:"witchcraft",success:"The mark opens like a second pulse. The well fills with a dim violet light. For an instant you see a woman chained beneath a sky of roots. Elara looks directly at you. “Find the crown before the king does.” ",fail:"Pain flares through your palm. The well exhales a breath that smells of wet graves. You stagger back, but a word remains in your mind: <em>Hollow.</em>",effect:{Caldus:-1},flag:"touchedTheWell",next:"chapel"}
-]},
-chapel:{chapter:2,kicker:"The old chapel",title:"A Saint of Ash",subtitle:"The first truth is never the one people confess.",paragraphs:[
-"The chapel stands beyond the last row of houses, where the road gives way to black grass. Its roof has collapsed at the eastern end. A stone saint watches from the doorway, its face worn smooth by rain and the hands of generations. Someone has tied a strip of red cloth around its neck. The cloth is fresh. The saint's stone fingers are stained with soot.",
-"Inside, the altar has been moved. Beneath it is a circular stair descending into the hill. Ysra finds boot prints in the dust: one set, small and narrow, leading down. Caldus kneels beside the altar and touches the stone. <em>“This was not built as a church,”</em> he says. <em>“It was built to keep something asleep.”</em>",
-"Maelin's key fits a narrow slot in the altar's base. If you do not have the key, a seam in the stone can still be prised open with effort. Beneath it lies a strip of parchment bearing Elara's hand. She writes that the old kings did not inherit their crowns; they dug them out of the earth, where a nameless god had grown them like fruit. Each crown is a shackle. Each bell is a warning.",
-"At the bottom of the stair is a small chamber lined with black glass. There is no reflection in it. A figure stands at the far wall, wearing a robe stitched with silver thread. It is not Elara. It is an old man with a face like folded parchment and a crown-shaped burn across his brow.",
-"<em>“You have brought the mark back to its birthplace,”</em> he says. <em>“How generous of you. The last bearer took nine years to understand what she was. You may have less time.”</em> Ysra raises her sword. Caldus whispers the man's name: <em>“Abbot Veyr.”</em>"
-],question:"How do you confront the Abbot?",options:[
-{label:"Demand to know what happened to Elara.",hint:"Presence · Put your purpose before his riddles.",test:"presence",success:"Veyr's gaze softens for the briefest instant. “She chose the chain. She believed it could be broken from within.” He admits she is alive, somewhere beneath the royal keep.",fail:"Veyr smiles. “You are not yet ready for the answer you came to hear.” ",effect:{Caldus:1},flag:"askedElara",next:"veyr"},
-{label:"Accuse him of using the Church to hide the old shrine.",hint:"Guile · Make him defend the lie.",test:"guile",success:"Veyr's expression hardens. “The Church was built over it because the alternative was letting the world see what slept below.” He reveals the king has sent riders to Blackmere.",fail:"Veyr refuses the accusation. His silence tells you more than a confession would.",effect:{Ysra:1},flag:"accusedVeyr",next:"veyr"},
-{label:"Step between him and the others, ready to fight.",hint:"Steel · Make yourself the first obstacle.",test:"steel",success:"Veyr raises one hand and the black glass ripples. Your blade stops an inch from his throat. “A brave choice. A useless one.” Yet he does not strike you.",fail:"The chamber bends around you. Your knees hit the floor. Ysra pulls you back before the pressure breaks something.",effect:{Ysra:1},flag:"stoodAgainstVeyr",next:"veyr"},
-{label:"Ask what the crown wants from you.",hint:"Witchcraft · The mark is already listening.",test:"witchcraft",success:"The mark opens. You hear a vast, slow heartbeat beneath the hill. Veyr bows his head. “It wants its name returned. It wants the lock to remember the key.” ",fail:"The mark burns, but the voice remains distant. Veyr watches you with something close to pity.",effect:{Caldus:1},flag:"heardTheCrown",next:"veyr"}
-]},
-veyr:{chapter:2,kicker:"The Abbot's bargain",title:"A Crown Beneath the Earth",subtitle:"A truth offered freely is still a kind of weapon.",paragraphs:[
-"Veyr walks to the black glass wall. It parts without a sound, revealing a narrow passage filled with roots. They are pale as old bone and pulse faintly beneath their skin. At the end of the passage stands a stone door. Its centre bears the eye-mark, but the line through it has been cut open.",
-"<em>“The Hollow Crown was made to contain the god beneath the Marches,”</em> Veyr says. <em>“The first king wore it and heard the god's dreams. The ninth bell was rung whenever the seal weakened. Nine years ago, your sister discovered that the kings had been feeding the seal with living blood. She offered herself in their place.”</em>",
-"Ysra's sword lowers by a fraction. <em>“You knew?”</em> she asks. Veyr does not answer. Caldus looks as though he has been struck. Maelin, who has followed you despite the danger, begins to cry without making a sound.",
-"<em>“The king's men are coming,”</em> Veyr continues. <em>“They will take the crown from the earth and use it to command what sleeps below. If they succeed, every grave in the Marches will open. I can show you the way to the keep. But I cannot tell you what to do when you find your sister.”</em>",
-"From beyond the chapel, hooves strike the road. A horn sounds once. Ysra turns towards the door. <em>“We have minutes. Decide who leaves with us.”</em>"
-],question:"Who do you trust to guide you to the royal keep?",options:[
-{label:"Ysra. She knows how to survive the king's soldiers.",hint:"Warden · Trust the blade that has stood between you and danger.",test:"presence",success:"Ysra accepts with a single nod. “Then stay close. I won't promise to keep you safe, but I won't abandon you.” ",fail:"Ysra looks away. “I will get you there. Trust is another matter.” ",effect:{Ysra:2},flag:"trustedYsra",next:"march"},
-{label:"Caldus. He understands the old rites and the Church's lies.",hint:"Priest · Knowledge may be more useful than steel.",test:"guile",success:"Caldus closes his book. “I should have told you sooner. I will not make that mistake again.” ",fail:"Caldus agrees, though his eyes remain on the iron charm at his throat.",effect:{Caldus:2},flag:"trustedCaldus",next:"march"},
-{label:"Maelin. She has protected this secret longer than either of them.",hint:"Innkeeper · Choose the one who has kept faith with Elara.",test:"presence",success:"Maelin wipes her face. “Your sister saved my son. I owe her more than a locked door.” ",fail:"Maelin takes your hand. “I know the passages. I can at least get you out alive.” ",effect:{Maelin:2},flag:"trustedMaelin",next:"march"},
-{label:"Go alone. No one else should pay for your family's curse.",hint:"Guile · Keep your allies out of the danger.",test:"guile",success:"Veyr gives you a small iron lantern. “Then you have learned the first lesson of the crown: every choice has a cost.” ",fail:"Ysra refuses to let you go alone. The argument costs precious time.",effect:{Ysra:-1,Caldus:-1},flag:"alone",next:"march"}
-]},
-march:{chapter:3,kicker:"The Black March",title:"The Road of Hanging Trees",subtitle:"The king's riders are not the only things hunting you.",paragraphs:[
-"The path to the royal keep crosses a stretch of forest where the trees grow bent towards one another. Their branches meet overhead like the ribs of a buried beast. No birds sing here. The rain has stopped, but drops continue to fall from the leaves, each one black as ink.",
-"Your companion keeps a careful distance. Ysra watches the road ahead; Caldus murmurs fragments of a prayer; Maelin carries the iron lantern close to her chest. If you came alone, the lantern Veyr gave you burns with a blue flame that casts no shadow. In its light, shapes move between the trunks, keeping pace with you.",
-"At the centre of the forest stands a gallows tree. Beneath it waits a knight in tarnished armour. His helmet is tucked beneath one arm. His face is young, but his eyes are clouded white. A royal seal hangs from his neck. He bows as you approach.",
-"<em>“The king requests the return of his property,”</em> he says. <em>“The girl, the mark, and the crown. You may keep your life if you leave the first two behind.”</em>",
-"The knight draws a narrow sword. The blade is etched with names. One of them is Elara. Another is yours, though no one living has ever written it. The knight's mouth moves before he speaks again. <em>“I am sorry,”</em> he says. <em>“I remember being someone else.”</em>"
-],question:"How do you face the king's dead knight?",options:[
-{label:"Challenge him to single combat and demand the names on his blade.",hint:"Steel · Meet the threat directly.",test:"steel",success:"Your weapon catches his. The clash rings through the trees. You force him to one knee, and for a moment his eyes clear. “The king is wearing the wrong crown,” he whispers.",fail:"His sword turns yours aside. You survive only because your companion draws him away long enough for you to retreat.",effect:{Ysra:1},flag:"foughtKnight",next:"gate"},
-{label:"Tell him his name is still his, even if the king has taken his life.",hint:"Presence · Reach for the person beneath the curse.",test:"presence",success:"The knight lowers his sword. He remembers his name: Odran. He gives you the royal seal and asks you to end the king's reign.",fail:"The knight trembles, but the command carved into his bones is stronger than memory. He attacks.",effect:{Caldus:1},flag:"namedKnight",next:"gate"},
-{label:"Read the names on his blade and search for the binding word.",hint:"Guile · Find the hidden command.",test:"guile",success:"You find a repeated name beneath the others: Veyr. You speak it aloud. The knight's armour collapses into a heap of rust, leaving only a human skeleton beneath.",fail:"The names blur as you read. The knight advances, forcing you to fall back.",effect:{Maelin:1},flag:"readBlade",next:"gate"},
-{label:"Call to the mark and command the dead thing to remember its death.",hint:"Witchcraft · Use the power you were warned to fear.",test:"witchcraft",success:"Violet fire travels from your palm into the blade. The knight falls silent. His eyes clear, and he kneels as though before a monarch. Something in the forest kneels with him.",fail:"The mark opens too far. The trees whisper your name. Your companion pulls you away before the knight can reach you.",effect:{Caldus:-1},flag:"commandedDead",next:"gate"}
-]},
-gate:{chapter:3,kicker:"The royal keep",title:"The Ninth Bell",subtitle:"At last, the sound your sister feared.",paragraphs:[
-"The royal keep rises from the cliff above the Marches. Its towers are older than the kingdom, built from black stone that glitters faintly beneath the rain. A line of torches marks the bridge. At the far end, soldiers stand beneath the royal banner. None of them move. Their faces are turned towards the tower where the great bell hangs.",
-"The bell rings once. The sound travels through your teeth. Twice. The mark beneath your skin answers with a pulse. Three times. Somewhere below the keep, a vast thing turns in its sleep.",
-"You cross the bridge as the ninth toll begins. The gates open before you reach them. In the courtyard stands a woman in a white dress, her hair cut short, her wrists bound with thin silver chains. She is older than the sister you remember. There are scars at her throat. But when she sees you, her face breaks into the same crooked smile she wore when you were children.",
-"<em>“You should not have come,”</em> Elara says. <em>“I wrote because I thought I had found a way out. I was wrong.”</em>",
-"Behind her, the king descends the steps. He wears a crown of black roots and pale metal. The roots disappear beneath his skin. His eyes are the colour of old candle flame. <em>“The last key has arrived,”</em> he says. <em>“Now the lock may finally open.”</em>",
-"Elara reaches for you. The king lifts one hand. The air fills with the smell of turned earth. Your companion moves to stand beside you, but the courtyard stones begin to split. Beneath them, something enormous is breathing."
-],question:"What is your first move as the ninth bell fades?",options:[
-{label:"Run to Elara and break the silver chains.",hint:"Love · Save your sister before the king can stop you.",test:"presence",success:"The chains loosen beneath your hands. Elara catches your face between her palms. “You came back for me. Now let me choose what happens next.” ",fail:"The chains burn your fingers. Elara grips your wrist. “Not yet. Listen to me first.” ",effect:{Maelin:1},flag:"freedElara",next:"ending"},
-{label:"Strike at the crown. The king is the lock.",hint:"Steel · End the threat at its source.",test:"steel",success:"Your blow cracks one of the black roots. The king staggers. Beneath the courtyard, the thing wakes and screams through every stone.",fail:"The crown turns your blade aside. The king's hand closes around your throat, but Elara's voice breaks his concentration.",effect:{Ysra:1},flag:"struckKing",next:"ending"},
-{label:"Speak the name that the mark has hidden from you.",hint:"Witchcraft · Let the buried god hear its own name.",test:"witchcraft",success:"The name comes out of you like a breath held for centuries. The roots in the crown recoil. The king falls to his knees. Elara whispers, “You remembered.” ",fail:"The word breaks apart on your tongue. The mark burns, and the king smiles as if he has been waiting for this failure.",effect:{Caldus:1},flag:"spokeName",next:"ending"},
-{label:"Ask Elara what she wants. Do not choose for her again.",hint:"Trust · Give your sister the choice she was denied.",test:"presence",success:"Elara's eyes fill. “I want the crown destroyed. I want the thing beneath it to die, even if I die with it.” The king's expression changes for the first time.",fail:"Elara looks at you with a terrible tenderness. “I don't know if there is a choice left. But I am glad you asked.” ",effect:{Maelin:2},flag:"askedElaraChoice",next:"ending"}
-]},
-ending:{chapter:3,kicker:"The choice beneath the crown",title:"What the Dark Remembers",subtitle:"There is no clean ending to an old curse.",paragraphs:[
-"The courtyard splits from the centre. A root as thick as a tower rises through the stones, carrying fragments of the old shrine in its bark. The king's crown begins to open like a flower. Inside it is not gold, nor bone, nor any human thing. It is a small darkness surrounded by a ring of stars.",
-"Elara steps towards it. Whatever you have done, whatever you have refused to do, she is no longer the frightened girl in the letter. She looks at the crown as someone looks at a door they have spent years trying to open. Your companion calls your name. The king begins to laugh. Beneath the keep, the buried god speaks for the first time in a thousand years.",
-"“Little key,” it says. “You have brought me home.”"
-],question:"The crown is opening. What will you do with the last moment you have?",options:[
-{label:"Take Elara's place and bind the god inside yourself.",hint:"Sacrifice · Become the new lock.",test:"witchcraft",success:"The mark spreads across your chest like a web of violet stars. The god enters you, and the crown closes. Elara lives. The Marches fall silent. In the years that follow, people will pray to you without knowing whether you can hear them.",fail:"The power overwhelms you. Elara takes your hand and shares the burden. The crown closes, but neither of you leaves the courtyard unchanged.",effect:{Caldus:1},ending:"The Living Seal"},
-{label:"Destroy the crown and let the buried god face the world.",hint:"Ruin · End the kings' bargain, whatever follows.",test:"steel",success:"You strike the crown at its heart. It breaks into seven pieces. The god's scream tears the clouds open, and every dead thing in the Marches finally lies still. The kingdom survives, but the age of kings ends with it.",fail:"The crown fractures, not shatters. The god escapes in pieces. The old kingdom falls, and something new begins among its ruins.",effect:{Ysra:1},ending:"The Broken Kingdom"},
-{label:"Give Elara the choice to close the crown from within.",hint:"Trust · Let her decide the price of her freedom.",test:"presence",success:"Elara takes the crown in both hands. She smiles at you once, then steps into the light. The crown closes around her, and the buried god sleeps. You leave the keep with her voice still in your memory.",fail:"Elara reaches for the crown, but the god pulls her beyond the veil. The seal closes. You are left with the silence she bought.",effect:{Maelin:2},ending:"The Sister's Vigil"},
-{label:"Speak the true name and command the god to release its dead.",hint:"Witchcraft · Refuse the bargain entirely.",test:"witchcraft",success:"The true name tears through the courtyard. The god releases every soul it has held, including those bound to the crown. The dead rise as pale lights and vanish into the dawn. Elara falls into your arms, alive but changed.",fail:"The name is incomplete. The god takes the crown, the king, and the keep into the earth. You escape with Elara as the Marches collapse behind you.",effect:{Caldus:1},ending:"The Unbound Dawn"}
-]}
+  "road": {
+    "chapter": 1,
+    "kicker": "The northern road",
+    "title": "A Ledger for the Dead",
+    "subtitle": "Rill's End · First snow",
+    "paragraphs": [
+      "The road into Rill's End is dusted with white grit that sticks to the tongue. The mile-stones have been turned towards the hillside. On each, someone has scratched the same words: <em>WE HAVE PAID.</em>",
+      "Your warrant bears the seal of the Crown Office of Weights and Names. You have been sent to audit the winter tithe after the village reeve was found dead. One instruction is underlined: <em>Do not accept testimony from anyone who cannot remember the previous winter.</em>",
+      "At the gate, two labourers argue over a body beneath a grain cloth. The dead woman has clean hands, muddy boots and white salt packed into her mouth. A little girl insists the woman is her mother. The older labourer says the child has never had a mother.",
+      "A woman in a patched reeve's coat steps between them. <em>“Ilyra Venn. Acting reeve. If you've come to count what we owe, count the grain first. We have very little.”</em> She glances at your warrant. <em>“The Crown has been taking things from this valley for longer than I have been alive. Lately, it has started taking the people who remember.”</em>"
+    ],
+    "question": "What do you do before entering the village?",
+    "options": [
+      {
+        "label": "Read the warrant aloud and demand the ledger.",
+        "hint": "Presence · Establish your authority.",
+        "test": "presence",
+        "success": "Ilyra agrees to give you the ledger, but insists you read every page before judging anyone.",
+        "fail": "“The Crown sends paper when it doesn't wish to send help,” Ilyra says. She gives the warrant back, but not the ledger.",
+        "effect": {
+          "Ilyra": 1
+        },
+        "flag": "writ",
+        "next": "inn"
+      },
+      {
+        "label": "Examine the salt in the dead woman's mouth.",
+        "hint": "Lore · Look beneath the ritual.",
+        "test": "witchcraft",
+        "success": "The salt contains grey threads like hair caught in ice. Her palms bear the scars of someone who handled memory-glass. Ilyra notices your expression.",
+        "fail": "The salt crumbles. The woman's tongue is dark and bitten. This was no peaceful death.",
+        "effect": {
+          "Halen": 1
+        },
+        "flag": "body",
+        "next": "inn"
+      },
+      {
+        "label": "Ask the child to describe her mother.",
+        "hint": "Guile · Find the truth beneath the adults' story.",
+        "test": "guile",
+        "success": "The child describes a woman who sang while kneading bread and had a crescent burn on her wrist. The corpse bears the same scar.",
+        "fail": "“She was the one who knew my name,” the child says. Nobody corrects her.",
+        "effect": {
+          "Sella": 1
+        },
+        "flag": "child",
+        "next": "inn"
+      },
+      {
+        "label": "Inspect the road for whoever brought the body.",
+        "hint": "Steel · Secure the scene.",
+        "test": "steel",
+        "success": "You find a cart track, then footprints walking backwards through it. Whoever brought the body wanted the road to look empty.",
+        "fail": "The snow has covered most tracks. You find a snapped harness buckle stamped with the Crown's quarry mark.",
+        "effect": {
+          "Ilyra": 1
+        },
+        "flag": "tracks",
+        "next": "inn"
+      }
+    ]
+  },
+  "inn": {
+    "chapter": 1,
+    "kicker": "The Crooked Hearth",
+    "title": "Three Versions of the Same Night",
+    "subtitle": "A warm room is not the same as a safe one.",
+    "paragraphs": [
+      "The inn has a fire large enough for six and benches built for twenty. Only four places are occupied. Above the mantel sit glass jars containing white salt and slips of paper bearing names.",
+      "Ilyra gives you the reeve's room and the ledger key, but not the ledger. <em>“Tomorrow, when the village can hear what you find. If I hand it over tonight, half the people here will run and the other half will burn the place down.”</em>",
+      "A travelling surgeon named Halen stitches his own palm by the hearth. He says the dead woman was not murdered; she was “spent”. Sella Marr, the ferryman, laughs. <em>“A neat word for taking someone's best memory and calling the empty body a fair exchange.”</em>",
+      "Ilyra sets three cups on the table. Halen will not touch his. Sella pushes hers towards you. <em>“Ask them separately if you like. But don't pretend any of us gets to leave this valley clean.”</em>"
+    ],
+    "conditionalParagraphs": [
+      {
+        "flag": "body",
+        "text": "Halen notices the salt beneath your fingernails. <em>“You shouldn't have touched it bare-handed,”</em> he says. It sounds less like concern than the beginning of a confession."
+      },
+      {
+        "flag": "child",
+        "text": "Sella asks whether the child at the gate is still there. When you say yes, she stands so quickly her bench falls backwards. Ilyra catches her sleeve: <em>“Not tonight. You promised.”</em>"
+      }
+    ],
+    "question": "Who do you speak to first?",
+    "options": [
+      {
+        "label": "Ask Ilyra why the village is hiding its ledger.",
+        "hint": "Presence · Confront the person in charge.",
+        "test": "presence",
+        "success": "Ilyra admits she altered the grain figures to buy flour from smugglers. <em>“I stole from the Crown to feed people it had already charged for being alive.”</em>",
+        "fail": "“You want a confession. I want to know whether you can keep a village alive after you get one.”",
+        "effect": {
+          "Ilyra": 2
+        },
+        "flag": "reeve",
+        "next": "market"
+      },
+      {
+        "label": "Make Halen explain what it means to be spent.",
+        "hint": "Lore · Make the surgeon name his work.",
+        "test": "witchcraft",
+        "success": "He explains that memories can be drawn into treated salt-glass. The body survives, but loses the habits and attachments built around what was taken.",
+        "fail": "Halen offers to show you the instruments, but not the jars.",
+        "effect": {
+          "Halen": 2
+        },
+        "flag": "surgeon",
+        "next": "market"
+      },
+      {
+        "label": "Follow Sella outside and ask who she smuggles away.",
+        "hint": "Guile · Find the people missing from the accounts.",
+        "test": "guile",
+        "success": "Sella ferries children and old people across the northern marsh. She charges the rich and lies to the poor about the danger. <em>“I am not a saint. I am a boat with room for four.”</em>",
+        "fail": "She gives you a false name and a real warning: Crown soldiers are already on the road.",
+        "effect": {
+          "Sella": 2
+        },
+        "flag": "ferryman",
+        "next": "market"
+      },
+      {
+        "label": "Make all three answer one another.",
+        "hint": "Steel · Refuse to let them divide the story.",
+        "test": "steel",
+        "success": "Halen accuses Ilyra of selling names; Ilyra accuses Halen of choosing who gets emptied; Sella admits she has sold two jars to pay for passage. Nobody is innocent.",
+        "fail": "They talk over one another. You notice each watching the same locked cabinet behind the bar.",
+        "effect": {
+          "Ilyra": 1,
+          "Halen": 1,
+          "Sella": 1
+        },
+        "flag": "confronted",
+        "next": "market"
+      }
+    ]
+  },
+  "market": {
+    "chapter": 1,
+    "kicker": "The winter market",
+    "title": "The Price of a Memory",
+    "subtitle": "The tithe is collected in daylight. That is how it becomes ordinary.",
+    "paragraphs": [
+      "The market has been cleared for the Winter Tithe. A Crown clerk sits behind a brass scale, a ledger and a tray of salt-glass phials. Villagers place two fingers against a glass plate and leave with a red mark on the wrist.",
+      "A cooper gives up the memory of his wedding. An old woman gives up the sound of her son's voice. A boy is told to surrender the face of the person he loves most. He asks whether he can give up the memory of his own pain instead. The clerk says the Crown does not accept damaged goods.",
+      "The boy's father pushes forward. A soldier puts a hand on his shoulder. Inside the clerk's fresh phial, a tiny scene moves: a woman laughing in a kitchen, sunlight on a blue sleeve, a hand reaching across a table.",
+      "Ilyra watches you. <em>“Stop this and the soldiers take twice as much tomorrow. Let it happen and that boy goes home knowing his father is sad, without knowing why.”</em>"
+    ],
+    "question": "What do you do when the boy is called forward?",
+    "options": [
+      {
+        "label": "Challenge the clerk's authority in front of the crowd.",
+        "hint": "Presence · Make the Crown defend the word voluntary.",
+        "test": "presence",
+        "success": "Three villagers refuse to present their hands. The soldiers look to Ilyra, who does not order them to move.",
+        "fail": "The soldiers drag the father away, but the boy escapes into the crowd. You have made an enemy and bought him time.",
+        "effect": {
+          "Ilyra": 1,
+          "Sella": 1
+        },
+        "flag": "challenged",
+        "next": "chapel"
+      },
+      {
+        "label": "Switch the phial for an empty one.",
+        "hint": "Guile · Save one memory without starting a riot.",
+        "test": "guile",
+        "success": "The exchange is clean. The father leaves with his grief intact and the boy keeps the face he knows. Sella murmurs, <em>“Now you understand why I steal.”</em>",
+        "fail": "The glass breaks. For one breath, the whole square remembers someone it has lost.",
+        "effect": {
+          "Sella": 2
+        },
+        "flag": "saved",
+        "next": "chapel"
+      },
+      {
+        "label": "Break the scale and force the soldiers to choose.",
+        "hint": "Steel · Turn a quiet theft into open resistance.",
+        "test": "steel",
+        "success": "The phials scatter. Villagers seize the table; the soldiers draw back rather than cut through the crowd.",
+        "fail": "A soldier catches your arm. Halen steps between you and the blade, taking a cut across his shoulder.",
+        "effect": {
+          "Halen": 1,
+          "Sella": 1
+        },
+        "flag": "scale",
+        "next": "chapel"
+      },
+      {
+        "label": "Ask where the memories are taken.",
+        "hint": "Lore · Make the clerk describe the work.",
+        "test": "witchcraft",
+        "success": "The clerk says the phials go to a reservoir beneath the old quarry. He has never seen it. His own mother is listed in the ledger.",
+        "fail": "He repeats, “For the protection of the valley,” while his hands shake.",
+        "effect": {
+          "Halen": 1
+        },
+        "flag": "reservoir",
+        "next": "chapel"
+      }
+    ]
+  },
+  "chapel": {
+    "chapter": 2,
+    "kicker": "The valley chapel",
+    "title": "What Halen Kept",
+    "subtitle": "A healer can do harm with clean hands.",
+    "paragraphs": [
+      "The chapel shelves hold jars instead of books. Some are clear; others cloud with movement. A woman in one jar laughs silently. In another, a child runs through a field that no longer exists.",
+      "Halen takes a jar from the highest shelf. <em>“My wife, Mara. I gave this to the tithe twelve years ago. I remember that I loved her. I cannot remember her face. This is the last piece I kept.”</em>",
+      "The valley's old flood exposed a white mineral that could hold memories. The first jars preserved the dead. The Crown learned to collect from the living. Halen trained as a healer because extraction leaves wounds ordinary medicine cannot close.",
+      "<em>“I chose memories that seemed least necessary. A tune. A first kiss. The face of a stranger. Then I learned a person is made of small things. Take enough small things and there is no person left to save.”</em> He looks towards the quarry road. <em>“Kest is coming for the whole reservoir.”</em>"
+    ],
+    "conditionalParagraphs": [
+      {
+        "flag": "saved",
+        "text": "Halen has heard that the boy kept his memory. <em>“One child is not a cure,”</em> he says. Then, more quietly: <em>“But it is not nothing.”</em>"
+      },
+      {
+        "flag": "scale",
+        "text": "Halen's shoulder is bandaged badly. He lets you tie the knot and does not pull away."
+      }
+    ],
+    "question": "What do you ask Halen to do with Mara's jar?",
+    "options": [
+      {
+        "label": "Break it. No one should own a piece of another person.",
+        "hint": "Steel · End the trade, even when the price is personal.",
+        "test": "steel",
+        "success": "The jar shatters. Halen flinches, then breathes as if a weight has lifted. He cannot recall Mara's face, but no longer has to guard its last image like contraband.",
+        "fail": "Your hand stops. Halen takes the jar back. <em>“I thought I was ready. I am not.”</em>",
+        "effect": {
+          "Halen": 1
+        },
+        "flag": "brokeJar",
+        "next": "quarry"
+      },
+      {
+        "label": "Keep it safe and ask Halen to help recover the reservoir.",
+        "hint": "Presence · Respect his grief without letting it decide everything.",
+        "test": "presence",
+        "success": "Halen wraps the jar in his coat. <em>“Then I will go with you. Not as a healer. As someone who owes the dead an account.”</em>",
+        "fail": "He refuses to hand it over. <em>“I have already given the Crown too much.”</em>",
+        "effect": {
+          "Halen": 2
+        },
+        "flag": "keptJar",
+        "next": "quarry"
+      },
+      {
+        "label": "Learn how to open a phial without destroying it.",
+        "hint": "Lore · Learn the craft before deciding what deserves saving.",
+        "test": "witchcraft",
+        "success": "He loosens the seal with warmth and a spoken recollection. The memory touches your own: Mara's hands kneading dough. You understand why Halen cannot let go.",
+        "fail": "The phial clouds at your touch. <em>“The glass remembers the hand that made it. Yours is not known to it.”</em>",
+        "effect": {
+          "Halen": 1
+        },
+        "flag": "learnedGlass",
+        "next": "quarry"
+      },
+      {
+        "label": "Make him name everyone he helped empty.",
+        "hint": "Guile · Make him face the ledger as a list of people.",
+        "test": "guile",
+        "success": "Halen gives you forty-three names. He knows each voice, though he has forgotten his own family's. He agrees to testify.",
+        "fail": "He gives you six names, then stops. <em>“I can tell you what I did. I cannot make the list less than it is.”</em>",
+        "effect": {
+          "Ilyra": 1
+        },
+        "flag": "names",
+        "next": "quarry"
+      }
+    ]
+  },
+  "quarry": {
+    "chapter": 2,
+    "kicker": "The old quarry",
+    "title": "The Reservoir of Voices",
+    "subtitle": "The valley's silence has been built by human hands.",
+    "paragraphs": [
+      "Sella leads you through a drainage cut into the quarry. White veins run through the walls. The air is full of whispers: a lullaby, a man's apology, a child counting backwards.",
+      "At the bottom lies a black pool held behind a wheel of iron and glass. Thousands of phials fill the niches. The water is a slow current of remembered moments, each shining briefly before sinking from sight.",
+      "Sella tells you what she has avoided saying. The Crown did not discover the White Quiet; it made it. Stolen memories gather here and leak into the winter air. The more the Crown takes, the stronger the fog becomes, and the more frightened the valley grows.",
+      "A miner lies trapped beneath a fallen support. He cannot remember his own name. Beside him, a young woman keeps saying she is his daughter. Ilyra arrives carrying the reeve's ledger. <em>“I can prove the tithe was altered,”</em> she says. <em>“But then the village will know I helped collect it.”</em>"
+    ],
+    "conditionalParagraphs": [
+      {
+        "flag": "reservoir",
+        "text": "You recognise the phial arrangement from the clerk's description. The jars are sorted by household, not date. This is not storage. It is an inventory of people."
+      },
+      {
+        "flag": "names",
+        "text": "Halen reads the names he gave you. When he reaches Mara, he cannot continue. Sella waits without mocking him."
+      }
+    ],
+    "question": "The miner is slipping away. What do you do before Kest arrives?",
+    "options": [
+      {
+        "label": "Free the miner, even if the reservoir is left unguarded.",
+        "hint": "Presence · A person in front of you is not a future calculation.",
+        "test": "presence",
+        "success": "The miner survives. His daughter tells him her name; he repeats it until it becomes familiar. The workers agree to testify.",
+        "fail": "The support shifts and the miner dies. His daughter sits beside him and waits for someone to tell her what happens next.",
+        "effect": {
+          "Halen": 1,
+          "Sella": 1
+        },
+        "flag": "freed",
+        "next": "hearing"
+      },
+      {
+        "label": "Copy the phial numbers before anyone can destroy them.",
+        "hint": "Guile · Secure evidence that can survive a royal denial.",
+        "test": "guile",
+        "success": "The ledger proves the Crown has collected more than the law permits. Ilyra signs the last page with her own name.",
+        "fail": "A soldier's lantern appears. You take a few pages before Ilyra hides the ledger.",
+        "effect": {
+          "Ilyra": 2
+        },
+        "flag": "copied",
+        "next": "hearing"
+      },
+      {
+        "label": "Turn the wheel and release a little of the reservoir.",
+        "hint": "Lore · Learn what the stored memories do when free.",
+        "test": "witchcraft",
+        "success": "The whispers become voices. The miners remember their names, their children and the rooms they grew up in. The White Quiet thins above the village.",
+        "fail": "A glass spoke cracks and the voices rise into a scream. Sella pulls you away.",
+        "effect": {
+          "Sella": 1,
+          "Halen": 1
+        },
+        "flag": "tested",
+        "next": "hearing"
+      },
+      {
+        "label": "Collapse the entrance and deny Kest access.",
+        "hint": "Steel · Bury the weapon before it can be used again.",
+        "test": "steel",
+        "success": "The passage closes. The workers escape through the drainage cut, but the memories remain below.",
+        "fail": "The collapse is uneven. You block the main passage but leave the lower sluice exposed.",
+        "effect": {
+          "Ilyra": 1
+        },
+        "flag": "blocked",
+        "next": "hearing"
+      }
+    ]
+  },
+  "hearing": {
+    "chapter": 3,
+    "kicker": "The Crown's hearing",
+    "title": "A Debt Read Aloud",
+    "subtitle": "The law is a story told by whoever holds the book.",
+    "paragraphs": [
+      "Kest arrives with twelve soldiers and a portable court. His coat is clean, his boots polished. He listens while Ilyra reads the tithe figures, then asks whether she included the flour she bought with Crown money.",
+      "<em>“You stole from the treasury, concealed deaths and interfered with a lawful collection,”</em> he says. Ilyra answers that he could hang her, but the village would still be hungry. Kest says hunger is not a legal defence.",
+      "Halen offers the names of the people he helped empty. Sella admits she sold two phials. Each offers evidence against the Crown, and each leaves something out. Kest studies them with a patience more dangerous than anger.",
+      "<em>“Memory is a weapon,”</em> Kest says. <em>“I have seen men remember a grievance more clearly than the face of their own child. The Crown has learned to store what would otherwise start another war.”</em> He offers you a bargain: certify the accounts as lawful and he will reduce the next tithe by a third. Refuse, and he will seize the reservoir."
+    ],
+    "conditionalParagraphs": [
+      {
+        "flag": "freed",
+        "text": "The miners enter together. One remembers his name; another does not. They stand anyway. Kest's clerk stops writing."
+      },
+      {
+        "flag": "challenged",
+        "text": "The boy from the market stands behind Ilyra with his father. The father remembers the memory he nearly lost and says so in front of the court."
+      }
+    ],
+    "question": "How do you answer Kest's offer?",
+    "options": [
+      {
+        "label": "Declare the tithe unlawful and sign the accusation.",
+        "hint": "Presence · Make the record public and accept the cost.",
+        "test": "presence",
+        "success": "Kest orders the clerk to record your statement. He will not surrender quietly, but he cannot make the accusation disappear.",
+        "fail": "Kest voids your warrant. Ilyra takes the audit seal before the soldiers can seize it.",
+        "effect": {
+          "Ilyra": 2
+        },
+        "flag": "accused",
+        "next": "sluice"
+      },
+      {
+        "label": "Give Kest a false account while arranging the witnesses' escape.",
+        "hint": "Guile · Win time rather than a public victory.",
+        "test": "guile",
+        "success": "You give him the right totals and wrong names. While he checks them, Sella moves the witnesses through the drainage cut.",
+        "fail": "Kest spots the altered page and seals the square. Sella slips away, but the others are trapped.",
+        "effect": {
+          "Sella": 2
+        },
+        "flag": "deceived",
+        "next": "sluice"
+      },
+      {
+        "label": "Challenge him to enforce his law in front of the people he claims to protect.",
+        "hint": "Steel · Make him choose between force and legitimacy.",
+        "test": "steel",
+        "success": "Kest draws his sword, sees the crowd close ranks, and lowers it. <em>“You mistake restraint for weakness.”</em>",
+        "fail": "The soldiers overpower you. Ilyra takes the first blow meant for you.",
+        "effect": {
+          "Ilyra": 1,
+          "Halen": 1
+        },
+        "flag": "defied",
+        "next": "sluice"
+      },
+      {
+        "label": "Ask what memory Kest surrendered to earn his office.",
+        "hint": "Lore · Find the private loss beneath the doctrine.",
+        "test": "witchcraft",
+        "success": "He admits the Crown took the memory of his son after a border mutiny. He remembers having a son, but not the boy's face. His certainty is wounded.",
+        "fail": "<em>“Do not confuse a wound with a confession,”</em> Kest says.",
+        "effect": {
+          "Halen": 1
+        },
+        "flag": "kestSon",
+        "next": "sluice"
+      }
+    ]
+  },
+  "sluice": {
+    "chapter": 3,
+    "kicker": "Beneath the Crown road",
+    "title": "The Last Collection",
+    "subtitle": "A machine can be stopped. A debt must still be paid.",
+    "paragraphs": [
+      "The sluice chamber lies beneath the old road. Its walls sweat mineral water. Phials travel here in wooden cages; one channel leads into the valley, another descends beneath the quarry.",
+      "Kest arrives with a phial of his own. <em>“I will take the reservoir to the capital. The valley will be spared the tithe. The Crown will gain a way to end rebellions before they begin. No more burned farms. No more sons sent to die over a remembered insult.”</em>",
+      "Ilyra calls it slavery with clean paperwork. Halen says the reservoir cannot be moved without releasing what is inside. Sella says the sluice should be opened. Kest says the valley will drown in its own grief. None of them is entirely wrong.",
+      "The iron wheel has three locks: the reeve's seal, the chapel's glass key, and a pressure lever that must be held by a living person. The old mechanism requires agreement. The Crown has spent generations ensuring no one person could free it alone."
+    ],
+    "conditionalParagraphs": [
+      {
+        "flag": "keptJar",
+        "text": "Halen carries Mara's phial against his chest. <em>“If we release everything, I may remember her. I may also remember why I gave her away.”</em>"
+      },
+      {
+        "flag": "kestSon",
+        "text": "Kest's hand rests on his own phial. You know the memory inside is not a weapon. It is a boy he cannot picture."
+      }
+    ],
+    "question": "Who gets to decide what happens to the reservoir?",
+    "options": [
+      {
+        "label": "Give the locks to the villagers and let them choose what to reclaim.",
+        "hint": "Presence · Return ownership to the people who paid.",
+        "test": "presence",
+        "success": "Ilyra turns the reeve's seal. Halen opens the glass lock. Sella holds the pressure lever while the villagers take their places along the channel.",
+        "fail": "The crowd hesitates. Kest's soldiers move in, but Ilyra holds the first lock until the villagers stand with her.",
+        "effect": {
+          "Ilyra": 2,
+          "Sella": 1
+        },
+        "flag": "villageChoice",
+        "next": "ending"
+      },
+      {
+        "label": "Let Sella send the phials downriver, beyond the valley.",
+        "hint": "Guile · Free the memories without deciding who receives them.",
+        "test": "guile",
+        "success": "The phials break against the stones. Their memories travel downstream in fragments. No one can claim them again, but no one can keep them either.",
+        "fail": "The channel jams. Sella is caught beneath the wheel and dragged clear.",
+        "effect": {
+          "Sella": 2
+        },
+        "flag": "downriver",
+        "next": "ending"
+      },
+      {
+        "label": "Take Kest's place at the wheel and keep the reservoir under one keeper.",
+        "hint": "Steel · Choose control over a release you cannot predict.",
+        "test": "steel",
+        "success": "You take the pressure lever. The wheel stops. The voices fall quiet. Kest gives you the seal; Ilyra calls it another throne.",
+        "fail": "The lever tears your palms. Kest takes the seal while Halen and Sella pull you away.",
+        "effect": {
+          "Halen": 1
+        },
+        "flag": "keeper",
+        "next": "ending"
+      },
+      {
+        "label": "Open the main sluice and destroy the mechanism.",
+        "hint": "Lore · Break the system, knowing you cannot choose what survives.",
+        "test": "witchcraft",
+        "success": "The glass locks crack. Memories flood the chamber and the iron wheel breaks apart. Kest disappears beneath the current.",
+        "fail": "The mechanism breaks unevenly. The memories are loose and the valley begins to flood.",
+        "effect": {
+          "Halen": 1,
+          "Sella": 1
+        },
+        "flag": "destroyed",
+        "next": "ending"
+      }
+    ]
+  },
+  "ending": {
+    "chapter": 3,
+    "kicker": "After the winter tithe",
+    "title": "What Remains of Us",
+    "subtitle": "No account can make a life come out even.",
+    "paragraphs": [
+      "By morning, the White Quiet has changed. It moves in low threads between the houses, carrying scraps of songs, arguments, recipes and names. Some villagers remember too much. Others remember almost nothing. The Crown's collectors have left their table in the square.",
+      "The people gather where the old road meets the river. They bring jars, ledgers, broken tools and the names of those who were taken. No one asks you to call the result a victory. They ask only that you tell them what happened without making it sound necessary.",
+      "Ilyra must answer for the grain she stole. Halen must live with the people he emptied. Sella must return what she sold, though she cannot return the memories themselves. They do not forgive one another. They do, at least, stop lying about it."
+    ],
+    "question": "What do you leave the valley with?",
+    "options": [
+      {
+        "label": "Release every stored memory and let each person decide what to carry.",
+        "hint": "Restitution · Give back what was taken, even if it hurts.",
+        "test": "presence",
+        "success": "People fall to their knees, laugh, rage and call names into the cold air. The dead are not restored, but the living are no longer forced to forget them.",
+        "fail": "Some memories return to the wrong people; some vanish into the river. Still, no one can collect them again.",
+        "effect": {
+          "Ilyra": 1,
+          "Sella": 1
+        },
+        "ending": "The Names Returned"
+      },
+      {
+        "label": "Destroy the reservoir and every record of the tithe.",
+        "hint": "Erasure · End the trade, even if memories are lost forever.",
+        "test": "steel",
+        "success": "The last phial breaks. The White Quiet thins, and the Crown loses its instrument. The valley must rebuild without the memories it hoped to recover.",
+        "fail": "The reservoir collapses. The valley is free of the Crown's machine, but the stolen memories are scattered beyond recovery.",
+        "effect": {
+          "Halen": 1
+        },
+        "ending": "A Clean Ruin"
+      },
+      {
+        "label": "Keep the reservoir under village control and abolish the Crown levy.",
+        "hint": "Stewardship · Replace royal theft with a promise that must be kept.",
+        "test": "guile",
+        "success": "Ilyra accepts the keys only after the villagers choose a council to watch her. It is an imperfect safeguard, but it belongs to the people who will live with it.",
+        "fail": "The council fractures before winter ends. The reservoir remains, and the temptation to use it survives Kest.",
+        "effect": {
+          "Ilyra": 2
+        },
+        "ending": "The Unfinished Account"
+      },
+      {
+        "label": "Take the keeper's burden and guard the memories from every ruler.",
+        "hint": "Custody · Become the lock so no one else can own the key.",
+        "test": "witchcraft",
+        "success": "You remain beneath the road. The Crown cannot reach the phials, and the village can begin again. Years later, children leave flowers at the sealed stair for the stranger who remembers what they cannot.",
+        "fail": "The reservoir takes more than you can hold. Your name is the first thing it keeps. The others escape with the wheel broken.",
+        "effect": {
+          "Halen": 1
+        },
+        "ending": "The Keeper Below"
+      }
+    ]
+  }
 };
 function testPass(stat){return state.stats[stat]>=4}
 function renderStatus(){
@@ -149,11 +613,12 @@ const scene=scenes[id];if(!scene)return;
 state.scene=id;state.chapter=scene.chapter;
 $("#chapter-eyebrow").textContent="Act "+["","I","II","III"][scene.chapter]+" · "+scene.kicker;
 $("#chapter-title").textContent=scene.title;$("#chapter-subtitle").textContent=scene.subtitle;
-$("#topchapter").textContent="ACT "+["","I","II","III"][scene.chapter]+" · "+(scene.chapter===1?"THE BLACK MARCHES":scene.chapter===2?"THE OLD SHRINE":"THE HOLLOW CROWN");
-document.title="The Hollow Crown — "+scene.title;
+$("#topchapter").textContent="ACT "+["","I","II","III"][scene.chapter]+" · "+(scene.chapter===1?"THE VALE OF ORTHE":scene.chapter===2?"THE MEMORY QUARRY":"THE WINTER TREATY");
+document.title="The White Tithe — "+scene.title;
 renderStatus();
 const section=document.createElement("section");section.className="passage";
-section.innerHTML='<div class="passage-kicker">'+scene.kicker+'</div><div class="prose">'+scene.paragraphs.map(p=>'<p>'+p+'</p>').join("")+'</div><div class="choices"><div class="choice-label">A choice will be remembered</div><h2 class="choice-question">'+scene.question+'</h2><div class="option-list">'+scene.options.map((o,i)=>({o,i})).filter(x=>!x.o.requires||state.flags[x.o.requires]).map(({o,i})=>'<button class="story-option" type="button" data-option="'+i+'"><strong>'+o.label+'</strong><small>'+o.hint+'</small></button>').join("")+'</div><div class="choice-result" hidden></div><button class="continue" type="button" hidden>Continue</button></div>';
+const paragraphs=[...scene.paragraphs,...(scene.conditionalParagraphs||[]).filter(x=>state.flags[x.flag]).map(x=>x.text)];
+section.innerHTML='<div class="passage-kicker">'+scene.kicker+'</div><div class="prose">'+paragraphs.map(p=>'<p>'+p+'</p>').join("")+'</div><div class="choices"><div class="choice-label">A choice will be remembered</div><h2 class="choice-question">'+scene.question+'</h2><div class="option-list">'+scene.options.map((o,i)=>({o,i})).filter(x=>!x.o.requires||state.flags[x.o.requires]).map(({o,i})=>'<button class="story-option" type="button" data-option="'+i+'"><strong>'+o.label+'</strong><small>'+o.hint+'</small></button>').join("")+'</div><div class="choice-result" hidden></div><button class="continue" type="button" hidden>Continue</button></div>';
 feed.appendChild(section);
 section.scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -173,7 +638,7 @@ renderStatus();
 }
 function finish(){
 const end=document.createElement("section");end.className="end-card";
-const title=state.ending||"The Hollow Crown";
+const title=state.ending||"The White Tithe";
 const companion=Object.entries(state.relationships).sort((a,b)=>b[1]-a[1])[0];
 const choices=state.history.length;
 end.innerHTML='<div class="end-label">THE END · '+title.toUpperCase()+'</div><h2>'+title+'</h2><p>'+state.endingText+'</p><p>You made '+choices+' consequential choices. Your strongest bond was with '+(companion&&companion[1]>0?companion[0]:"no one")+'. Your path began as a '+backgrounds[state.background].name.toLowerCase()+'.</p><button type="button" id="restart">BEGIN AGAIN</button>';
@@ -188,11 +653,11 @@ if(e.target.closest("#restart"))resetGame();
 });
 function start(){
 state.stats={...backgrounds[state.background].stats};
-state.flags={};state.relationships={Ysra:0,Caldus:0,Maelin:0};state.history=[];state.ending=null;state.endingText="";
+state.flags={};state.relationships={Ilyra:0,Halen:0,Sella:0};state.history=[];state.ending=null;state.endingText="";
 setup.style.display="none";game.style.display="block";feed.innerHTML="";renderScene("road");
 }
 function resetGame(){
-state.gender=null;state.background=null;state.stats={};state.flags={};state.relationships={Ysra:0,Caldus:0,Maelin:0};state.history=[];state.ending=null;setup.style.display="flex";game.style.display="none";feed.innerHTML="";begin.disabled=true;
+state.gender=null;state.background=null;state.stats={};state.flags={};state.relationships={Ilyra:0,Halen:0,Sella:0};state.history=[];state.ending=null;setup.style.display="flex";game.style.display="none";feed.innerHTML="";begin.disabled=true;
 document.querySelectorAll(".pick,.background-card").forEach(b=>{b.classList.remove("selected");b.setAttribute("aria-pressed","false")});
 window.scrollTo({top:0,behavior:"smooth"});
 }
