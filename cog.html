@@ -681,7 +681,7 @@ document.addEventListener("click",e=>{
 const gender=e.target.closest("[data-gender]");if(gender){state.gender=gender.dataset.gender;document.querySelectorAll("[data-gender]").forEach(b=>{b.classList.toggle("selected",b===gender);b.setAttribute("aria-pressed",String(b===gender))});begin.disabled=!(state.gender&&state.background);return}
 const background=e.target.closest("[data-background]");if(background){state.background=background.dataset.background;document.querySelectorAll("[data-background]").forEach(b=>{b.classList.toggle("selected",b===background);b.setAttribute("aria-pressed",String(b===background))});begin.disabled=!(state.gender&&state.background);return}
 const option=e.target.closest(".story-option");if(option){choose(option);return}
-const cont=e.target.closest(".continue");if(cont){if(cont.dataset.used==="true")return;cont.dataset.used="true";cont.disabled=true;const next=cont.dataset.next;if(state.scene!=="ending"){state.recoveryStep++;if(state.recoveryStep%2===0)state.exhaustion=Math.max(0,state.exhaustion-1);}if(next==="ending"){finish()}else renderScene(next);return}
+const cont=e.target.closest(".continue");if(cont){if(cont.dataset.used==="true")return;cont.dataset.used="true";cont.disabled=true;const next=cont.dataset.next;if(state.scene!=="ending"){state.recoveryStep++;if(state.recoveryStep%2===0)state.exhaustion=Math.max(0,state.exhaustion-1);}if(next==="ending"&&state.scene==="ending"){finish()}else renderScene(next);return}
 if(e.target.closest("#restart"))resetGame();
 });
 function start(){
