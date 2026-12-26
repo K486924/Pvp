@@ -41,7 +41,7 @@ const backgrounds={
  soldier:{name:"Levy Deserter",stats:{presence:2,guile:2,steel:5,witchcraft:2}},
  foundling:{name:"Saltwise Foundling",stats:{presence:2,guile:2,steel:2,witchcraft:5}}
 };
-const state={gender:null,background:null,stats:{},flags:{},relationships:{Ilyra:0,Halen:0,Sella:0},history:[],scene:"road",chapter:1,ending:null,selfhood:5};
+const state={gender:null,background:null,stats:{},flags:{},relationships:{Ilyra:0,Halen:0,Sella:0},history:[],scene:"road",chapter:1,ending:null,selfhood:5,exhaustion:0,recoveryStep:0,memories:[],donors:[]};
 const scenes={
   "road": {
     "chapter": 1,
@@ -104,7 +104,8 @@ const scenes={
         },
         "flag": "tracks",
         "next": "inn"
-      }
+      },
+      {"label":"Draw the dead woman's brass button into a memory.","hint":"Memory craft · Learn what the object witnessed. Leaves you exposed and exhausted.","memoryTrace":{"name":"The Song at the Oven","source":"The dead woman's brass button","text":"A woman kneads bread while a little girl sings beside her. The memory breaks before the girl's face appears. You return to the road shaking, unable to lift your hand quickly enough to defend yourself."},"strain":2,"flag":"traceRoad","next":"inn"}
     ]
   },
   "inn": {
@@ -179,7 +180,8 @@ const scenes={
         },
         "flag": "confronted",
         "next": "market"
-      }
+      },
+      {"label":"Draw the last warmth from the chipped cup Sella left behind.","hint":"Memory craft · Follow an object touched by a frightened hand. Leaves you exposed and exhausted.","memoryTrace":{"name":"A Passage Bought in Secret","source":"Sella's chipped cup","text":"Sella counts two phials on a table, then pushes them away and chooses a boat passage instead. The memory ends with her hand trembling around this cup. Your knees nearly give way as the room returns."},"strain":2,"flag":"traceInn","next":"market"}
     ]
   },
   "market": {
@@ -244,7 +246,8 @@ const scenes={
         },
         "flag": "reservoir",
         "next": "chapel"
-      }
+      },
+      {"label":"Read the memory caught in the boy's father's work glove.","hint":"Memory craft · Touch the ordinary object the Crown overlooked. Leaves you exposed and exhausted.","memoryTrace":{"name":"The First Step","source":"The father's worn work glove","text":"A small child takes his first steps across a flour-dusted floor. His father catches him, laughing. The memory is warm, brief and painfully ordinary. When it releases you, your fingers have gone numb."},"strain":2,"flag":"traceMarket","next":"chapel"}
     ]
   },
   "chapel": {
@@ -317,7 +320,8 @@ const scenes={
         },
         "flag": "names",
         "next": "quarry"
-      }
+      },
+      {"label":"Draw the memory held in Mara's wooden mixing spoon.","hint":"Memory craft · Touch the ordinary object Halen could not bear to discard. Leaves you exposed and exhausted.","memoryTrace":{"name":"Mara's Kitchen","source":"Mara's wooden mixing spoon","text":"Mara turns from a bowl to tease Halen for burning the bread. He laughs; she touches flour to his cheek. The memory closes around you with such force that you cannot stand without gripping the shelf."},"strain":2,"flag":"traceChapel","next":"quarry"}
     ]
   },
   "quarry": {
@@ -400,7 +404,8 @@ const scenes={
         },
         "flag": "blocked",
         "next": "hearing"
-      }
+      },
+      {"label":"Extract the miner's last clear memory from his broken pick.","hint":"Memory craft · Follow the mark of a working hand. Leaves you exposed and exhausted.","memoryTrace":{"name":"A Daughter's Name","source":"The miner's broken pick","text":"The miner teaches his daughter to hold the pick safely. He says her name again and again so she will know it even if the dark takes his own. The memory enters you; your legs buckle beside the reservoir."},"strain":2,"flag":"traceQuarry","next":"hearing"}
     ]
   },
   "hearing": {
@@ -474,7 +479,8 @@ const scenes={
         },
         "flag": "kestSon",
         "next": "sluice"
-      }
+      },
+      {"label":"Read the memory caught in Kest's discarded court seal.","hint":"Memory craft · Search the object he touched while speaking of order. Leaves you exposed and exhausted.","memoryTrace":{"name":"The Boy Without a Face","source":"Kest's court seal","text":"A boy runs towards a man in a clean coat. The man kneels, but the boy's face is already blurred. Kest's hand closes over the seal. You feel his grief as if it were your own, and the borrowed emotion leaves you gasping."},"strain":2,"flag":"traceHearing","next":"sluice"}
     ]
   },
   "sluice": {
@@ -557,7 +563,8 @@ const scenes={
         },
         "flag": "destroyed",
         "next": "ending"
-      }
+      },
+      {"label":"Draw the oldest memory from the sluice wheel's wooden grip.","hint":"Memory craft · Touch the object that has carried generations of hands. Leaves you exposed and exhausted.","memoryTrace":{"name":"The First Keeper","source":"The sluice wheel's wooden grip","text":"A keeper turns the wheel while villagers pass jars down a line. The keeper whispers that the memories must be returned one day. The memory settles inside you. For a moment, you cannot tell whether your heart is beating or the wheel is turning."},"strain":2,"flag":"traceSluice","next":"ending"}
     ]
   },
   "ending": {
@@ -616,14 +623,15 @@ const scenes={
           "Halen": 1
         },
         "ending": "The Keeper Below"
-      }
+      },
+      {"label":"Attempt the Last Unmaking, accepting only memories freely offered.","hint":"Unmaking · Destroy the system and let those who trust you decide whether to anchor you.","requires":"destroyedByUnmaking","donation":true,"success":"You accept no memory that has not been freely offered. The willing step forward; the others keep what is theirs.","fail":"No one can be made to give what is theirs.","ending":"The Last Unmaking"}
     ]
   }
 };
-function testPass(stat){return state.stats[stat]>=4}
+function testPass(stat){return state.stats[stat]>=(state.exhaustion>0?5:4)}
 function renderStatus(){
 $("#status").innerHTML=Object.entries(statNames).map(([key,label])=>'<div class="status-item"><div class="stat-label">'+label+'</div><div class="stat-value">'+(state.stats[key]||0)+'</div></div>').join("");
-$("#relationships").innerHTML=Object.entries(state.relationships).filter(([n,v])=>v!==0).map(([n,v])=>'<div class="rel"><b>'+n+'</b> · '+(v>0?'Trust +':'Trust ')+v+'</div>').join("")+'<div class="rel"><b>Selfhood</b> · '+state.selfhood+' / 5</div>';
+$("#relationships").innerHTML=Object.entries(state.relationships).filter(([n,v])=>v!==0).map(([n,v])=>'<div class="rel"><b>'+n+'</b> · '+(v>0?'Trust +':'Trust ')+v+'</div>').join("")+'<div class="rel"><b>Strain</b> · '+state.exhaustion+' / 4</div><div class="rel"><b>Selfhood</b> · '+state.selfhood+' / 5</div>';
 }
 function renderScene(id){
 const scene=scenes[id];if(!scene)return;
@@ -635,6 +643,10 @@ document.title="The White Tithe — "+scene.title;
 renderStatus();
 const section=document.createElement("section");section.className="passage";
 const paragraphs=[...scene.paragraphs,...(scene.conditionalParagraphs||[]).filter(x=>state.flags[x.flag]).map(x=>x.text)];
+if(state.exhaustion>0)paragraphs.push(state.exhaustion>=2?"The last extraction still weighs on you. Your hands tremble, your breath will not settle, and even standing feels like work. You are in no condition to defend yourself if someone moves against you.":"The worst of the weakness has passed, but your limbs remain heavy and your concentration slips at the edges.");
+if(id==="hearing"&&state.memories.length>=2)paragraphs.push("You recognise the court seal before anyone names it. You have never seen it before. Worse, you remember the boy in its memory as though you stood in that room. The extracted memories are not fading. Something inside you is keeping them.");
+if(id==="sluice"&&state.memories.length>0)paragraphs.push("The memories you drew from objects are still with you. Not as phantoms in the air, nor as images trapped in glass: you can feel them behind your own thoughts. Your body has changed. It has learned to hold what memory-glass was built to contain. You are no longer merely borrowing memories. You are becoming their vessel.");
+if(id==="ending"&&state.flags.destroyedByUnmaking){for(const [name,offer,refusal] of [["Ilyra","Ilyra steps forward. She offers the memory of the first time someone trusted her with a life and did not regret it.","Ilyra keeps her memory. She will not surrender the moment that taught her how to carry responsibility."],["Halen","Halen offers the memory of Mara's face—not the stolen image in the jar, but the last morning they shared before he gave it away.","Halen cannot offer Mara. He has spent too long trying to keep one piece of her for himself."],["Sella","Sella offers the day she first crossed the marsh alone and understood that nobody owned her passage.","Sella closes her fist around her memory of escape. She cannot give away the one day that made her free."]])paragraphs.push(state.relationships[name]>=2?offer:refusal);}
 section.innerHTML='<div class="passage-kicker">'+scene.kicker+'</div><div class="prose">'+paragraphs.map(p=>'<p>'+p+'</p>').join("")+'</div><div class="choices"><div class="choice-label">A choice will be remembered</div><h2 class="choice-question">'+scene.question+'</h2><div class="option-list">'+scene.options.map((o,i)=>({o,i})).filter(x=>!x.o.requires||state.flags[x.o.requires]).map(({o,i})=>'<button class="story-option" type="button" data-option="'+i+'"><strong>'+o.label+'</strong><small>'+o.hint+'</small></button>').join("")+'</div><div class="choice-result" hidden></div><button class="continue" type="button" hidden>Continue</button></div>';
 feed.appendChild(section);
 section.scrollIntoView({behavior:"smooth",block:"start"});
@@ -642,11 +654,13 @@ section.scrollIntoView({behavior:"smooth",block:"start"});
 function choose(button){
 const scene=scenes[state.scene],choice=scene.options[Number(button.dataset.option)];if(!choice||state.history.some(h=>h.scene===state.scene))return;
 const passed=choice.test?testPass(choice.test):true;
-const text=passed?choice.success:choice.fail;
+let text=choice.memoryTrace?choice.memoryTrace.text:(passed?choice.success:choice.fail);
 if(choice.effect)for(const [name,amount] of Object.entries(choice.effect))state.relationships[name]=(state.relationships[name]||0)+amount;
 if(choice.spellCost){state.selfhood=Math.max(0,state.selfhood-choice.spellCost);state.flags.usedUnmaking=true;}
+if(choice.memoryTrace){state.memories.push(choice.memoryTrace);state.exhaustion=Math.min(4,state.exhaustion+(choice.strain||2));}
 if(choice.flag)state.flags[choice.flag]=true;
 state.history.push({scene:state.scene,label:choice.label,passed});
+if(choice.donation){state.donors=Object.entries(state.relationships).filter(([name,trust])=>trust>=2).map(([name])=>name);state.selfhood=0;state.flags.lastUnmaking=true;text=state.donors.length?"You accept only what is freely given. "+state.donors.join(", ")+" step forward with memories they have chosen to surrender. The others keep theirs. The Unmaking begins.":"No one offers a memory. You do not ask twice. The Unmaking begins, and you face it without an anchor.";}
 if(choice.ending){state.ending=choice.ending;state.endingText=text;}
 const box=button.closest(".choices");box.querySelectorAll(".story-option").forEach(b=>{b.disabled=true;b.classList.toggle("selected",b===button)});
 const result=box.querySelector(".choice-result");result.hidden=false;result.innerHTML='<p>'+text+'</p>'+(choice.test?'<p><em>'+statNames[choice.test]+' check: '+(passed?'success':'failure')+'</em></p>':"");
@@ -659,7 +673,7 @@ const end=document.createElement("section");end.className="end-card";
 const title=state.ending||"The White Tithe";
 const companion=Object.entries(state.relationships).sort((a,b)=>b[1]-a[1])[0];
 const choices=state.history.length;
-const selfhoodLine=state.selfhood===0?"There is no name in your mind for the person who walked out of the quarry. The valley is free, but you cannot remember why you wanted it to be.":state.selfhood<=2?"You remember your purpose, but parts of your own life have become blank rooms. The people you saved must tell you who you were.":"You still know your own name. The memories you spent are gone, but the shape of yourself remains.";
+const selfhoodLine=state.flags.lastUnmaking?(state.donors.length===0?"No donated memory anchors you. The system is destroyed, but you are gone with it.":state.donors.length===3?"All three memories hold fast. You return changed, carrying pieces of lives that chose to trust you; your own identity survives among them.":"The donated memories hold you together, but only partly. You return diminished, with blank spaces where parts of your own life used to be."):state.selfhood===0?"There is no name in your mind for the person who walked out of the quarry. The valley is free, but you cannot remember why you wanted it to be.":state.selfhood<=2?"You remember your purpose, but parts of your own life have become blank rooms. The people you saved must tell you who you were.":"You still know your own name. The memories you spent are gone, but the shape of yourself remains.";
 end.innerHTML='<div class="end-label">THE END · '+title.toUpperCase()+'</div><h2>'+title+'</h2><p>'+state.endingText+'</p><p>You made '+choices+' consequential choices. Your strongest bond was with '+(companion&&companion[1]>0?companion[0]:"no one")+'. Your path began as a '+backgrounds[state.background].name.toLowerCase()+'.</p><p>'+selfhoodLine+'</p><button type="button" id="restart">BEGIN AGAIN</button>';
 feed.appendChild(end);end.scrollIntoView({behavior:"smooth",block:"center"});
 }
@@ -667,16 +681,16 @@ document.addEventListener("click",e=>{
 const gender=e.target.closest("[data-gender]");if(gender){state.gender=gender.dataset.gender;document.querySelectorAll("[data-gender]").forEach(b=>{b.classList.toggle("selected",b===gender);b.setAttribute("aria-pressed",String(b===gender))});begin.disabled=!(state.gender&&state.background);return}
 const background=e.target.closest("[data-background]");if(background){state.background=background.dataset.background;document.querySelectorAll("[data-background]").forEach(b=>{b.classList.toggle("selected",b===background);b.setAttribute("aria-pressed",String(b===background))});begin.disabled=!(state.gender&&state.background);return}
 const option=e.target.closest(".story-option");if(option){choose(option);return}
-const cont=e.target.closest(".continue");if(cont){if(cont.dataset.used==="true")return;cont.dataset.used="true";cont.disabled=true;const next=cont.dataset.next;if(next==="ending"){finish()}else renderScene(next);return}
+const cont=e.target.closest(".continue");if(cont){if(cont.dataset.used==="true")return;cont.dataset.used="true";cont.disabled=true;const next=cont.dataset.next;if(state.scene!=="ending"){state.recoveryStep++;if(state.recoveryStep%2===0)state.exhaustion=Math.max(0,state.exhaustion-1);}if(next==="ending"){finish()}else renderScene(next);return}
 if(e.target.closest("#restart"))resetGame();
 });
 function start(){
 state.stats={...backgrounds[state.background].stats};
-state.flags={};state.relationships={Ilyra:0,Halen:0,Sella:0};state.history=[];state.ending=null;state.endingText="";state.selfhood=5;
+state.flags={};state.relationships={Ilyra:0,Halen:0,Sella:0};state.history=[];state.ending=null;state.endingText="";state.selfhood=5;state.exhaustion=0;state.recoveryStep=0;state.memories=[];state.donors=[];
 setup.style.display="none";game.style.display="block";feed.innerHTML="";renderScene("road");
 }
 function resetGame(){
-state.gender=null;state.background=null;state.stats={};state.flags={};state.relationships={Ilyra:0,Halen:0,Sella:0};state.history=[];state.ending=null;state.selfhood=5;setup.style.display="flex";game.style.display="none";feed.innerHTML="";begin.disabled=true;
+state.gender=null;state.background=null;state.stats={};state.flags={};state.relationships={Ilyra:0,Halen:0,Sella:0};state.history=[];state.ending=null;state.selfhood=5;state.exhaustion=0;state.recoveryStep=0;state.memories=[];state.donors=[];setup.style.display="flex";game.style.display="none";feed.innerHTML="";begin.disabled=true;
 document.querySelectorAll(".pick,.background-card").forEach(b=>{b.classList.remove("selected");b.setAttribute("aria-pressed","false")});
 window.scrollTo({top:0,behavior:"smooth"});
 }
