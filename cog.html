@@ -41,7 +41,7 @@ const backgrounds={
  soldier:{name:"Levy Deserter",stats:{presence:2,guile:2,steel:5,witchcraft:2}},
  foundling:{name:"Saltwise Foundling",stats:{presence:2,guile:2,steel:2,witchcraft:5}}
 };
-const state={gender:null,background:null,stats:{},flags:{},relationships:{Ilyra:0,Halen:0,Sella:0},history:[],scene:"road",chapter:1,ending:null};
+const state={gender:null,background:null,stats:{},flags:{},relationships:{Ilyra:0,Halen:0,Sella:0},history:[],scene:"road",chapter:1,ending:null,selfhood:5};
 const scenes={
   "road": {
     "chapter": 1,
@@ -51,6 +51,7 @@ const scenes={
     "paragraphs": [
       "The road into Rill's End is dusted with white grit that sticks to the tongue. The mile-stones have been turned towards the hillside. On each, someone has scratched the same words: <em>WE HAVE PAID.</em>",
       "Your warrant bears the seal of the Crown Office of Weights and Names. You have been sent to audit the winter tithe after the village reeve was found dead. One instruction is underlined: <em>Do not accept testimony from anyone who cannot remember the previous winter.</em>",
+      "A pressure stirs behind your eyes. It has been there since childhood: a power that can command the hidden structure of things. You have learned to keep it buried. When you use it, the world obeys—and a memory of your own is taken in payment.",
       "At the gate, two labourers argue over a body beneath a grain cloth. The dead woman has clean hands, muddy boots and white salt packed into her mouth. A little girl insists the woman is her mother. The older labourer says the child has never had a mother.",
       "A woman in a patched reeve's coat steps between them. <em>“Ilyra Venn. Acting reeve. If you've come to count what we owe, count the grain first. We have very little.”</em> She glances at your warrant. <em>“The Crown has been taking things from this valley for longer than I have been alive. Lately, it has started taking the people who remember.”</em>"
     ],
@@ -381,6 +382,14 @@ const scenes={
         "next": "hearing"
       },
       {
+        "label": "Unmake the bindings around the reservoir.",
+        "hint": "Unmaking · Tear the spellwork apart by force. Costs 1 Selfhood.",
+        "success": "You lift one hand. Every iron ring in the chamber twists open at once; the glass bindings peel away like wet paper. The reservoir recoils from you. For one impossible instant, every stolen memory hangs in the air, bright and whole. Then a childhood summer disappears from your mind: sunlight on a windowsill, a voice calling you in for supper. You know it mattered. You cannot remember whose voice it was.",
+        "spellCost": 1,
+        "flag": "unmadeBindings",
+        "next": "hearing"
+      },
+      {
         "label": "Collapse the entrance and deny Kest access.",
         "hint": "Steel · Bury the weapon before it can be used again.",
         "test": "steel",
@@ -529,6 +538,14 @@ const scenes={
         "next": "ending"
       },
       {
+        "label": "Unmake the entire memory system.",
+        "hint": "Unmaking · No lock, oath or machine can resist you. Costs 3 Selfhood.",
+        "success": "You do not touch the wheel. You reach past it—past the glass, the iron, the Crown seals, and the old bargains holding the reservoir together. The whole system comes apart in the air. Every phial bursts at once, but the memories do not spill randomly: they fly towards the people they were taken from, finding their owners like sparks finding dry tinder. The quarry splits from roof to foundation. Kest's command dies in his throat. The power is absolute. The price is not. Three memories vanish from you in the same instant: the face of the first person who loved you, the sound of your own laughter, and the reason you once feared being alone. You remain standing, but you no longer know what those losses mean.",
+        "spellCost": 3,
+        "flag": "destroyedByUnmaking",
+        "next": "ending"
+      },
+      {
         "label": "Open the main sluice and destroy the mechanism.",
         "hint": "Lore · Break the system, knowing you cannot choose what survives.",
         "test": "witchcraft",
@@ -606,7 +623,7 @@ const scenes={
 function testPass(stat){return state.stats[stat]>=4}
 function renderStatus(){
 $("#status").innerHTML=Object.entries(statNames).map(([key,label])=>'<div class="status-item"><div class="stat-label">'+label+'</div><div class="stat-value">'+(state.stats[key]||0)+'</div></div>').join("");
-$("#relationships").innerHTML=Object.entries(state.relationships).filter(([n,v])=>v!==0).map(([n,v])=>'<div class="rel"><b>'+n+'</b> · '+(v>0?'Trust +':'Trust ')+v+'</div>').join("");
+$("#relationships").innerHTML=Object.entries(state.relationships).filter(([n,v])=>v!==0).map(([n,v])=>'<div class="rel"><b>'+n+'</b> · '+(v>0?'Trust +':'Trust ')+v+'</div>').join("")+'<div class="rel"><b>Selfhood</b> · '+state.selfhood+' / 5</div>';
 }
 function renderScene(id){
 const scene=scenes[id];if(!scene)return;
@@ -627,6 +644,7 @@ const scene=scenes[state.scene],choice=scene.options[Number(button.dataset.optio
 const passed=choice.test?testPass(choice.test):true;
 const text=passed?choice.success:choice.fail;
 if(choice.effect)for(const [name,amount] of Object.entries(choice.effect))state.relationships[name]=(state.relationships[name]||0)+amount;
+if(choice.spellCost){state.selfhood=Math.max(0,state.selfhood-choice.spellCost);state.flags.usedUnmaking=true;}
 if(choice.flag)state.flags[choice.flag]=true;
 state.history.push({scene:state.scene,label:choice.label,passed});
 if(choice.ending){state.ending=choice.ending;state.endingText=text;}
@@ -641,7 +659,8 @@ const end=document.createElement("section");end.className="end-card";
 const title=state.ending||"The White Tithe";
 const companion=Object.entries(state.relationships).sort((a,b)=>b[1]-a[1])[0];
 const choices=state.history.length;
-end.innerHTML='<div class="end-label">THE END · '+title.toUpperCase()+'</div><h2>'+title+'</h2><p>'+state.endingText+'</p><p>You made '+choices+' consequential choices. Your strongest bond was with '+(companion&&companion[1]>0?companion[0]:"no one")+'. Your path began as a '+backgrounds[state.background].name.toLowerCase()+'.</p><button type="button" id="restart">BEGIN AGAIN</button>';
+const selfhoodLine=state.selfhood===0?"There is no name in your mind for the person who walked out of the quarry. The valley is free, but you cannot remember why you wanted it to be.":state.selfhood<=2?"You remember your purpose, but parts of your own life have become blank rooms. The people you saved must tell you who you were.":"You still know your own name. The memories you spent are gone, but the shape of yourself remains.";
+end.innerHTML='<div class="end-label">THE END · '+title.toUpperCase()+'</div><h2>'+title+'</h2><p>'+state.endingText+'</p><p>You made '+choices+' consequential choices. Your strongest bond was with '+(companion&&companion[1]>0?companion[0]:"no one")+'. Your path began as a '+backgrounds[state.background].name.toLowerCase()+'.</p><p>'+selfhoodLine+'</p><button type="button" id="restart">BEGIN AGAIN</button>';
 feed.appendChild(end);end.scrollIntoView({behavior:"smooth",block:"center"});
 }
 document.addEventListener("click",e=>{
@@ -653,11 +672,11 @@ if(e.target.closest("#restart"))resetGame();
 });
 function start(){
 state.stats={...backgrounds[state.background].stats};
-state.flags={};state.relationships={Ilyra:0,Halen:0,Sella:0};state.history=[];state.ending=null;state.endingText="";
+state.flags={};state.relationships={Ilyra:0,Halen:0,Sella:0};state.history=[];state.ending=null;state.endingText="";state.selfhood=5;
 setup.style.display="none";game.style.display="block";feed.innerHTML="";renderScene("road");
 }
 function resetGame(){
-state.gender=null;state.background=null;state.stats={};state.flags={};state.relationships={Ilyra:0,Halen:0,Sella:0};state.history=[];state.ending=null;setup.style.display="flex";game.style.display="none";feed.innerHTML="";begin.disabled=true;
+state.gender=null;state.background=null;state.stats={};state.flags={};state.relationships={Ilyra:0,Halen:0,Sella:0};state.history=[];state.ending=null;state.selfhood=5;setup.style.display="flex";game.style.display="none";feed.innerHTML="";begin.disabled=true;
 document.querySelectorAll(".pick,.background-card").forEach(b=>{b.classList.remove("selected");b.setAttribute("aria-pressed","false")});
 window.scrollTo({top:0,behavior:"smooth"});
 }
