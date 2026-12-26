@@ -105,11 +105,22 @@ const scenes={
         "flag": "tracks",
         "next": "inn"
       },
-      {"label":"Draw the dead woman's brass button into a memory.","hint":"Memory craft · Learn what the object witnessed. Leaves you exposed and exhausted.","memoryTrace":{"name":"The Song at the Oven","source":"The dead woman's brass button","text":"A woman kneads bread while a little girl sings beside her. The memory breaks before the girl's face appears. You return to the road shaking, unable to lift your hand quickly enough to defend yourself."},"strain":2,"flag":"traceRoad","next":"inn"}
+      {
+        "label": "Draw the dead woman's brass button into a memory.",
+        "hint": "Memory craft · Learn what the object witnessed. Leaves you exposed and exhausted.",
+        "memoryTrace": {
+          "name": "The Song at the Oven",
+          "source": "The dead woman's brass button",
+          "text": "A woman kneads bread while a little girl sings beside her. The memory breaks before the girl's face appears. You return to the road shaking, unable to lift your hand quickly enough to defend yourself."
+        },
+        "strain": 2,
+        "flag": "traceRoad",
+        "next": "inn"
+      }
     ]
   },
   "inn": {
-    "chapter": 1,
+    "chapter": 2,
     "kicker": "The Crooked Hearth",
     "title": "Three Versions of the Same Night",
     "subtitle": "A warm room is not the same as a safe one.",
@@ -181,11 +192,22 @@ const scenes={
         "flag": "confronted",
         "next": "market"
       },
-      {"label":"Draw the last warmth from the chipped cup Sella left behind.","hint":"Memory craft · Follow an object touched by a frightened hand. Leaves you exposed and exhausted.","memoryTrace":{"name":"A Passage Bought in Secret","source":"Sella's chipped cup","text":"Sella counts two phials on a table, then pushes them away and chooses a boat passage instead. The memory ends with her hand trembling around this cup. Your knees nearly give way as the room returns."},"strain":2,"flag":"traceInn","next":"market"}
+      {
+        "label": "Draw the last warmth from the chipped cup Sella left behind.",
+        "hint": "Memory craft · Follow an object touched by a frightened hand. Leaves you exposed and exhausted.",
+        "memoryTrace": {
+          "name": "A Passage Bought in Secret",
+          "source": "Sella's chipped cup",
+          "text": "Sella counts two phials on a table, then pushes them away and chooses a boat passage instead. The memory ends with her hand trembling around this cup. Your knees nearly give way as the room returns."
+        },
+        "strain": 2,
+        "flag": "traceInn",
+        "next": "market"
+      }
     ]
   },
   "market": {
-    "chapter": 1,
+    "chapter": 3,
     "kicker": "The winter market",
     "title": "The Price of a Memory",
     "subtitle": "The tithe is collected in daylight. That is how it becomes ordinary.",
@@ -208,7 +230,7 @@ const scenes={
           "Sella": 1
         },
         "flag": "challenged",
-        "next": "chapel"
+        "next": "ashYard"
       },
       {
         "label": "Switch the phial for an empty one.",
@@ -220,7 +242,7 @@ const scenes={
           "Sella": 2
         },
         "flag": "saved",
-        "next": "chapel"
+        "next": "ashYard"
       },
       {
         "label": "Break the scale and force the soldiers to choose.",
@@ -233,7 +255,7 @@ const scenes={
           "Sella": 1
         },
         "flag": "scale",
-        "next": "chapel"
+        "next": "ashYard"
       },
       {
         "label": "Ask where the memories are taken.",
@@ -245,13 +267,24 @@ const scenes={
           "Halen": 1
         },
         "flag": "reservoir",
-        "next": "chapel"
+        "next": "ashYard"
       },
-      {"label":"Read the memory caught in the boy's father's work glove.","hint":"Memory craft · Touch the ordinary object the Crown overlooked. Leaves you exposed and exhausted.","memoryTrace":{"name":"The First Step","source":"The father's worn work glove","text":"A small child takes his first steps across a flour-dusted floor. His father catches him, laughing. The memory is warm, brief and painfully ordinary. When it releases you, your fingers have gone numb."},"strain":2,"flag":"traceMarket","next":"chapel"}
+      {
+        "label": "Read the memory caught in the boy's father's work glove.",
+        "hint": "Memory craft · Touch the ordinary object the Crown overlooked. Leaves you exposed and exhausted.",
+        "memoryTrace": {
+          "name": "The First Step",
+          "source": "The father's worn work glove",
+          "text": "A small child takes his first steps across a flour-dusted floor. His father catches him, laughing. The memory is warm, brief and painfully ordinary. When it releases you, your fingers have gone numb."
+        },
+        "strain": 2,
+        "flag": "traceMarket",
+        "next": "ashYard"
+      }
     ]
   },
   "chapel": {
-    "chapter": 2,
+    "chapter": 5,
     "kicker": "The valley chapel",
     "title": "What Halen Kept",
     "subtitle": "A healer can do harm with clean hands.",
@@ -283,7 +316,7 @@ const scenes={
           "Halen": 1
         },
         "flag": "brokeJar",
-        "next": "quarry"
+        "next": "infirmary"
       },
       {
         "label": "Keep it safe and ask Halen to help recover the reservoir.",
@@ -295,7 +328,7 @@ const scenes={
           "Halen": 2
         },
         "flag": "keptJar",
-        "next": "quarry"
+        "next": "infirmary"
       },
       {
         "label": "Learn how to open a phial without destroying it.",
@@ -307,7 +340,7 @@ const scenes={
           "Halen": 1
         },
         "flag": "learnedGlass",
-        "next": "quarry"
+        "next": "infirmary"
       },
       {
         "label": "Make him name everyone he helped empty.",
@@ -319,13 +352,24 @@ const scenes={
           "Ilyra": 1
         },
         "flag": "names",
-        "next": "quarry"
+        "next": "infirmary"
       },
-      {"label":"Draw the memory held in Mara's wooden mixing spoon.","hint":"Memory craft · Touch the ordinary object Halen could not bear to discard. Leaves you exposed and exhausted.","memoryTrace":{"name":"Mara's Kitchen","source":"Mara's wooden mixing spoon","text":"Mara turns from a bowl to tease Halen for burning the bread. He laughs; she touches flour to his cheek. The memory closes around you with such force that you cannot stand without gripping the shelf."},"strain":2,"flag":"traceChapel","next":"quarry"}
+      {
+        "label": "Draw the memory held in Mara's wooden mixing spoon.",
+        "hint": "Memory craft · Touch the ordinary object Halen could not bear to discard. Leaves you exposed and exhausted.",
+        "memoryTrace": {
+          "name": "Mara's Kitchen",
+          "source": "Mara's wooden mixing spoon",
+          "text": "Mara turns from a bowl to tease Halen for burning the bread. He laughs; she touches flour to his cheek. The memory closes around you with such force that you cannot stand without gripping the shelf."
+        },
+        "strain": 2,
+        "flag": "traceChapel",
+        "next": "infirmary"
+      }
     ]
   },
   "quarry": {
-    "chapter": 2,
+    "chapter": 9,
     "kicker": "The old quarry",
     "title": "The Reservoir of Voices",
     "subtitle": "The valley's silence has been built by human hands.",
@@ -358,7 +402,7 @@ const scenes={
           "Sella": 1
         },
         "flag": "freed",
-        "next": "hearing"
+        "next": "lowerLift"
       },
       {
         "label": "Copy the phial numbers before anyone can destroy them.",
@@ -370,7 +414,7 @@ const scenes={
           "Ilyra": 2
         },
         "flag": "copied",
-        "next": "hearing"
+        "next": "lowerLift"
       },
       {
         "label": "Turn the wheel and release a little of the reservoir.",
@@ -383,7 +427,7 @@ const scenes={
           "Halen": 1
         },
         "flag": "tested",
-        "next": "hearing"
+        "next": "lowerLift"
       },
       {
         "label": "Unmake the bindings around the reservoir.",
@@ -391,7 +435,7 @@ const scenes={
         "success": "You lift one hand. Every iron ring in the chamber twists open at once; the glass bindings peel away like wet paper. The reservoir recoils from you. For one impossible instant, every stolen memory hangs in the air, bright and whole. Then a childhood summer disappears from your mind: sunlight on a windowsill, a voice calling you in for supper. You know it mattered. You cannot remember whose voice it was.",
         "spellCost": 1,
         "flag": "unmadeBindings",
-        "next": "hearing"
+        "next": "lowerLift"
       },
       {
         "label": "Collapse the entrance and deny Kest access.",
@@ -403,13 +447,24 @@ const scenes={
           "Ilyra": 1
         },
         "flag": "blocked",
-        "next": "hearing"
+        "next": "lowerLift"
       },
-      {"label":"Extract the miner's last clear memory from his broken pick.","hint":"Memory craft · Follow the mark of a working hand. Leaves you exposed and exhausted.","memoryTrace":{"name":"A Daughter's Name","source":"The miner's broken pick","text":"The miner teaches his daughter to hold the pick safely. He says her name again and again so she will know it even if the dark takes his own. The memory enters you; your legs buckle beside the reservoir."},"strain":2,"flag":"traceQuarry","next":"hearing"}
+      {
+        "label": "Extract the miner's last clear memory from his broken pick.",
+        "hint": "Memory craft · Follow the mark of a working hand. Leaves you exposed and exhausted.",
+        "memoryTrace": {
+          "name": "A Daughter's Name",
+          "source": "The miner's broken pick",
+          "text": "The miner teaches his daughter to hold the pick safely. He says her name again and again so she will know it even if the dark takes his own. The memory enters you; your legs buckle beside the reservoir."
+        },
+        "strain": 2,
+        "flag": "traceQuarry",
+        "next": "lowerLift"
+      }
     ]
   },
   "hearing": {
-    "chapter": 3,
+    "chapter": 14,
     "kicker": "The Crown's hearing",
     "title": "A Debt Read Aloud",
     "subtitle": "The law is a story told by whoever holds the book.",
@@ -441,7 +496,7 @@ const scenes={
           "Ilyra": 2
         },
         "flag": "accused",
-        "next": "sluice"
+        "next": "kestQuarters"
       },
       {
         "label": "Give Kest a false account while arranging the witnesses' escape.",
@@ -453,7 +508,7 @@ const scenes={
           "Sella": 2
         },
         "flag": "deceived",
-        "next": "sluice"
+        "next": "kestQuarters"
       },
       {
         "label": "Challenge him to enforce his law in front of the people he claims to protect.",
@@ -466,7 +521,7 @@ const scenes={
           "Halen": 1
         },
         "flag": "defied",
-        "next": "sluice"
+        "next": "kestQuarters"
       },
       {
         "label": "Ask what memory Kest surrendered to earn his office.",
@@ -478,13 +533,24 @@ const scenes={
           "Halen": 1
         },
         "flag": "kestSon",
-        "next": "sluice"
+        "next": "kestQuarters"
       },
-      {"label":"Read the memory caught in Kest's discarded court seal.","hint":"Memory craft · Search the object he touched while speaking of order. Leaves you exposed and exhausted.","memoryTrace":{"name":"The Boy Without a Face","source":"Kest's court seal","text":"A boy runs towards a man in a clean coat. The man kneels, but the boy's face is already blurred. Kest's hand closes over the seal. You feel his grief as if it were your own, and the borrowed emotion leaves you gasping."},"strain":2,"flag":"traceHearing","next":"sluice"}
+      {
+        "label": "Read the memory caught in Kest's discarded court seal.",
+        "hint": "Memory craft · Search the object he touched while speaking of order. Leaves you exposed and exhausted.",
+        "memoryTrace": {
+          "name": "The Boy Without a Face",
+          "source": "Kest's court seal",
+          "text": "A boy runs towards a man in a clean coat. The man kneels, but the boy's face is already blurred. Kest's hand closes over the seal. You feel his grief as if it were your own, and the borrowed emotion leaves you gasping."
+        },
+        "strain": 2,
+        "flag": "traceHearing",
+        "next": "kestQuarters"
+      }
     ]
   },
   "sluice": {
-    "chapter": 3,
+    "chapter": 17,
     "kicker": "Beneath the Crown road",
     "title": "The Last Collection",
     "subtitle": "A machine can be stopped. A debt must still be paid.",
@@ -517,7 +583,7 @@ const scenes={
           "Sella": 1
         },
         "flag": "villageChoice",
-        "next": "ending"
+        "next": "wheelRoom"
       },
       {
         "label": "Let Sella send the phials downriver, beyond the valley.",
@@ -529,7 +595,7 @@ const scenes={
           "Sella": 2
         },
         "flag": "downriver",
-        "next": "ending"
+        "next": "wheelRoom"
       },
       {
         "label": "Take Kest's place at the wheel and keep the reservoir under one keeper.",
@@ -541,7 +607,7 @@ const scenes={
           "Halen": 1
         },
         "flag": "keeper",
-        "next": "ending"
+        "next": "wheelRoom"
       },
       {
         "label": "Unmake the entire memory system.",
@@ -549,7 +615,7 @@ const scenes={
         "success": "You do not touch the wheel. You reach past it—past the glass, the iron, the Crown seals, and the old bargains holding the reservoir together. The whole system comes apart in the air. Every phial bursts at once, but the memories do not spill randomly: they fly towards the people they were taken from, finding their owners like sparks finding dry tinder. The quarry splits from roof to foundation. Kest's command dies in his throat. The power is absolute. The price is not. Three memories vanish from you in the same instant: the face of the first person who loved you, the sound of your own laughter, and the reason you once feared being alone. You remain standing, but you no longer know what those losses mean.",
         "spellCost": 3,
         "flag": "destroyedByUnmaking",
-        "next": "ending"
+        "next": "wheelRoom"
       },
       {
         "label": "Open the main sluice and destroy the mechanism.",
@@ -562,13 +628,24 @@ const scenes={
           "Sella": 1
         },
         "flag": "destroyed",
-        "next": "ending"
+        "next": "wheelRoom"
       },
-      {"label":"Draw the oldest memory from the sluice wheel's wooden grip.","hint":"Memory craft · Touch the object that has carried generations of hands. Leaves you exposed and exhausted.","memoryTrace":{"name":"The First Keeper","source":"The sluice wheel's wooden grip","text":"A keeper turns the wheel while villagers pass jars down a line. The keeper whispers that the memories must be returned one day. The memory settles inside you. For a moment, you cannot tell whether your heart is beating or the wheel is turning."},"strain":2,"flag":"traceSluice","next":"ending"}
+      {
+        "label": "Draw the oldest memory from the sluice wheel's wooden grip.",
+        "hint": "Memory craft · Touch the object that has carried generations of hands. Leaves you exposed and exhausted.",
+        "memoryTrace": {
+          "name": "The First Keeper",
+          "source": "The sluice wheel's wooden grip",
+          "text": "A keeper turns the wheel while villagers pass jars down a line. The keeper whispers that the memories must be returned one day. The memory settles inside you. For a moment, you cannot tell whether your heart is beating or the wheel is turning."
+        },
+        "strain": 2,
+        "flag": "traceSluice",
+        "next": "wheelRoom"
+      }
     ]
   },
   "ending": {
-    "chapter": 3,
+    "chapter": 20,
     "kicker": "After the winter tithe",
     "title": "What Remains of Us",
     "subtitle": "No account can make a life come out even.",
@@ -624,7 +701,609 @@ const scenes={
         },
         "ending": "The Keeper Below"
       },
-      {"label":"Attempt the Last Unmaking, accepting only memories freely offered.","hint":"Unmaking · Destroy the system and let those who trust you decide whether to anchor you.","requires":"destroyedByUnmaking","donation":true,"success":"You accept no memory that has not been freely offered. The willing step forward; the others keep what is theirs.","fail":"No one can be made to give what is theirs.","ending":"The Last Unmaking"}
+      {
+        "label": "Attempt the Last Unmaking, accepting only memories freely offered.",
+        "hint": "Unmaking · Destroy the system and let those who trust you decide whether to anchor you.",
+        "requires": "destroyedByUnmaking",
+        "donation": true,
+        "success": "You accept no memory that has not been freely offered. The willing step forward; the others keep what is theirs.",
+        "fail": "No one can be made to give what is theirs.",
+        "ending": "The Last Unmaking"
+      }
+    ]
+  },
+  "ashYard": {
+    "chapter": 4,
+    "kicker": "The reeve's ash yard",
+    "title": "What the Ledger Burned",
+    "subtitle": "A village can hide its records. It cannot hide the smoke.",
+    "paragraphs": [
+      "The old reeve's yard sits behind the mill, fenced with wagon spokes. Someone burned papers here recently; ash still clings to the snow in black feathers. Ilyra arrives carrying a shovel and no explanation.",
+      "<em>“The ledger you were promised is not the ledger you need,”</em> she says. <em>“The dead reeve kept two. One for the Crown. One for the people who came to him after their memories were taken.”</em>",
+      "She shows you a half-burned page. Beside each name is a quantity of grain, then a second figure written in a different hand: a year, a face, a voice. The Crown's accounts have been measuring lives as if they were sacks of flour.",
+      "A boy watches from the fence. He is the child from the gate. He asks whether you found his mother. Ilyra does not answer for you."
+    ],
+    "conditionalParagraphs": [],
+    "question": "What do you do with the surviving records?",
+    "options": [
+      {
+        "label": "Ask Ilyra to tell you why she kept the second ledger.",
+        "hint": "Presence · Let her speak without turning confession into a trial.",
+        "success": "Ilyra admits she began keeping the names after her own brother returned from the tithe unable to recognise their mother. She gives you the surviving pages.",
+        "fail": "Ilyra closes the book. She will not let another official turn her grief into evidence.",
+        "effect": {
+          "Ilyra": 1
+        },
+        "flag": "secondLedger",
+        "next": "chapel"
+      },
+      {
+        "label": "Question the boy about the woman at the gate.",
+        "hint": "Guile · Listen to the person everyone else keeps speaking over.",
+        "success": "The boy remembers his mother's song, but not her face. He says she left a button in his pocket so he would know she had been real.",
+        "fail": "He retreats behind the fence. You have made him feel like another witness under examination.",
+        "effect": {
+          "Sella": 1
+        },
+        "flag": "boyGrief",
+        "next": "chapel"
+      },
+      {
+        "label": "Search the ash for a memory the fire failed to consume.",
+        "hint": "Memory craft · Extraction leaves you weak and open to attack.",
+        "memoryTrace": {
+          "name": "The Reeve's Last Account",
+          "source": "A half-burned ledger clasp",
+          "text": "The dead reeve sits alone, copying names by candlelight. He pauses over one entry, presses his thumb to it, and whispers, 'I am sorry I could not keep you.' The memory breaks. Your legs tremble; the cold seems to enter your bones."
+        },
+        "strain": 2,
+        "flag": "traceAshYard",
+        "next": "chapel"
+      }
+    ]
+  },
+  "infirmary": {
+    "chapter": 6,
+    "kicker": "The infirmary",
+    "title": "A Body That Remembers",
+    "subtitle": "Halen can mend a wound. He cannot promise what will grow around it.",
+    "paragraphs": [
+      "The infirmary occupies the chapel's old vestry. Its shelves hold boiled linen, bitter herbs and small bowls of salt. Halen has washed his hands three times since you arrived. They still shake.",
+      "He examines your pulse without asking permission. <em>“Your heart is racing. Your pupils are slow to settle. Did you touch the glass?”</em> When you mention the objects, he looks at you as if you have confessed to drinking from a grave.",
+      "<em>“Memory extraction is not meant to be done by a living body,”</em> he says. <em>“The glass draws the impression out. The operator guides it. You are letting the memory pass through you.”</em> He stops there, unwilling to finish the thought.",
+      "Outside, a patient calls for a sister whose name has been removed from the tithe rolls. Halen turns towards the sound, then back to you. For once, he seems unable to choose which person needs him more."
+    ],
+    "conditionalParagraphs": [],
+    "question": "How do you respond to Halen's warning?",
+    "options": [
+      {
+        "label": "Let him examine the strain and accept his treatment.",
+        "hint": "Trust · Recovery may cost time, but not another memory.",
+        "success": "Halen binds your wrists in cool linen and makes you drink a bitter tonic. The shaking eases. He refuses payment.",
+        "fail": "He cannot make the weakness vanish, but he stays until your breathing steadies.",
+        "effect": {
+          "Halen": 1
+        },
+        "flag": "treated",
+        "next": "ferry"
+      },
+      {
+        "label": "Demand that he explain why the body should not retain a memory.",
+        "hint": "Lore · Make him confront what he knows.",
+        "success": "He says the body is supposed to reject an extracted impression. The glass is a container; the operator is only a conduit. If the memory remains, something has gone wrong—or changed.",
+        "fail": "He says he has never seen a case like yours and will not pretend otherwise.",
+        "effect": {
+          "Halen": 1
+        },
+        "flag": "bodyQuestion",
+        "next": "ferry"
+      },
+      {
+        "label": "Take the memory from the empty medicine bottle beside his bed.",
+        "hint": "Memory craft · You can barely stand; another extraction may leave you helpless.",
+        "memoryTrace": {
+          "name": "The Night Halen Began",
+          "source": "Halen's empty medicine bottle",
+          "text": "Halen kneels beside a woman whose face is hidden by fever. He promises he can take the pain without taking her name. The memory fractures on the sound of his own voice. You slump against the bedframe, unable to lift your head."
+        },
+        "strain": 2,
+        "flag": "traceInfirmary",
+        "next": "ferry"
+      }
+    ]
+  },
+  "ferry": {
+    "chapter": 7,
+    "kicker": "The northern ferry",
+    "title": "A Passage with No Names",
+    "subtitle": "Sella knows every crossing. She has forgotten why she first learned them.",
+    "paragraphs": [
+      "Sella's ferry is pulled up beneath a willow whose roots hang into the black water. The boat is narrow, patched with three kinds of wood and marked with no name. She checks the rope twice before speaking.",
+      "<em>“I can get you to the old salt road without passing the Crown post,”</em> she says. <em>“But you should know what I sold. Not just jars. I sold the memory of a man's wedding day because he asked me to. Then I sold two more because I needed the money. The asking did not make it clean.”</em>",
+      "She tells you she has carried people out of the valley who could no longer remember their children. Some asked to be left behind. Some begged her to take them anyway. She has never found a rule that makes those choices easy.",
+      "When she offers you the boat, her fingers remain on the rope. <em>“I will take you across. I will not promise to like what you do when we reach the other bank.”</em>"
+    ],
+    "conditionalParagraphs": [],
+    "question": "What do you ask of Sella?",
+    "options": [
+      {
+        "label": "Ask her to ferry the boy and the other vulnerable villagers first.",
+        "hint": "Compassion · Put the people at risk ahead of the investigation.",
+        "success": "Sella nods once. She will make the crossing before dawn and bring back whoever can travel.",
+        "fail": "She agrees to try, but warns that the patrols may reach the bank first.",
+        "effect": {
+          "Sella": 2
+        },
+        "flag": "evacuation",
+        "next": "saltRoad"
+      },
+      {
+        "label": "Ask her to show you the route used to move the phials.",
+        "hint": "Guile · Follow the smuggling trail.",
+        "success": "She marks a path through reed beds and a collapsed toll-house. The Crown has been moving memories under sacks of salt.",
+        "fail": "She gives you the route but withholds the names of the people who paid her.",
+        "effect": {
+          "Sella": 1
+        },
+        "flag": "smugglerRoute",
+        "next": "saltRoad"
+      },
+      {
+        "label": "Draw a memory from the ferry's worn handrail.",
+        "hint": "Memory craft · The crossing has carried more than passengers.",
+        "memoryTrace": {
+          "name": "The Crossing Home",
+          "source": "The ferry's polished handrail",
+          "text": "A woman grips this rail while a child sleeps against her shoulder. On the far bank, someone waits with a lantern. The woman laughs in relief—and then the memory turns, showing the same bank empty years later. You return with your stomach lurching and your arms weak."
+        },
+        "strain": 2,
+        "flag": "traceFerry",
+        "next": "saltRoad"
+      }
+    ]
+  },
+  "saltRoad": {
+    "chapter": 8,
+    "kicker": "The old salt road",
+    "title": "The White Quiet",
+    "subtitle": "The valley's silence is not an absence. It is something being stored.",
+    "paragraphs": [
+      "The old salt road climbs between white banks where no grass grows. The snow here does not melt beneath the sun. It is ground salt, packed hard by generations of carts.",
+      "Names have been scratched into the roadside stones. Some are crossed out. Others have been written again and again, as if the person who carved them feared the stone might forget. A child's rhyme drifts across the road, though no child is visible.",
+      "Your own extracted memories stir at the sound. The song from the brass button returns without warning. You know the next line now. You do not remember learning it. The tune has settled somewhere beneath your thoughts.",
+      "At the crest, a Crown cart lies overturned. Its driver is alive, but he cannot remember why he was carrying six empty phials towards the quarry. A fresh boot print leads down the slope."
+    ],
+    "conditionalParagraphs": [],
+    "question": "How do you deal with the stranded driver?",
+    "options": [
+      {
+        "label": "Help him and ask what he remembers of the route.",
+        "hint": "Presence · Treat him as a person, not a useful witness.",
+        "success": "He remembers the cart's destination after you give him water. He says the quarry's lower lift has been operating at night.",
+        "fail": "He cannot recover the route, but he gives you the Crown seal from the cart.",
+        "effect": {
+          "Ilyra": 1
+        },
+        "flag": "driverHelped",
+        "next": "quarry"
+      },
+      {
+        "label": "Search the cart for dispatch papers and phial numbers.",
+        "hint": "Guile · Secure evidence before the patrol returns.",
+        "success": "The papers list shipments from the chapel and a second destination beneath the quarry: the Hall of Impressions.",
+        "fail": "The papers are soaked, but a route-mark remains legible.",
+        "flag": "cartEvidence",
+        "next": "quarry"
+      },
+      {
+        "label": "Touch the empty phial and draw out the trace it retained.",
+        "hint": "Memory craft · Even an emptied vessel can remember what it carried.",
+        "memoryTrace": {
+          "name": "The Cart's Burden",
+          "source": "An empty Crown phial",
+          "text": "A collector pours a memory into the glass. It is not a face or a voice but a child's terror, compressed until it fits. The collector seals it with a Crown stamp. The trace hits you like a fever; your knees strike the salt road."
+        },
+        "strain": 2,
+        "flag": "traceSaltRoad",
+        "next": "quarry"
+      }
+    ]
+  },
+  "lowerLift": {
+    "chapter": 10,
+    "kicker": "The quarry's lower lift",
+    "title": "Below the First Silence",
+    "subtitle": "The deeper the shaft, the more carefully the walls have been taught to forget.",
+    "paragraphs": [
+      "The lower lift descends beneath the public quarry. Its cage is built for ore, but the floor is lined with felt to protect the phials. Someone has carved tally marks into the iron. There are too many to count at a glance.",
+      "A young miner named Orven waits beside the brake. His sister is among the names on the shipment list. He has been keeping the lift moving because the Crown promised to return her memory if he cooperated.",
+      "<em>“I know what they take,”</em> he says. <em>“I just thought I could keep the rest of her safe. She still knows my face. Most days.”</em> He asks whether freeing the reservoir will give her everything back, or only the pain.",
+      "The lift shudders. From below comes a sound like hundreds of people trying to speak through a closed door."
+    ],
+    "conditionalParagraphs": [],
+    "question": "What do you tell Orven?",
+    "options": [
+      {
+        "label": "Tell him the truth: you cannot promise what will return.",
+        "hint": "Honesty · Do not offer certainty you do not possess.",
+        "success": "Orven accepts the uncertainty and opens the brake. He will help you reach the lower works.",
+        "fail": "He does not trust you, but he cannot bear to keep the lift running.",
+        "effect": {
+          "Halen": 1
+        },
+        "flag": "orvenTruth",
+        "next": "glassGallery"
+      },
+      {
+        "label": "Promise you will find his sister's memory.",
+        "hint": "Presence · Give him hope, knowing the promise may break.",
+        "success": "He believes you and gives you the lift key. The promise weighs more than the iron.",
+        "fail": "He asks you not to make promises like the Crown did.",
+        "effect": {
+          "Ilyra": 1
+        },
+        "flag": "orvenPromise",
+        "next": "glassGallery"
+      },
+      {
+        "label": "Extract the last impression from the lift's brake handle.",
+        "hint": "Memory craft · The operator's hands left their fear in the iron.",
+        "memoryTrace": {
+          "name": "The Lift That Would Not Stop",
+          "source": "The lower lift's brake handle",
+          "text": "A miner holds the brake while a cage descends. Someone below screams his name. He pulls until the skin tears from his palm, but the cage keeps moving. The memory releases you into a wave of nausea; the shaft seems to tilt."
+        },
+        "strain": 2,
+        "flag": "traceLift",
+        "next": "glassGallery"
+      }
+    ]
+  },
+  "glassGallery": {
+    "chapter": 11,
+    "kicker": "The Hall of Impressions",
+    "title": "A Thousand Borrowed Rooms",
+    "subtitle": "The Crown has built a museum out of lives that cannot remember themselves.",
+    "paragraphs": [
+      "The Hall of Impressions is cut into the quarry wall. Glass panels line the chamber from floor to ceiling. Behind each one, a memory moves in slow, repeating light: a wedding dance, a harvest, a child learning to write, a man saying goodbye at a door.",
+      "Some panels are labelled with names. Most are marked only with numbers. The Crown has sorted them by usefulness: loyalty, grief, courage, obedience. A person's life has become a catalogue of reactions.",
+      "You recognise the song from the button. You recognise the ferry's lantern. You recognise the miner's hands. The memories are not merely available to you; they are becoming familiar, like rooms in a house you have lived in for years.",
+      "A panel flickers as you pass. For one breath, the reflection in the glass moves a moment after you do."
+    ],
+    "conditionalParagraphs": [],
+    "question": "What do you do in the Hall?",
+    "options": [
+      {
+        "label": "Copy the names and return them to Ilyra's second ledger.",
+        "hint": "Restitution · Preserve the people behind the numbers.",
+        "success": "You copy dozens of names. The list will let the villagers identify which memories were taken from them.",
+        "fail": "The labels begin to blur, but you preserve enough to prove the scale of the theft.",
+        "effect": {
+          "Ilyra": 1
+        },
+        "flag": "namesCopied",
+        "next": "surgeonRoom"
+      },
+      {
+        "label": "Open one panel and release the memory inside.",
+        "hint": "Lore · Risk destabilising the gallery to free one person.",
+        "success": "The panel opens. A woman's memory of her wedding returns to the world, and somewhere above you someone begins to cry.",
+        "fail": "The panel cracks but does not open. The memory inside begins to flicker wildly.",
+        "effect": {
+          "Sella": 1
+        },
+        "flag": "panelOpened",
+        "next": "surgeonRoom"
+      },
+      {
+        "label": "Touch the glass and draw a memory into yourself.",
+        "hint": "Memory craft · The gallery presses against your mind.",
+        "memoryTrace": {
+          "name": "The Room of Summer",
+          "source": "A panel labelled only 7-19",
+          "text": "A family sits beneath a plum tree in summer. A father teaches his daughter to whistle; she cannot do it and laughs until she hiccups. The memory does not fade when you release the glass. It settles behind your own childhood, and you stagger away frightened by how naturally it fits."
+        },
+        "strain": 2,
+        "flag": "traceGallery",
+        "next": "surgeonRoom"
+      }
+    ]
+  },
+  "surgeonRoom": {
+    "chapter": 12,
+    "kicker": "The surgeon's room",
+    "title": "The Man Who Chose the Needle",
+    "subtitle": "Halen's confession is not an absolution. It is the first honest thing he has offered.",
+    "paragraphs": [
+      "Halen has followed you below. He stands in a room full of clean instruments and dirty glass. A small phial hangs from a cord around his neck. He has not let it touch the floor.",
+      "<em>“Mara asked me to take one memory,”</em> he says. <em>“The pain of the fever. I took more. I told myself I was saving her life. Then I took the memory of her face because I could not bear to watch her forget me.”</em>",
+      "He explains that the Crown taught him to use the glass, but did not force his hand each time. He could have stopped. He could have told the families what the procedure cost. He did neither.",
+      "<em>“If you break the reservoir, I may remember every choice I made,”</em> he says. <em>“I am afraid of that. I am more afraid that you will decide I deserve to remain empty.”</em>"
+    ],
+    "conditionalParagraphs": [],
+    "question": "What do you ask Halen to do?",
+    "options": [
+      {
+        "label": "Ask him to help return the memories, then answer for his choices.",
+        "hint": "Accountability · Repair does not erase responsibility.",
+        "success": "Halen gives you the phial and agrees to testify. He does not ask you to forgive him.",
+        "fail": "He hesitates, but leaves the phial within reach.",
+        "effect": {
+          "Halen": 2
+        },
+        "flag": "halenTestimony",
+        "next": "minersCamp"
+      },
+      {
+        "label": "Tell him to keep Mara's memory until he can face it.",
+        "hint": "Mercy · Do not force a man to surrender his last anchor.",
+        "success": "Halen grips the phial and nods. He will help open the reservoir, but the memory remains his.",
+        "fail": "He cannot meet your eyes. The phial stays hidden beneath his shirt.",
+        "effect": {
+          "Halen": 1
+        },
+        "flag": "keptJar",
+        "next": "minersCamp"
+      },
+      {
+        "label": "Draw the memory from the instrument he used on Mara.",
+        "hint": "Memory craft · Learn the truth, but bear its physical cost.",
+        "memoryTrace": {
+          "name": "The Last Morning",
+          "source": "Halen's memory-extraction needle",
+          "text": "Mara sits by a window and asks Halen to remember the smell of rain for her. He says he will. His hand brings the needle forward. You feel his terror, his love and his decision as one crushing weight. Your body folds around the memory."
+        },
+        "strain": 2,
+        "flag": "traceHalen",
+        "next": "minersCamp"
+      }
+    ]
+  },
+  "minersCamp": {
+    "chapter": 13,
+    "kicker": "The miners' camp",
+    "title": "Those Who Stayed Below",
+    "subtitle": "Not everyone who stayed was loyal. Some simply had nowhere left to go.",
+    "paragraphs": [
+      "The miners' camp is a row of low shelters beside the old ventilation shaft. People have tied scraps of cloth to the doors so they can recognise their own rooms. Many cannot remember which shelter they were assigned.",
+      "Orven finds his sister sitting beside a cold stove. She knows his face but not his name. He tells her anyway, slowly, as if the syllables might become familiar through repetition.",
+      "Several miners want the reservoir opened immediately. Others fear that the memories inside will return as pain, or that the Crown will punish the whole camp. Their argument is not about whether the system is cruel. It is about who will have to live with what comes after.",
+      "One miner places a small wooden horse on the table. <em>“My daughter made this,”</em> he says. <em>“I don't remember her hands. I kept the horse because I thought the wood might.”</em>"
+    ],
+    "conditionalParagraphs": [],
+    "question": "How do you answer the miners?",
+    "options": [
+      {
+        "label": "Let the miners choose representatives to stand at the sluice.",
+        "hint": "Presence · Make the people affected part of the decision.",
+        "success": "They choose Orven and two older workers. The camp will not be spoken for by the Crown or by you.",
+        "fail": "The vote is uneasy, but the miners agree to send witnesses.",
+        "effect": {
+          "Ilyra": 1
+        },
+        "flag": "minersCouncil",
+        "next": "hearing"
+      },
+      {
+        "label": "Ask Halen to explain the risks before anyone votes.",
+        "hint": "Lore · Put the truth ahead of a comforting promise.",
+        "success": "Halen describes the possible return of grief, confusion and lost attachment. The miners listen, even when they hate him for it.",
+        "fail": "His confession turns the camp against him, but the risks are now known.",
+        "effect": {
+          "Halen": 1
+        },
+        "flag": "risksExplained",
+        "next": "hearing"
+      },
+      {
+        "label": "Extract the memory held in the wooden horse.",
+        "hint": "Memory craft · A small toy can carry a whole life.",
+        "memoryTrace": {
+          "name": "The Wooden Horse",
+          "source": "The miner's daughter's wooden horse",
+          "text": "A little girl carves a horse with a blunt knife. Her father holds the wood steady and pretends not to notice when she cuts his thumb. She gives it to him with great ceremony. The tenderness is almost unbearable. You sink to one knee as the memory takes hold."
+        },
+        "strain": 2,
+        "flag": "traceHorse",
+        "next": "hearing"
+      }
+    ]
+  },
+  "kestQuarters": {
+    "chapter": 15,
+    "kicker": "The Crown's field quarters",
+    "title": "A Father's Empty Place",
+    "subtitle": "Kest has made a philosophy out of the one thing he cannot bear to remember.",
+    "paragraphs": [
+      "Kest's quarters are a canvas room set apart from the soldiers. There is a narrow bed, a clean writing desk and a child's wooden cup. He has kept it polished, though the wood is split along one side.",
+      "He does not deny the memory in the court seal. His son was taken during a border uprising. Kest surrendered the boy's face to the Crown in exchange for a promise that the village where he lived would not be burned.",
+      "<em>“I chose one life against a hundred,”</em> he says. <em>“You may call that cowardice. I call it arithmetic performed by someone who had to remain alive afterwards.”</em>",
+      "He asks you whether you would destroy a system that has done terrible things if you knew the collapse might return every stolen grief at once. He does not ask whether the system is just. He asks who will carry the consequences."
+    ],
+    "conditionalParagraphs": [],
+    "question": "What do you say to Kest?",
+    "options": [
+      {
+        "label": "Tell him the choice was his, and the victims never consented.",
+        "hint": "Steel · Refuse to let necessity erase responsibility.",
+        "success": "Kest accepts the accusation. He gives you the field seal, though he warns that the Crown will call you a murderer.",
+        "fail": "He dismisses you, but leaves the seal where you can take it.",
+        "effect": {
+          "Ilyra": 1
+        },
+        "flag": "kestConfronted",
+        "next": "nameArchive"
+      },
+      {
+        "label": "Ask him to help identify the memories taken under his orders.",
+        "hint": "Guile · Turn his authority towards restitution.",
+        "success": "He gives you the shipment register and the names of two collectors who can testify.",
+        "fail": "He gives you one page, then burns the rest before you can stop him.",
+        "effect": {
+          "Sella": 1
+        },
+        "flag": "kestRegister",
+        "next": "nameArchive"
+      },
+      {
+        "label": "Read the memory held in his son's wooden cup.",
+        "hint": "Memory craft · The truth may hurt both of you.",
+        "memoryTrace": {
+          "name": "The Cup at the Window",
+          "source": "Kest's son's wooden cup",
+          "text": "A boy drinks watered cider from this cup and asks his father to stay until the rain stops. Kest promises he will. The memory breaks before the boy's face appears, but the warmth of his small hand remains in your palm. Kest turns away as you stagger."
+        },
+        "strain": 2,
+        "flag": "traceKestCup",
+        "next": "nameArchive"
+      }
+    ]
+  },
+  "nameArchive": {
+    "chapter": 16,
+    "kicker": "The archive of names",
+    "title": "The Body Is Keeping Them",
+    "subtitle": "The revelation is not that you can hold more memories. It is that you have already become a place where they live.",
+    "paragraphs": [
+      "The archive lies behind the hearing chamber. Its shelves contain no glass, only ledgers written in the hands of collectors who are long dead. Each page records a person, the memory removed, the vessel that carried it and the date the vessel was emptied.",
+      "You search for the memories you extracted from objects. There are no matching entries. The objects were never part of the Crown's collection. They were only traces—impressions left in ordinary things by people who had lived beside them.",
+      "Then you find your own name. It appears in a column headed <em>unregistered receptacle</em>. Beside it, someone has recorded a list of memories you never surrendered: the song at the oven, the crossing, the wooden horse, the summer tree. The dates match the moments you drew them out.",
+      "Halen reads the page twice. <em>“The body should have rejected them,”</em> he whispers. <em>“It didn't. You are not carrying memories like a jar. Your body has learned to keep them. It is changing around them.”</em>",
+      "You feel the memories answer one another inside you. The child beneath the plum tree knows the song from the road. The miner's daughter knows the ferry lantern. Your body has begun making a single living pattern from lives that never met."
+    ],
+    "conditionalParagraphs": [],
+    "question": "What do you do with the page bearing your name?",
+    "options": [
+      {
+        "label": "Keep it and demand that Halen help you understand the change.",
+        "hint": "Lore · Learn what your body is becoming.",
+        "success": "Halen agrees to study the page with you. He cannot reverse the change, but he can help you recognise when a memory is speaking through you.",
+        "fail": "He has no answer. You keep the page anyway.",
+        "effect": {
+          "Halen": 1
+        },
+        "flag": "bodyRevealed",
+        "next": "sluice"
+      },
+      {
+        "label": "Give the page to Ilyra so the Crown cannot claim you as property.",
+        "hint": "Presence · Refuse to let your body become another entry in their ledger.",
+        "success": "Ilyra folds the page into the second ledger and writes your name among the living, not the inventory.",
+        "fail": "She cannot promise the Crown will stop hunting you, but she hides the page.",
+        "effect": {
+          "Ilyra": 1
+        },
+        "flag": "pageHidden",
+        "next": "sluice"
+      },
+      {
+        "label": "Touch the ink and let the archive's final memory enter you.",
+        "hint": "Memory craft · The strain is severe, but the record may reveal the first vessel.",
+        "memoryTrace": {
+          "name": "The First Vessel",
+          "source": "The archive's iron index",
+          "text": "A keeper stands in a room before the quarry was built. They press a hand to their chest and say, 'The body remembers what the glass cannot keep.' The image fractures into a thousand overlapping voices. You collapse against the shelves, but the memory remains inside you."
+        },
+        "strain": 2,
+        "flag": "traceArchive",
+        "next": "sluice"
+      }
+    ]
+  },
+  "wheelRoom": {
+    "chapter": 18,
+    "kicker": "The wheel chamber",
+    "title": "The Machine's First Promise",
+    "subtitle": "The mechanism was built to return memories. The Crown changed what it was for.",
+    "paragraphs": [
+      "The wheel chamber is older than the quarry. Its stones bear marks from a time before the Crown's seals, when the valley stored memories only long enough to return them to the people who had asked for help.",
+      "At the centre stands a wooden wheel with a grip polished by generations of hands. The iron locks fitted around it are newer. Beneath the iron, you can see older carvings: names, dates and a promise repeated in several hands—<em>NO MEMORY SHALL BE KEPT WITHOUT ITS OWNER.</em>",
+      "Kest arrives behind you. He has brought no soldiers. He carries the child's cup from his quarters and sets it beside the wheel. <em>“If I help you, I cannot ask for my son back,”</em> he says. <em>“I can only help you stop doing this to other people.”</em>",
+      "The wheel begins turning by itself. The memories inside you answer it. For the first time, you understand that your body is not merely storing them. It is connecting them, giving them a place to remain when the glass is gone."
+    ],
+    "conditionalParagraphs": [],
+    "question": "How do you prepare the wheel?",
+    "options": [
+      {
+        "label": "Restore the old promise and let the villagers hold the locks.",
+        "hint": "Restitution · Put ownership back in the hands of the living.",
+        "success": "The old carvings brighten beneath the iron. Ilyra calls the witnesses forward, and the locks begin to loosen.",
+        "effect": {
+          "Ilyra": 1,
+          "Sella": 1
+        },
+        "flag": "oldPromise",
+        "next": "threshold"
+      },
+      {
+        "label": "Ask Kest to turn the wheel with you.",
+        "hint": "Reconciliation · Make him take responsibility without pretending he is forgiven.",
+        "success": "Kest puts his hand beside yours. The wheel slows, and he does not look away from the names carved into it.",
+        "effect": {
+          "Halen": 1
+        },
+        "flag": "kestHelps",
+        "next": "threshold"
+      },
+      {
+        "label": "Draw the memory from the wheel's wooden grip.",
+        "hint": "Memory craft · This is the oldest object you have touched. The cost will be heavy.",
+        "memoryTrace": {
+          "name": "The First Return",
+          "source": "The wheel's ancient wooden grip",
+          "text": "A keeper turns the wheel while a woman receives the memory of her daughter's voice. She laughs, then weeps, then says the keeper's name. The keeper answers, 'I will not keep it. I will only help you find it.' The memory floods your body. You fall hard against the stone, unable to move."
+        },
+        "strain": 2,
+        "flag": "traceWheel",
+        "next": "threshold"
+      }
+    ]
+  },
+  "threshold": {
+    "chapter": 19,
+    "kicker": "The threshold beneath the wheel",
+    "title": "What the Living May Give",
+    "subtitle": "The last door does not ask what you can take. It asks what others choose to offer.",
+    "paragraphs": [
+      "The wheel chamber opens into a circular room where the walls are lined with empty sockets. They were built for memory-glass, but the glass has been removed. The room feels less like a vault than a place prepared for witnesses.",
+      "Halen explains the final danger. If you unmake the Crown's bindings, your body may become the only vessel left capable of holding the memories long enough for them to return. It may also be consumed by the force passing through it.",
+      "<em>“You cannot make anyone save you,”</em> Ilyra says. <em>“And you cannot decide what their memories are worth.”</em> Sella stands beside the door, arms folded. <em>“If someone gives you something, it is theirs to give. If they keep it, you let them.”</em>",
+      "The three of them look at you. None offers a promise. The decision belongs to each of them, and the choice to make the Unmaking belongs to you."
+    ],
+    "conditionalParagraphs": [],
+    "question": "What do you ask before the final act?",
+    "options": [
+      {
+        "label": "Ask each person to decide privately whether they would offer a memory.",
+        "hint": "Consent · Leave the decision entirely with them.",
+        "success": "They withdraw to make their choices without pressure. Whatever they decide, you will not ask them to explain a refusal.",
+        "effect": {
+          "Ilyra": 1,
+          "Halen": 1,
+          "Sella": 1
+        },
+        "flag": "privateConsent",
+        "next": "ending"
+      },
+      {
+        "label": "Tell them no memory should be surrendered to save another system.",
+        "hint": "Conviction · You will face the cost without asking for anchors.",
+        "success": "They understand. None is asked to give up a part of themselves. The Unmaking will be yours alone.",
+        "flag": "noDonations",
+        "next": "ending"
+      },
+      {
+        "label": "Touch the empty socket and feel what the room remembers.",
+        "hint": "Memory craft · One last extraction before the choice.",
+        "memoryTrace": {
+          "name": "The Empty Place",
+          "source": "An empty memory-glass socket",
+          "text": "A woman places both hands on an empty socket and says, 'If it is mine, let it return. If it is not, let it go.' The room remembers every person who ever stood here. The force nearly tears your breath away, but the memory remains within you."
+        },
+        "strain": 2,
+        "flag": "traceThreshold",
+        "next": "ending"
+      }
     ]
   }
 };
@@ -636,9 +1315,12 @@ $("#relationships").innerHTML=Object.entries(state.relationships).filter(([n,v])
 function renderScene(id){
 const scene=scenes[id];if(!scene)return;
 state.scene=id;state.chapter=scene.chapter;
-$("#chapter-eyebrow").textContent="Act "+["","I","II","III"][scene.chapter]+" · "+scene.kicker;
+const act=scene.chapter<=7?1:scene.chapter<=14?2:3;
+const actRoman=["","I","II","III"][act];
+const actName=act===1?"THE VALE OF ORTHE":act===2?"THE MEMORY QUARRY":"THE LAST TREATY";
+$("#chapter-eyebrow").textContent="Act "+actRoman+" · Chapter "+scene.chapter+" · "+scene.kicker;
 $("#chapter-title").textContent=scene.title;$("#chapter-subtitle").textContent=scene.subtitle;
-$("#topchapter").textContent="ACT "+["","I","II","III"][scene.chapter]+" · "+(scene.chapter===1?"THE VALE OF ORTHE":scene.chapter===2?"THE MEMORY QUARRY":"THE WINTER TREATY");
+$("#topchapter").textContent="ACT "+actRoman+" · "+actName;
 document.title="The White Tithe — "+scene.title;
 renderStatus();
 const section=document.createElement("section");section.className="passage";
