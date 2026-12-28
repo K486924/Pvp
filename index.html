@@ -11,6 +11,9 @@
 <link rel="icon" href="./icons/pvp.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icons/pvp.svg">
 <title>PVР — The First Reach</title>
+<script>
+(()=>{const key='first-reach-awakening-seen-v1',fromCutscene=new URLSearchParams(location.search).get('fromCutscene')==='1';try{if(fromCutscene){localStorage.setItem(key,'1');return;}if(!localStorage.getItem(key)){localStorage.setItem(key,'1');location.replace('./cutscene.html');}}catch(e){console.warn('First-visit cutscene check failed:',e);}})();
+</script>
 <style>
 :root{color-scheme:dark;--gold:#d8b66a}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#91a98a;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#f1eee2;touch-action:none}canvas{display:block;width:100%;height:100%}
