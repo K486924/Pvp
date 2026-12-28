@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Last Reach — Forest Awakening Cutscene</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050a0b;font-family:Georgia,serif}canvas{display:block;width:100%;height:100%;touch-action:none}
+#fade{position:fixed;inset:0;background:#020506;opacity:1;pointer-events:none;transition:opacity 2.2s ease}
+#caption{position:fixed;left:50%;bottom:9%;transform:translateX(-50%);width:min(90%,680px);text-align:center;color:#e8e5d7;text-shadow:0 2px 8px #000;font-size:clamp(15px,2.5vw,22px);letter-spacing:.035em;opacity:0;transition:opacity .8s;pointer-events:none}
+#hint{position:fixed;right:14px;top:14px;color:#d4ddd7;background:#07100dcc;border:1px solid #c3d1c344;border-radius:8px;padding:8px 11px;font:12px system-ui,sans-serif;opacity:.75}
+#replay{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);border:1px solid #c9d6c977;border-radius:20px;background:#09130edb;color:#edf4e9;padding:10px 18px;font:13px system-ui,sans-serif;display:none}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="hint">CUTSCENE TEST · tap to skip</div><div id="caption"></div><div id="fade"></div><button id="replay">Replay cutscene</button>
+<script type="module">
+import * as THREE from 'three';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x15251f);scene.fog=new THREE.FogExp2(0x15251f,.035);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,180);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xb9d6ce,0x172016,1.45));
+const moon=new THREE.DirectionalLight(0xd8e6d9,2.0);moon.position.set(-7,13,5);scene.add(moon);
+const fill=new THREE.DirectionalLight(0x477c76,.8);fill.position.set(8,5,-9);scene.add(fill);
+const groundMat=new THREE.MeshStandardMaterial({color:0x263a2b,roughness:1});
+const ground=new THREE.Mesh(new THREE.CircleGeometry(48,80),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
+// Uneven forest floor patches and stones.
+for(let i=0;i<95;i++){const a=Math.random()*Math.PI*2,r=2+Math.random()*27,x=Math.cos(a)*r,z=Math.sin(a)*r;const m=new THREE.Mesh(new THREE.SphereGeometry(.18+Math.random()*.48,7,5),new THREE.MeshStandardMaterial({color:[0x344536,0x1c3025,0x4a4b39][i%3],roughness:1}));m.scale.y=.25;m.position.set(x,-.04,z);scene.add(m);}
+const treeMats=[0x263d30,0x304b38,0x1c332b].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+const trunkMat=new THREE.MeshStandardMaterial({color:0x3d382b,roughness:1});
+for(let i=0;i<105;i++){
+ const a=Math.random()*Math.PI*2,r=7+Math.random()*28,x=Math.cos(a)*r,z=Math.sin(a)*r,h=5+Math.random()*7;
+ const tree=new THREE.Group();tree.position.set(x,0,z);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.32,h*.55,7),trunkMat);trunk.position.y=h*.275;tree.add(trunk);
+ for(let j=0;j<3;j++){const crown=new THREE.Mesh(new THREE.ConeGeometry(1.15+j*.24,h*.43,7),treeMats[(i+j)%3]);crown.position.y=h*.42+j*h*.19;crown.scale.set(1+Math.random()*.25,1,1+Math.random()*.25);tree.add(crown);}
+ scene.add(tree);
+}
+// Player: simple readable adventurer silhouette, lying at the centre then rising.
+const player=new THREE.Group();player.position.set(0,0,0);scene.add(player);
+const cloth=new THREE.MeshStandardMaterial({color:0x34413c,roughness:.92}),skin=new THREE.MeshStandardMaterial({color:0xb58d70,roughness:.9}),dark=new THREE.MeshStandardMaterial({color:0x202722,roughness:.9});
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.72,5,9),cloth);torso.position.y=1.05;player.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,9),skin);head.position.set(0,1.78,.02);player.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.275,12,8,0,Math.PI*2,0,Math.PI*.58),dark);hair.position.copy(head.position);hair.position.y+=.06;player.add(hair);
+const armL=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.62,4,7),cloth),armR=armL.clone();armL.position.set(-.43,1.12,0);armR.position.set(.43,1.12,0);armL.rotation.z=-.6;armR.rotation.z=.6;player.add(armL,armR);
+const legL=new THREE.Mesh(new THREE.CapsuleGeometry(.15,.72,4,7),dark),legR=legL.clone();legL.position.set(-.19,.38,0);legR.position.set(.19,.38,0);player.add(legL,legR);
+// Star circle etched into earth, kept flat on the forest floor.
+const sigil=new THREE.Group();sigil.position.y=.012;scene.add(sigil);
+const sigilMat=new THREE.MeshBasicMaterial({color:0x9b633e,transparent:true,opacity:.9});
+function line(points,mat,r=.018){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],0,p[1])),false,'centripetal');const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(32,points.length*8),r,5,false),mat);sigil.add(mesh);}
+const circlePts=[];for(let i=0;i<=128;i++){const a=i/128*Math.PI*2;circlePts.push([2.0*Math.cos(a),2.0*Math.sin(a)]);}line(circlePts,sigilMat,.025);
+const innerPts=[];for(let i=0;i<=128;i++){const a=i/128*Math.PI*2;innerPts.push([1.72*Math.cos(a),1.72*Math.sin(a)]);}line(innerPts,sigilMat,.012);
+const star=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2===0?1.72:.72;star.push([r*Math.cos(a),r*Math.sin(a)]);}star.push(star[0]);line(star,sigilMat,.025);
+for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*2/5;const rune=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),sigilMat);rune.position.set(1.87*Math.cos(a),.012,1.87*Math.sin(a));sigil.add(rune);}
+// Small drifting pollen/mist motes.
+const moteGeo=new THREE.BufferGeometry(),motePos=new Float32Array(140*3);for(let i=0;i<140;i++){motePos[i*3]=(Math.random()-.5)*22;motePos[i*3+1]=Math.random()*5;motePos[i*3+2]=(Math.random()-.5)*22;}moteGeo.setAttribute('position',new THREE.BufferAttribute(motePos,3));const motes=new THREE.Points(moteGeo,new THREE.PointsMaterial({color:0xc8d8ba,size:.035,transparent:true,opacity:.48,depthWrite:false}));scene.add(motes);
+const caption=document.getElementById('caption'),fade=document.getElementById('fade'),replay=document.getElementById('replay');
+const look=new THREE.Vector3();let start=0,finished=false,skipped=false;
+function say(t){caption.textContent=t;caption.style.opacity=t?1:0;}
+function smooth(t){return t*t*(3-2*t);}
+function cameraAt(pos,target){camera.position.copy(pos);camera.lookAt(target);}
+function run(){start=performance.now()/1000;finished=false;skipped=false;replay.style.display='none';fade.style.transition='none';fade.style.opacity=1;caption.style.opacity=0;player.rotation.set(0,0,0);player.position.y=0;player.scale.set(1,1,1);cameraAt(new THREE.Vector3(0,1.12,.05),new THREE.Vector3(0,1.1,-2));}
+function finish(){finished=true;replay.style.display='block';say('The village is nowhere in sight.');}
+function update(){
+ requestAnimationFrame(update);const now=performance.now()/1000,t=now-start;
+ // Player lies still during the first-person wake-up, then rises and surveys the woods.
+ if(t<1.1){fade.style.opacity=1-t/1.1;cameraAt(new THREE.Vector3(0,1.08,.02),new THREE.Vector3(0,1.2,-2.5));}
+ else if(t<3.6){fade.style.opacity=0;const q=(t-1.1)/2.5;cameraAt(new THREE.Vector3(.02+Math.sin(q*2)*.025,1.08+Math.sin(q*4)*.018,.02),new THREE.Vector3(0,.1,-2.8));say('…Where am I?');}
+ else if(t<6.3){say('');const q=smooth((t-3.6)/2.7);cameraAt(new THREE.Vector3(0,1.1,.05),new THREE.Vector3(0,1.5,-2));camera.position.lerp(new THREE.Vector3(0,5.5,8.8),q);camera.lookAt(0,1.1,0);}
+ else if(t<9.2){const q=(t-6.3)/2.9;player.position.y=smooth(Math.min(1,q))*0.0;cameraAt(new THREE.Vector3(0,5.5,8.8),new THREE.Vector3(0,1.1,0));player.rotation.y=Math.sin(q*Math.PI*2)*.16;head.rotation.y=Math.sin(q*Math.PI*2)*.24;head.rotation.x=-.08;}
+ else if(t<13.5){const q=(t-9.2)/4.3;cameraAt(new THREE.Vector3(8.5-2.5*q,4.2,7.5-1.5*q),new THREE.Vector3(0,1.35,0));player.rotation.y=.2+Math.sin(q*Math.PI*2)*.2;head.rotation.y=Math.sin(q*Math.PI*2)*.3;say('Tall trees. No familiar paths. No sign of the village.');}
+ else {say('');finish();}
+ const p=moteGeo.attributes.position.array;for(let i=0;i<140;i++){p[i*3+1]+=.0025;if(p[i*3+1]>5)p[i*3+1]=.1;}moteGeo.attributes.position.needsUpdate=true;
+ renderer.render(scene,camera);
+}
+function skip(){if(finished)return;start=performance.now()/1000-13.5;}
+renderer.domElement.addEventListener('pointerdown',skip);replay.addEventListener('click',run);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));});
+run();update();
+</script>
+</body></html>
