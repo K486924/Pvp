@@ -800,10 +800,35 @@ function currentKnightTier(){return knightAdvancements>=5?5:knightAdvancements>=
 function playerLookOptions(cls,tier){return {cls,tier,female:characterLook.female,hairStyle:characterLook.hairStyle,hairColor:characterLook.hairColor,skinColor:characterLook.skinColor,clothingColors:{top:characterLook.topColor,bottom:characterLook.bottomColor,accent:characterLook.accentColor}};}
 // Starter Villager player character, taken directly from the class advancement lab.
 let player=createPeasant(playerLookOptions('starter',0));
-player.group.position.set(240,heightAt(240,220),220);
+player.group.position.set(500,heightAt(500,500),500);
 player.group.rotation.y=0;
 player.group.name='PLAYER_STARTER_VILLAGER';
 scene.add(player.group);
+
+// The awakening sigil remains on the ground at the exact gameplay spawn.
+const awakeningSigil=new THREE.Group();
+awakeningSigil.position.set(500,.012,500);
+scene.add(awakeningSigil);
+const awakeningSigilMaterial=new THREE.MeshStandardMaterial({color:0x554332,roughness:1,metalness:0});
+function addAwakeningSigilLine(points,radius){
+ const curve=new THREE.CatmullRomCurve3(points.map(point=>new THREE.Vector3(point[0],0,point[1])),false,'centripetal');
+ awakeningSigil.add(new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(48,points.length*8),radius,5,false),awakeningSigilMaterial));
+}
+for(const radius of [2.05,1.72]){
+ const points=[];
+ for(let i=0;i<=128;i++){const angle=i/128*Math.PI*2;points.push([radius*Math.cos(angle),radius*Math.sin(angle)]);}
+ addAwakeningSigilLine(points,radius>2?.025:.014);
+}
+const awakeningStar=[];
+for(let i=0;i<10;i++){const angle=-Math.PI/2+i*Math.PI/5,radius=i%2===0?1.72:.72;awakeningStar.push([radius*Math.cos(angle),radius*Math.sin(angle)]);}
+awakeningStar.push(awakeningStar[0]);
+addAwakeningSigilLine(awakeningStar,.026);
+for(let i=0;i<5;i++){
+ const angle=-Math.PI/2+i*Math.PI*2/5;
+ const rune=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),awakeningSigilMaterial);
+ rune.position.set(1.88*Math.cos(angle),.014,1.88*Math.sin(angle));
+ awakeningSigil.add(rune);
+}
 
 // Village NPCs use the separate NPC builder so the player's character module stays untouched.
 const villageNPCs=[];
