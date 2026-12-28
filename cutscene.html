@@ -60,14 +60,14 @@ const look=new THREE.Vector3();let start=0,finished=false,skipped=false;
 function say(t){caption.textContent=t;caption.style.opacity=t?1:0;}
 function smooth(t){return t*t*(3-2*t);}
 function cameraAt(pos,target){camera.position.copy(pos);camera.lookAt(target);}
-function run(){start=performance.now()/1000;finished=false;skipped=false;replay.style.display='none';fade.style.transition='none';fade.style.opacity=1;caption.style.opacity=0;player.rotation.set(0,0,0);player.position.y=0;player.scale.set(1,1,1);cameraAt(new THREE.Vector3(0,1.12,.05),new THREE.Vector3(0,1.1,-2));}
+function run(){start=performance.now()/1000;finished=false;skipped=false;replay.style.display='none';fade.style.transition='none';fade.style.opacity=1;caption.style.opacity=0;player.rotation.set(Math.PI/2,0,0);player.position.y=0;player.scale.set(1,1,1);cameraAt(new THREE.Vector3(0,1.12,.05),new THREE.Vector3(0,1.1,-2));}
 function finish(){finished=true;replay.style.display='block';say('The village is nowhere in sight.');}
 function update(){
  requestAnimationFrame(update);const now=performance.now()/1000,t=now-start;
  // Player lies still during the first-person wake-up, then rises and surveys the woods.
  if(t<1.1){fade.style.opacity=1-t/1.1;cameraAt(new THREE.Vector3(0,1.08,.02),new THREE.Vector3(0,1.2,-2.5));}
  else if(t<3.6){fade.style.opacity=0;const q=(t-1.1)/2.5;cameraAt(new THREE.Vector3(.02+Math.sin(q*2)*.025,1.08+Math.sin(q*4)*.018,.02),new THREE.Vector3(0,.1,-2.8));say('…Where am I?');}
- else if(t<6.3){say('');const q=smooth((t-3.6)/2.7);cameraAt(new THREE.Vector3(0,1.1,.05),new THREE.Vector3(0,1.5,-2));camera.position.lerp(new THREE.Vector3(0,5.5,8.8),q);camera.lookAt(0,1.1,0);}
+ else if(t<6.3){say('');const q=smooth((t-3.6)/2.7);player.rotation.x=Math.PI/2*(1-q);cameraAt(new THREE.Vector3(0,1.1,.05),new THREE.Vector3(0,1.5,-2));camera.position.lerp(new THREE.Vector3(0,5.5,8.8),q);camera.lookAt(0,1.1,0);}
  else if(t<9.2){const q=(t-6.3)/2.9;player.position.y=smooth(Math.min(1,q))*0.0;cameraAt(new THREE.Vector3(0,5.5,8.8),new THREE.Vector3(0,1.1,0));player.rotation.y=Math.sin(q*Math.PI*2)*.16;head.rotation.y=Math.sin(q*Math.PI*2)*.24;head.rotation.x=-.08;}
  else if(t<13.5){const q=(t-9.2)/4.3;cameraAt(new THREE.Vector3(8.5-2.5*q,4.2,7.5-1.5*q),new THREE.Vector3(0,1.35,0));player.rotation.y=.2+Math.sin(q*Math.PI*2)*.2;head.rotation.y=Math.sin(q*Math.PI*2)*.3;say('Tall trees. No familiar paths. No sign of the village.');}
  else {say('');finish();}
