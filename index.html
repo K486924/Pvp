@@ -616,10 +616,7 @@ addVillagePath(25,19,58,6);addVillagePath(-34,11,2.1,8);addVillagePath(-49,15,17
  for(const side of [-1,1]){const leaf=new THREE.Group();leaf.position.set(0,0,side*gateHalfWidth);const panel=new THREE.Mesh(new THREE.BoxGeometry(.22,3.9,gateHalfWidth),wood);panel.position.set(0,2,side*gateHalfWidth/2);leaf.add(panel);for(const y of [1.05,2.9]){const brace=new THREE.Mesh(new THREE.BoxGeometry(.28,.18,gateHalfWidth),darkWood);brace.position.set(0,y,side*gateHalfWidth/2);leaf.add(brace)}const diagonal=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,Math.hypot(gateHalfWidth,3.9)),darkWood);diagonal.position.set(0,2,side*gateHalfWidth/2);diagonal.rotation.x=side*Math.atan(3.9/gateHalfWidth);leaf.add(diagonal);leaf.userData.openAngle=side*.92;leaf.userData.progress=0;leaf.userData.target=0;leaf.userData.closedCollision=true;gate.add(leaf);interactiveDoors.push({group:gate,pivot:leaf,handle:null,width:gateHalfWidth,height:3.9,isGate:true});}scene.add(gate);
 })();
 
-gltfLoader.load('./assets/tree/t1.glb',gltf=>{
- const source=gltf.scene;source.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(source),h=bounds.getSize(new THREE.Vector3()).y,scale=h>0?8.2/h:1;
- for(const [x,z,rot] of [[-85,8,.3],[-62,-16,-.5],[-19,-3,.8],[-81,29,-.2]]){const tree=source.clone(true);tree.position.set(x,heightAt(x,z)-bounds.min.y*scale,z);tree.rotation.y=rot;tree.scale.setScalar(scale);tree.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(tree)}
-},undefined,error=>console.error('Village tree model failed to load:',error));
+// T1 village trees removed; the T2 impostor forest remains active.
 
 
 
@@ -1225,7 +1222,7 @@ document.body.appendChild(menu);
 let gameStarted=false;
 const GAME_CACHE='first-reach-assets-v43';
 const GAME_FILES=[
-  './assets/environment/ground/grass-atlas.png','./assets/tree/t1.glb','./assets/environment/ground/village_house_kit.glb',
+  './assets/environment/ground/grass-atlas.png','./assets/environment/ground/village_house_kit.glb',
  ...['barrel','bench','campfire','cart','crate','fence_section','hay_bale','lamp_post','signpost','street_lantern_hanging','torch','well'].map(n=>'./assets/environment/ground/'+n+'.glb'),
  'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js',
  'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/loaders/GLTFLoader.js',
