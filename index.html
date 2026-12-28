@@ -121,7 +121,32 @@ window.addEventListener('unhandledrejection',e=>{
 </script>
 <script>
 if('serviceWorker' in navigator){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('PWA service worker registration failed:',error)));
+ window.addEventListener('load',async()=>{
+  const hadController=!!navigator.serviceWorker.controller;
+  let updateReloadArmed=hadController;
+  let reloadingForUpdate=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+   if(updateReloadArmed&&!reloadingForUpdate){
+    reloadingForUpdate=true;
+    window.location.reload();
+   }
+  });
+  try{
+   const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+   const checkForUpdate=()=>registration.update().catch(error=>console.warn('PWA update check failed:',error));
+   await checkForUpdate();
+   setInterval(checkForUpdate,15000);
+   document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible')checkForUpdate();
+   });
+   window.addEventListener('focus',checkForUpdate);
+   // Do not reload on the first-ever service-worker takeover; only reload
+   // automatically when an already-controlled page receives a replacement.
+   updateReloadArmed=hadController;
+  }catch(error){
+   console.warn('PWA service worker registration failed:',error);
+  }
+ });
 }
 </script>
 <script type="importmap">
