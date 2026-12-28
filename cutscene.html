@@ -82,9 +82,9 @@ for(let batch=0;batch<4;batch++){
 }
 
 // Match the appearance selected in the main menu, using the same localStorage key and player builder.
-const appearance={female:false,hairStyle:0,hairColor:0x563d28,skinColor:0xdfa986,topColor:0xd7ccb6,bottomColor:0xb6a078,accentColor:0x4a3221};
+const appearance={female:false,hairStyle:0,hairColor:0x563d28,skinColor:0xdfa986,topColor:0xd7ccb6,bottomColor:0xb6a078,accentColor:0x4a3221,bodyProportions:{shoulderWidth:1,chestWidth:1,waistWidth:1,armThickness:1,legThickness:1}};
 try{const saved=JSON.parse(localStorage.getItem('first-reach-character-appearance-v1')||'null');if(saved&&typeof saved==='object')Object.assign(appearance,saved);}catch{}
-const player=createPeasant({cls:'starter',tier:0,female:!!appearance.female,hairStyle:Math.max(0,Math.min(9,Number(appearance.hairStyle)||0)),hairColor:appearance.hairColor,skinColor:appearance.skinColor,clothingColors:{top:appearance.topColor,bottom:appearance.bottomColor,accent:appearance.accentColor}});
+const player=createPeasant({cls:'starter',tier:0,female:!!appearance.female,hairStyle:Math.max(0,Math.min(9,Number(appearance.hairStyle)||0)),hairColor:appearance.hairColor,skinColor:appearance.skinColor,bodyProportions:appearance.bodyProportions,clothingColors:{top:appearance.topColor,bottom:appearance.bottomColor,accent:appearance.accentColor}});
 player.group.name='PLAYER_STARTER_VILLAGER_CUTSCENE';
 player.group.position.set(500,.95,500);
 player.group.rotation.set(Math.PI/2,0,0);
