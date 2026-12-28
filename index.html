@@ -778,7 +778,7 @@ function addVillageNPC(name,homeX,homeZ,roamRadius,options={}){
  }
  scene.add(actor.group);
  const brain={
-  actor,homeX,homeZ,roamRadius,role:options.role||'villager',hp:3,maxHp:3,healthCanvas,healthCtx,healthTexture,healthBar,guardWarning,dead:false,
+  actor,homeX,homeZ,roamRadius,role:options.role||'villager',hp:options.guard?3:100,maxHp:options.guard?3:100,healthCanvas,healthCtx,healthTexture,healthBar,guardWarning,dead:false,retreating:false,retreatHidden:false,retreatKnockdown:0,retreatStagger:0,retreatRouteIndex:0,retreatHideTimer:0,
   workX:options.workX??homeX,workZ:options.workZ??homeZ,
   heading:options.heading??0,
   mode:options.guard?'guardSleep':(options.startWorking?'work':'idle'),
@@ -820,6 +820,25 @@ function updateVillageNPCs(dt){
   if(brain.dead){actor.update(dt);actor.group.rotation.y=brain.heading;pos.y=heightAt(pos.x,pos.z);continue;}
   const networkNPC=networkState.peer&&!networkState.host&&!brain.rideTask?networkState.latestNPCSnapshot?.[npcIndex]:null;
   if(networkNPC){pos.x+=(networkNPC.x-pos.x)*Math.min(1,dt*9);pos.z+=(networkNPC.z-pos.z)*Math.min(1,dt*9);brain.heading=Number(networkNPC.heading)||0;actor.group.rotation.y=brain.heading;actor.move=networkNPC.move||'idle';actor.group.visible=networkNPC.visible!==false;actor.update(dt);pos.y=heightAt(pos.x,pos.z);continue;}
+  if(brain.retreatHidden){
+   brain.retreatHideTimer-=dt;actor.move='idle';actor.update(dt);actor.group.visible=brain.retreatHideTimer<=0;
+   if(brain.retreatHideTimer<=0){brain.retreatHidden=false;brain.inside=false;brain.mode='idle';brain.timer=2+Math.random()*3;}
+   actor.group.rotation.y=brain.heading;pos.y=heightAt(pos.x,pos.z);continue;
+  }
+  if(brain.retreating&&!brain.isGuard){
+   if(brain.retreatKnockdown>0){brain.retreatKnockdown=Math.max(0,brain.retreatKnockdown-dt);actor.move='idle';if(brain.retreatKnockdown===0){actor.revive?.('idle');brain.retreatStagger=1.1;}}
+   else{
+    brain.retreatStagger=Math.max(0,brain.retreatStagger-dt);
+    if(brain.retreatStagger===0){actor.stagger?.();brain.retreatStagger=.85+Math.random()*.55;}
+    const route=brain.homeRoute,target=route&&brain.retreatRouteIndex<route.length?route[brain.retreatRouteIndex]:[brain.homeDoorX,brain.homeDoorZ];
+    const dx=target[0]-pos.x,dz=target[1]-pos.z,dist=Math.hypot(dx,dz);
+    if(dist<.42){
+     if(route&&brain.retreatRouteIndex<route.length-1){brain.retreatRouteIndex++;}
+     else{brain.retreating=false;brain.retreatHidden=true;brain.retreatHideTimer=7;brain.inside=true;actor.group.visible=false;actor.move='idle';}
+    }else{const step=Math.min(dist,.62*dt);pos.x+=dx/dist*step;pos.z+=dz/dist*step;brain.heading=Math.atan2(dx,dz);actor.move='walk_f';}
+   }
+   actor.update(dt);actor.group.rotation.y=brain.heading;pos.y=heightAt(pos.x,pos.z);continue;
+  }
   if(brain.rideTask){
    const task=brain.rideTask,item=stableHorses[task.horseIndex],target=task.phase==='toHorse'?new THREE.Vector3(item.x,item.horse.root.position.y,item.z+2.55):player.group.position;
    const dx=target.x-pos.x,dz=target.z-pos.z,dist=Math.hypot(dx,dz);
@@ -1403,7 +1422,7 @@ function animate(now=0){
  updateMultiplayer(dt,now);
  updateDoors(dt);
  updateTakePrompt(dt);
- if(attackTimer>=0&&attackTimer<.72){attackTimer+=dt;if(!attackHitResolved&&attackTimer>=.24&&attackTimer<=.52){attackHitResolved=true;const fx=Math.sin(playerHeading),fz=Math.cos(playerHeading),p=player.group.position;for(const brain of villageNPCs){if(!brain.actor.group.visible||brain.inside)continue;const target=brain.actor.group.position,dx=target.x-p.x,dz=target.z-p.z,dist=Math.hypot(dx,dz),dot=dist>0?(dx*fx+dz*fz)/dist:0;if(dist<1.85&&dot>.35&&!brain.dead){brain.hp=Math.max(0,brain.hp-1);brain.healthCtx.clearRect(0,0,256,36);brain.healthCtx.fillStyle='rgba(12,15,12,.88)';brain.healthCtx.fillRect(0,0,256,36);brain.healthCtx.fillStyle='#b94b3e';brain.healthCtx.fillRect(4,4,248*(brain.hp/brain.maxHp),28);brain.healthCtx.strokeStyle='rgba(245,232,205,.9)';brain.healthCtx.lineWidth=3;brain.healthCtx.strokeRect(1.5,1.5,253,33);brain.healthTexture.needsUpdate=true;if(brain.hp<=0){brain.dead=true;brain.healthBar.visible=false;brain.actor.fall?.();awardKnightAdvancement();}else brain.actor.stagger?.();guardAlertTimer=24;let warningGuard=null,warningDistance=Infinity;for(const candidate of villageNPCs){if(!candidate.isGuard||candidate.dead||!candidate.guardWarning)continue;const guardPos=candidate.actor.group.position,guardDist=Math.hypot(guardPos.x-p.x,guardPos.z-p.z);if(guardDist<warningDistance){warningDistance=guardDist;warningGuard=candidate;}}if(warningGuard){if(guardWarningBrain?.guardWarning)guardWarningBrain.guardWarning.visible=false;guardWarningBrain=warningGuard;guardWarningBrain.guardWarning.visible=true;guardWarningTimer=2;}break;}}}if(attackTimer>=.72)attackTimer=-1;}
+ if(attackTimer>=0&&attackTimer<.72){attackTimer+=dt;if(!attackHitResolved&&attackTimer>=.24&&attackTimer<=.52){attackHitResolved=true;const fx=Math.sin(playerHeading),fz=Math.cos(playerHeading),p=player.group.position;for(const brain of villageNPCs){if(!brain.actor.group.visible||brain.inside)continue;const target=brain.actor.group.position,dx=target.x-p.x,dz=target.z-p.z,dist=Math.hypot(dx,dz),dot=dist>0?(dx*fx+dz*fz)/dist:0;if(dist<1.85&&dot>.35&&!brain.dead){if(brain.isGuard){brain.hp=Math.max(0,brain.hp-1);}else{brain.hp=Math.max(1,brain.hp-33);brain.retreating=true;brain.retreatHidden=false;brain.retreatKnockdown=1.25;brain.retreatStagger=0;brain.retreatRouteIndex=0;brain.actor.fall?.();}brain.healthCtx.clearRect(0,0,256,36);brain.healthCtx.fillStyle='rgba(12,15,12,.88)';brain.healthCtx.fillRect(0,0,256,36);brain.healthCtx.fillStyle='#b94b3e';brain.healthCtx.fillRect(4,4,248*(brain.hp/brain.maxHp),28);brain.healthCtx.strokeStyle='rgba(245,232,205,.9)';brain.healthCtx.lineWidth=3;brain.healthCtx.strokeRect(1.5,1.5,253,33);brain.healthTexture.needsUpdate=true;if(brain.isGuard&&brain.hp<=0){brain.dead=true;brain.healthBar.visible=false;brain.actor.fall?.();awardKnightAdvancement();}else if(brain.isGuard)brain.actor.stagger?.();guardAlertTimer=24;let warningGuard=null,warningDistance=Infinity;for(const candidate of villageNPCs){if(!candidate.isGuard||candidate.dead||!candidate.guardWarning)continue;const guardPos=candidate.actor.group.position,guardDist=Math.hypot(guardPos.x-p.x,guardPos.z-p.z);if(guardDist<warningDistance){warningDistance=guardDist;warningGuard=candidate;}}if(warningGuard){if(guardWarningBrain?.guardWarning)guardWarningBrain.guardWarning.visible=false;guardWarningBrain=warningGuard;guardWarningBrain.guardWarning.visible=true;guardWarningTimer=2;}break;}}}if(attackTimer>=.72)attackTimer=-1;}
  // Keep world-facing yaw outside the animation pose, which resets the rig's root rotation each update.
  player.group.rotation.y=playerHeading;
  // The character rig resolves its local foot clearance during update(); add the terrain elevation afterward.
