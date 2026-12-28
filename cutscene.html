@@ -15,7 +15,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="hint">CUTSCENE TEST · tap to skip</div><div id="caption"></div><div id="fade"></div><button id="replay">Replay cutscene</button>
+<div id="caption"></div><div id="fade"></div><button id="replay">Replay cutscene</button>
 <script type="module">
 import * as THREE from 'three';
 import { createPeasant } from './starter-character.js';
@@ -106,12 +106,12 @@ moteGeo.setAttribute('position',new THREE.BufferAttribute(motePos,3));
 const motes=new THREE.Points(moteGeo,new THREE.PointsMaterial({color:0xc8d8ba,size:.035,transparent:true,opacity:.42,depthWrite:false}));scene.add(motes);
 
 const caption=document.getElementById('caption'),fade=document.getElementById('fade'),replay=document.getElementById('replay');
-let start=0,finished=false,skipRequested=false;
+let start=0,finished=false;
 const smooth=t=>{t=THREE.MathUtils.clamp(t,0,1);return t*t*(3-2*t);};
 function say(t){caption.textContent=t;caption.style.opacity=t?1:0;}
 function cameraAt(x,y,z,tx,ty,tz){camera.position.set(x,y,z);camera.lookAt(tx,ty,tz);}
 function run(){
- start=performance.now()/1000;finished=false;skipRequested=false;replay.style.display='none';fade.style.opacity=1;fade.style.transition='none';caption.style.opacity=0;
+ start=performance.now()/1000;finished=false;replay.style.display='none';fade.style.opacity=1;fade.style.transition='none';caption.style.opacity=0;
  player.group.position.set(240,.95,220);player.group.rotation.set(Math.PI/2,0,0);player.group.scale.setScalar(1);
  cameraAt(240,1.08,220.1,240,1.1,217.5);
 }
@@ -129,8 +129,7 @@ function update(){
  const p=moteGeo.attributes.position.array;for(let i=0;i<120;i++){p[i*3+1]+=.0025;if(p[i*3+1]>8)p[i*3+1]=.1;}moteGeo.attributes.position.needsUpdate=true;
  renderer.render(scene,camera);
 }
-function skip(){if(finished)return;start=performance.now()/1000-14.6;}
-renderer.domElement.addEventListener('pointerdown',skip);replay.addEventListener('click',run);
+replay.addEventListener('click',run);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));});
 run();update();
 </script>
