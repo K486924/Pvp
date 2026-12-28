@@ -50,13 +50,18 @@ function waterMaterial(opacity=0.94){
  void main(){vUv=uv;vec3 p=position;float w=sin(p.x*2.8+uTime*1.25)*.018+sin(p.z*3.6-uTime*1.05)*.014;p.y+=w;vPos=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`,
  fragmentShader:`varying vec2 vUv;varying vec3 vPos;uniform float uTime;uniform vec3 uDeep;uniform vec3 uMid;uniform vec3 uLight;
  void main(){
- float a=sin(vUv.x*31.0+sin(vUv.y*13.0+uTime*.55)*1.8+uTime*1.25);
- float b=sin(vUv.y*39.0-vUv.x*17.0-uTime*1.05);
- float c=sin((vUv.x+vUv.y)*67.0+uTime*.72);
- float bands=smoothstep(-.55,.78,a*.56+b*.34+c*.10);
- float streak=pow(max(0.0,sin(vUv.x*48.0+vUv.y*23.0-uTime*1.7)),12.0);
- vec3 col=mix(uDeep,uMid,.42+.25*bands);col=mix(col,uLight,streak*.34+bands*.13);
- float glint=pow(max(0.0,sin(vUv.x*19.0-vUv.y*27.0+uTime*1.4)),18.0)*.23;
+ vec2 q=vUv*2.0-1.0;
+ float warp=sin(q.x*5.0+uTime*.55)*.045+cos(q.y*6.0-uTime*.42)*.04;
+ vec2 p=q+vec2(warp,-warp*.7);
+ float r1=length(p-vec2(sin(uTime*.22)*.18,cos(uTime*.19)*.16));
+ float r2=length(p-vec2(cos(uTime*.17)*.55,sin(uTime*.21)*.48));
+ float ripple1=sin(r1*42.0-uTime*2.2);
+ float ripple2=sin(r2*31.0+uTime*1.65);
+ float flow=sin(p.x*8.0+p.y*5.0+sin(p.y*7.0-uTime*.6)*1.4-uTime*.8);
+ float bands=smoothstep(-.7,.85,ripple1*.34+ripple2*.24+flow*.42);
+ float streak=pow(max(0.0,sin(p.x*13.0-p.y*8.0+sin(p.y*4.0)*1.7-uTime*1.1)),13.0);
+ vec3 col=mix(uDeep,uMid,.34+.34*bands);col=mix(col,uLight,streak*.28+bands*.09);
+ float glint=pow(max(0.0,ripple1*.5+ripple2*.5),9.0)*.13;
  col+=vec3(glint*.65,glint*.86,glint);
  gl_FragColor=vec4(col,0.96);
  }`});
@@ -71,9 +76,9 @@ const tiers=new THREE.Group();tiers.position.y=.43;pool.add(tiers);
 function basin(radius,height,y){
  const m=lathe([[0,0],[radius*.78,0],[radius,.12*height],[radius*1.08,height*.72],[radius*.93,height],[radius*.52,height*.52],[0,height*.52]],marble,72);
  m.position.y=y;tiers.add(m);
- const surf=new THREE.Mesh(new THREE.CircleGeometry(radius*.91,72),water);
- surf.rotation.x=-Math.PI/2;surf.position.y=y+height*.54;tiers.add(surf);
- return {radius,level:y+height*.54};
+ const surf=new THREE.Mesh(new THREE.CircleGeometry(radius*.49,96),water);
+ surf.rotation.x=-Math.PI/2;surf.position.y=y+height*.55;tiers.add(surf);
+ return {radius,level:y+height*.55};
 }
 tiers.add(lathe([[0,0],[.72,0],[.84,.18],[.6,.72],[.48,1.05],[0,1.05]],trim,64));
 const lower=basin(1.72,.72,1.05);
@@ -83,25 +88,20 @@ tiers.add(lathe([[0,0],[.23,0],[.3,.12],[.2,.62],[0,.62]],trim,48)).position.y=3
 const upper=basin(.55,.38,3.65);
 const finial=new THREE.Mesh(new THREE.SphereGeometry(.2,24,16),trim);finial.position.y=4.58;tiers.add(finial);
 
-// Flowing water curtains: translucent blue, gently rippling tapered streams.
-const streamMat=new THREE.ShaderMaterial({uniforms:waterUniforms,transparent:true,depthWrite:false,side:THREE.DoubleSide,
-vertexShader:`varying vec2 vUv;uniform float uTime;void main(){vUv=uv;vec3 p=position;p.x+=sin(uv.y*10.0+uTime*2.0)*.025;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`,
-fragmentShader:`varying vec2 vUv;uniform float uTime;void main(){float flow=sin(vUv.y*42.0-uTime*5.0+sin(vUv.x*12.0)*1.2);float lines=smoothstep(.25,.9,flow);vec3 c=mix(vec3(.015,.29,.48),vec3(.22,.78,.94),.25+lines*.55);float alpha=.48+lines*.28;gl_FragColor=vec4(c,alpha);}`});
-function fallingSheet(radius,top,bottom,angle,width){
- const curve=new THREE.CatmullRomCurve3([
- new THREE.Vector3(Math.cos(angle)*radius,top,Math.sin(angle)*radius),
- new THREE.Vector3(Math.cos(angle+.08)*radius*1.04,THREE.MathUtils.lerp(top,bottom,.35),Math.sin(angle+.08)*radius*1.04),
- new THREE.Vector3(Math.cos(angle+.16)*radius*1.1,bottom,Math.sin(angle+.16)*radius*1.1)]);
- const points=curve.getPoints(30),verts=[],uv=[],indices=[];
- for(let i=0;i<points.length;i++){const tangent=curve.getTangent(i/(points.length-1));const side=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();for(let j=0;j<2;j++){const sign=j?1:-1;const p=points[i].clone().addScaledVector(side,width*sign);verts.push(p.x,p.y,p.z);uv.push(j,i/(points.length-1));if(i<points.length-1&&j===0){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}}}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();const mesh=new THREE.Mesh(g,streamMat);tiers.add(mesh);
+// Continuous curved water strands run from each bowl lip into the bowl below.
+const streamMat=new THREE.MeshPhongMaterial({color:0x168fbd,emissive:0x06344b,specular:0xc5f5ff,shininess:95,transparent:true,opacity:.68,depthWrite:false});
+function fallingStrand(fromRadius,top,toRadius,bottom,angle,width,phase){
+ const points=[];
+ for(let j=0;j<=18;j++){const t=j/18;const radius=THREE.MathUtils.lerp(fromRadius,toRadius,t)+Math.sin(t*Math.PI)*.11*Math.sin(angle*3+phase);const a=angle+.12*Math.sin(t*Math.PI)+phase*.025;points.push(new THREE.Vector3(Math.cos(a)*radius,THREE.MathUtils.lerp(top,bottom,t),Math.sin(a)*radius));}
+ const curve=new THREE.CatmullRomCurve3(points);
+ const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,32,width,7,false),streamMat);tiers.add(mesh);
 }
-for(let i=0;i<8;i++)fallingSheet(.43,4.02,3.67,i*Math.PI/4,.075);
-for(let i=0;i<10;i++)fallingSheet(.82,3.06,2.55,i*Math.PI/5,.095);
-for(let i=0;i<14;i++)fallingSheet(1.42,1.76,.48,i*Math.PI/7,.105);
+for(let i=0;i<12;i++)fallingStrand(.48,4.03,.43,3.12,i*Math.PI*2/12,.026,i);
+for(let i=0;i<14;i++)fallingStrand(.88,3.08,.49,1.61,i*Math.PI*2/14,.032,i*.7);
+for(let i=0;i<18;i++)fallingStrand(1.55,1.79,1.1,.43,i*Math.PI*2/18,.038,i*.5);
 
 // Impact rings at each landing level, expanding and fading continuously.
-const impactDefs=[{r:.55,y:lower.level+.018,n:7},{r:.92,y:middle.level+.018,n:6},{r:1.5,y:.43,n:9}];
+const impactDefs=[{r:.43,y:lower.level+.022,n:12},{r:.49,y:middle.level+.022,n:14},{r:1.1,y:.455,n:18}];
 const ringItems=[];
 for(const d of impactDefs)for(let i=0;i<d.n;i++){
  const mat=new THREE.MeshBasicMaterial({color:i%3===0?0xe7fbff:0x83dff6,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
@@ -110,7 +110,7 @@ for(const d of impactDefs)for(let i=0;i<d.n;i++){
 }
 
 // Fine droplets: small, bright particles concentrated around water impact zones.
-const dropCount=330,dropPositions=new Float32Array(dropCount*3),dropData=[];
+const dropCount=480,dropPositions=new Float32Array(dropCount*3),dropData=[];
 for(let i=0;i<dropCount;i++){const band=i%3;dropData.push({band,phase:Math.random(),angle:Math.random()*Math.PI*2,speed:.45+Math.random()*.8,r:.06+Math.random()*.22});}
 const dropGeo=new THREE.BufferGeometry();dropGeo.setAttribute('position',new THREE.BufferAttribute(dropPositions,3));
 const drops=new THREE.Points(dropGeo,new THREE.PointsMaterial({color:0xf0fcff,size:.045,transparent:true,opacity:.92,depthWrite:false}));
