@@ -733,7 +733,7 @@ function addVillageNPC(name,homeX,homeZ,roamRadius,options={}){
   heading:options.heading??0,
   mode:options.guard?'guardSleep':(options.startWorking?'work':'idle'),
   timer:options.startWorking?8+Math.random()*5:1+Math.random()*3,
-  targetX:homeX,targetZ:homeZ,resumeWork:false,isGuard:!!options.guard,guardPost:options.guardPost||'fountain',guardPhase:0,guardDashRemaining:0,guardDashCooldown:0,guardAttackTimer:-1,guardAttackCooldown:0,guardComboIndex:0,guardHitResolved:false,guardHitAt:.16,guardAttackDuration:.4,
+  targetX:homeX,targetZ:homeZ,resumeWork:false,isGuard:!!options.guard,guardPost:options.guardPost||'fountain',guardPhase:0,guardDashRemaining:0,guardDashCooldown:0,guardAttackTimer:-1,guardAttackCooldown:0,guardComboIndex:0,guardHitResolved:false,guardHitAt:.16,guardAttackDuration:.4,guardExitStage:-1,guardExitDoor:null,guardExitPoints:null,
   homeDoorX:options.homeDoorX??homeX,homeDoorZ:options.homeDoorZ??(homeZ+2.5),homeRoute:options.homeRoute||null,homeRouteIndex:0,inside:false
  };
  villageNPCs.push(brain);
@@ -751,6 +751,15 @@ function chooseNPCWalk(brain,returnToWork=false){
  brain.mode='walk';
 }
 let guardAlertTimer=0;
+function getGuardExitPoints(){
+ const door=houseExteriorDoors.F;
+ if(door?.portal&&door.group){
+  const portal=door.portal.getWorldPosition(new THREE.Vector3());
+  const normal=new THREE.Vector3(0,0,1).applyQuaternion(door.group.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
+  return {door,inside:portal.clone().addScaledVector(normal,-1.15),outside:portal.clone().addScaledVector(normal,2.15)};
+ }
+ return {door:null,inside:new THREE.Vector3(-8,0,47),outside:new THREE.Vector3(-8,0,50.5)};
+}
 function updateVillageNPCs(dt){
  guardAlertTimer=Math.max(0,guardAlertTimer-dt);
  dayTime=(dayTime+dt/360)%1;
@@ -769,7 +778,25 @@ function updateVillageNPCs(dt){
    actor.update(dt);actor.group.rotation.y=brain.heading;actor.group.position.y+=heightAt(pos.x,pos.z);continue;
   }
   if(brain.isGuard&&guardAlertTimer>0&&!activeInterior()){
+   if(brain.mode!=='guardAlert'&&blockedByHouse(pos.x,pos.z)){
+    brain.guardExitPoints=getGuardExitPoints();brain.guardExitDoor=brain.guardExitPoints.door;brain.guardExitStage=0;
+   }else if(brain.mode!=='guardAlert'){brain.guardExitStage=-1;brain.guardExitPoints=null;brain.guardExitDoor=null;}
    actor.group.visible=true;brain.inside=false;brain.mode='guardAlert';
+   if(brain.guardExitStage>=0&&brain.guardExitPoints){
+    const route=brain.guardExitPoints,target=brain.guardExitStage===0?route.inside:route.outside;
+    const dx=target.x-pos.x,dz=target.z-pos.z,dist=Math.hypot(dx,dz);
+    if(dist<.28){
+     if(brain.guardExitStage===0){
+      brain.guardExitStage=1;
+      if(brain.guardExitDoor){const ud=brain.guardExitDoor.pivot.userData;ud.manual=true;ud.target=1;ud.closedCollision=false;}
+     }else{brain.guardExitStage=-1;brain.guardExitPoints=null;brain.guardExitDoor=null;}
+    }else{
+     const step=Math.min(dist,3.25*dt),nx=pos.x+dx/dist*step,nz=pos.z+dz/dist*step;
+     if(brain.guardExitStage===0||!blockedByHouse(nx,nz)){pos.x=nx;pos.z=nz;}
+     brain.heading=Math.atan2(dx,dz);actor.move='walk_f';
+    }
+    actor.update(dt);actor.group.rotation.y=brain.heading;actor.group.position.y+=heightAt(pos.x,pos.z);continue;
+   }
    brain.guardDashCooldown=Math.max(0,brain.guardDashCooldown-dt);
    brain.guardAttackCooldown=Math.max(0,brain.guardAttackCooldown-dt);
    const target=player.group.position,dx=target.x-pos.x,dz=target.z-pos.z,dist=Math.hypot(dx,dz)||.001;
@@ -1029,7 +1056,7 @@ function updateDoors(dt){
  for(const d of interactiveDoors){
   const p=doorWorldPosition(d),dist=p.distanceTo(player.group.position);
   if(dist<bestDist){best=d;bestDist=dist}
-  const ud=d.pivot.userData;if(!ud.manual)ud.target=dist<4.8?1:0;else if(dist>7.5){ud.manual=false;ud.target=0;}ud.closedCollision=ud.target===0;ud.progress=THREE.MathUtils.damp(ud.progress,ud.target?1:0,7,dt);d.pivot.rotation.y=(ud.openAngle||1.22)*ud.progress;
+  const ud=d.pivot.userData,guardUsingDoor=villageNPCs.some(b=>b.isGuard&&b.guardExitStage===1&&b.guardExitDoor===d);if(guardUsingDoor){ud.manual=true;ud.target=1;}else if(!ud.manual)ud.target=dist<4.8?1:0;else if(dist>7.5){ud.manual=false;ud.target=0;}ud.closedCollision=ud.target===0;ud.progress=THREE.MathUtils.damp(ud.progress,ud.target?1:0,7,dt);d.pivot.rotation.y=(ud.openAngle||1.22)*ud.progress;
   if(d.portal){d.portal.visible=true;if(d.light)d.light.intensity=2.4;}
  }
  nearbyDoor=best;
