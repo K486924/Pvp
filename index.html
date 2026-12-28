@@ -639,36 +639,43 @@ const middleWater=new THREE.Mesh(new THREE.CircleGeometry(.72,40),poolWaterMat);
 fountainCherub(.6,3.5,0,.8);fountainCherub(-.6,3.5,0,.8);
 for(const side of [-1,1]){
  const urn=new THREE.Mesh(new THREE.CylinderGeometry(.1,.15,.2,12),poolMarble);urn.position.set(side*.6,3.7,0);fountain.add(urn);
- const stream=new THREE.Mesh(new THREE.CylinderGeometry(.025,.045,1.35,8),new THREE.MeshPhongMaterial({color:0x8edfff,transparent:true,opacity:.62}));stream.position.set(side*.6,2.72,side*.3);stream.rotation.z=side*.12;fountain.add(stream);
 }
 fountainColumn(.2,.3,1,4.2);
 const topBasin=fountainBasin(.4,.3);topBasin.position.y=5.2;fountain.add(topBasin);
 fountainCherub(0,5.4,.3,.7);
 const topWater=new THREE.Mesh(new THREE.CircleGeometry(.34,32),poolWaterMat);topWater.rotation.x=-Math.PI/2;topWater.position.y=5.35;fountain.add(topWater);
 const topJet=new THREE.Mesh(new THREE.CylinderGeometry(.025,.06,.7,10),new THREE.MeshPhongMaterial({color:0x8edfff,transparent:true,opacity:.7}));topJet.position.y=5.85;fountain.add(topJet);
-// Lightweight looping droplets grouped into the three visible falls between fountain tiers.
-const fountainDropCount=108,fountainDropPositions=new Float32Array(fountainDropCount*3),fountainDrops=[];
-for(let i=0;i<fountainDropCount;i++){
- const band=i<28?0:(i<68?1:2),rMin=[.24,.72,1.35][band],rMax=[.62,1.22,2.05][band];
- fountainDrops.push({band,rMin,rMax,phase:Math.random(),speed:.42+Math.random()*.55,angle:Math.random()*Math.PI*2});
+// Animated cylindrical water curtains: flowing V, zigzag and L-shaped highlights.
+const fountainCurtainShaders=[];
+function addFountainWaterCurtain(radiusTop,radiusBottom,topY,bottomY,phase){
+ const material=new THREE.MeshPhongMaterial({color:0x4dbfe8,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide,shininess:115,specular:0xbcefff});
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.uFlowTime={value:phase};
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uFlowTime;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   float flowV=vUv.y*7.0-uFlowTime*0.58;
+   float vFold=abs(fract(flowV+abs(fract(vUv.x*5.0)-0.5)*0.82)-0.5);
+   float vLines=1.0-smoothstep(0.035,0.105,vFold);
+   float lX=abs(fract(vUv.x*9.0+uFlowTime*0.035)-0.5);
+   float lY=abs(fract(vUv.y*8.0-uFlowTime*0.48)-0.5);
+   float lLines=max(1.0-smoothstep(0.025,0.07,lX),1.0-smoothstep(0.025,0.07,lY))*step(0.35,fract(vUv.x*9.0+vUv.y*8.0));
+   float movingLight=0.5+0.5*sin(vUv.y*18.0-uFlowTime*1.7+sin(vUv.x*6.283)*1.4);
+   float waterMarks=max(vLines*0.78,lLines*0.42);
+   diffuseColor.rgb=mix(diffuseColor.rgb*0.62,vec3(0.64,0.9,1.0),waterMarks*0.78);
+   diffuseColor.rgb*=0.84+movingLight*0.16;`);
+  material.userData.flowShader=shader;
+ };
+ material.customProgramCacheKey=()=>'fountain-water-curtain-v1';
+ fountainCurtainShaders.push(material);
+ const height=topY-bottomY;
+ const curtain=new THREE.Mesh(new THREE.CylinderGeometry(radiusTop,radiusBottom,height,96,1,true),material);
+ curtain.position.y=(topY+bottomY)/2;
+ curtain.renderOrder=3;
+ fountain.add(curtain);
 }
-const fountainDropGeometry=new THREE.BufferGeometry();
-fountainDropGeometry.setAttribute('position',new THREE.BufferAttribute(fountainDropPositions,3));
-const fountainDropMaterial=new THREE.PointsMaterial({color:0xf4fbff,size:.075,transparent:true,opacity:.92,depthWrite:false,sizeAttenuation:true});
-const fountainDroplets=new THREE.Points(fountainDropGeometry,fountainDropMaterial);
-fountainDroplets.frustumCulled=false;fountain.add(fountainDroplets);
-function updateFountainDroplets(time,dt){
- const tops=[5.62,3.88,1.58],bottoms=[3.92,2.05,.52];
- for(let i=0;i<fountainDrops.length;i++){
-  const d=fountainDrops[i];d.phase+=dt*d.speed;
-  if(d.phase>=1){d.phase-=1;d.angle=Math.random()*Math.PI*2;}
-  const t=d.phase,y=THREE.MathUtils.lerp(tops[d.band],bottoms[d.band],t);
-  const radius=THREE.MathUtils.lerp(d.rMin,d.rMax,t)+Math.sin(t*Math.PI)*.08;
-  const p=i*3;fountainDropPositions[p]=Math.cos(d.angle+time*.18)*radius;
-  fountainDropPositions[p+1]=y;fountainDropPositions[p+2]=Math.sin(d.angle+time*.18)*radius;
- }
- fountainDropGeometry.attributes.position.needsUpdate=true;
-}
+addFountainWaterCurtain(.24,.62,5.62,3.92,0);
+addFountainWaterCurtain(.72,1.22,3.88,2.05,1.7);
+addFountainWaterCurtain(1.35,2.05,1.58,.52,3.4);
 scene.add(centralPool);
 
 // East road and compact footpaths.
@@ -1509,7 +1516,7 @@ function animate(now=0){
  requestAnimationFrame(animate);
  const fountainTime=now*.001;
  if(poolWaterMat.userData.waterShader)poolWaterMat.userData.waterShader.uniforms.uWaterTime.value=fountainTime;
- updateFountainDroplets(fountainTime,Math.min(Math.max((now-playerFrameTime)/1000,0),.05));
+ for(const curtainMat of fountainCurtainShaders){if(curtainMat.userData.flowShader)curtainMat.userData.flowShader.uniforms.uFlowTime.value=fountainTime;}
  lowerWater.scale.setScalar(1+Math.sin(fountainTime*2.1)*.009);
  middleWater.scale.setScalar(1+Math.sin(fountainTime*2.8+.7)*.018);
  topWater.scale.setScalar(1+Math.sin(fountainTime*3.4+1.2)*.025);
