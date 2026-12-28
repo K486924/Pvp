@@ -513,6 +513,42 @@ export function createPeasant(opt = {}) {
       A[k].kn = kn;
     });
 
+    // Independent body proportions. Capture original transforms so sliders can
+    // update the same rig live without rebuilding or disturbing its animation joints.
+    const captureBodyMeshes = group => group.children.filter(o => o.isMesh).map(mesh => ({
+      mesh, scale: mesh.scale.clone(), position: mesh.position.clone()
+    }));
+    const bodyShapeParts = {
+      chest: captureBodyMeshes(torso),
+      waist: captureBodyMeshes(hips),
+      arms: ['R','L'].flatMap(k => [...captureBodyMeshes(A[k].sh), ...captureBodyMeshes(A[k].el)]),
+      legs: ['R','L'].flatMap(k => [...captureBodyMeshes(A[k].hp), ...captureBodyMeshes(A[k].kn)])
+    };
+    const shoulderBase = { R: J.shR.position.x, L: J.shL.position.x };
+    function applyBodyProportions(values = {}) {
+      const factor = (key) => THREE.MathUtils.clamp(Number(values[key]) || 1, 0.72, 1.38);
+      const chestWidth = factor('chestWidth');
+      const waistWidth = factor('waistWidth');
+      const shoulderWidth = factor('shoulderWidth');
+      const armThickness = factor('armThickness');
+      const legThickness = factor('legThickness');
+      const apply = (parts, width) => parts.forEach(part => {
+        part.mesh.scale.copy(part.scale);
+        part.mesh.position.copy(part.position);
+        part.mesh.scale.x *= width;
+        part.mesh.scale.z *= width;
+        part.mesh.position.x *= width;
+        part.mesh.position.z *= width;
+      });
+      apply(bodyShapeParts.chest, chestWidth);
+      apply(bodyShapeParts.waist, waistWidth);
+      apply(bodyShapeParts.arms, armThickness);
+      apply(bodyShapeParts.legs, legThickness);
+      J.shR.position.x = shoulderBase.R * shoulderWidth;
+      J.shL.position.x = shoulderBase.L * shoulderWidth;
+    }
+    applyBodyProportions(opt.bodyProportions || {});
+
     // --- CLASS WEAPONS, ARMOR & GEAR TIERS (1–5) ---
     const fxAnchors = {
       knife: null,
@@ -1256,6 +1292,9 @@ export function createPeasant(opt = {}) {
       setSkinColor(hex) {
         skin.color.setHex(hex);
         skinShade.color.setHex(hex).multiplyScalar(0.86);
+      },
+      setBodyProportions(values = {}) {
+        applyBodyProportions(values);
       },
       setClothingColors(colors = {}) {
         const top = Number.isFinite(Number(colors.top)) ? Number(colors.top) : (F ? 0xe4dac6 : 0xd7ccb6);
