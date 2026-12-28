@@ -726,9 +726,17 @@ function addVillageNPC(name,homeX,homeZ,roamRadius,options={}){
  nameTag.name='NPC_NAME_TAG';nameTag.position.set(0,2.55,0);nameTag.scale.set(2.25,.56,1);nameTag.renderOrder=1000;nameTag.visible=false;
  actor.group.add(nameTag);
  const healthCanvas=document.createElement('canvas');healthCanvas.width=256;healthCanvas.height=36;const healthCtx=healthCanvas.getContext('2d');healthCtx.fillStyle='rgba(12,15,12,.88)';healthCtx.fillRect(0,0,256,36);healthCtx.fillStyle='#b94b3e';healthCtx.fillRect(4,4,248,28);healthCtx.strokeStyle='rgba(245,232,205,.9)';healthCtx.lineWidth=3;healthCtx.strokeRect(1.5,1.5,253,33);const healthTexture=new THREE.CanvasTexture(healthCanvas);healthTexture.colorSpace=THREE.SRGBColorSpace;const healthBar=new THREE.Sprite(new THREE.SpriteMaterial({map:healthTexture,transparent:true,depthTest:false,depthWrite:false}));healthBar.name='NPC_HEALTH_BAR';healthBar.position.set(0,2.18,0);healthBar.scale.set(1.18,.17,1);healthBar.renderOrder=999;actor.group.add(healthBar);
+ let guardWarning=null;
+ if(options.guard){
+  const warningCanvas=document.createElement('canvas');warningCanvas.width=1024;warningCanvas.height=256;const warningCtx=warningCanvas.getContext('2d');
+  warningCtx.fillStyle='rgba(18,18,18,.94)';warningCtx.beginPath();warningCtx.roundRect(18,18,988,220,38);warningCtx.fill();warningCtx.strokeStyle='rgba(224,211,181,.98)';warningCtx.lineWidth=7;warningCtx.stroke();
+  warningCtx.fillStyle='#fffaf0';warningCtx.font='700 76px Arial,sans-serif';warningCtx.textAlign='center';warningCtx.textBaseline='middle';warningCtx.fillText('STOP HURTING THE VILLAGERS!',512,130,920);
+  const warningTexture=new THREE.CanvasTexture(warningCanvas);warningTexture.colorSpace=THREE.SRGBColorSpace;
+  guardWarning=new THREE.Sprite(new THREE.SpriteMaterial({map:warningTexture,transparent:true,depthTest:false,depthWrite:false}));guardWarning.name='GUARD_WARNING';guardWarning.position.set(0,3.35,0);guardWarning.scale.set(3.6,.9,1);guardWarning.renderOrder=1001;guardWarning.visible=false;actor.group.add(guardWarning);
+ }
  scene.add(actor.group);
  const brain={
-  actor,homeX,homeZ,roamRadius,role:options.role||'villager',hp:3,maxHp:3,healthCanvas,healthCtx,healthTexture,healthBar,dead:false,
+  actor,homeX,homeZ,roamRadius,role:options.role||'villager',hp:3,maxHp:3,healthCanvas,healthCtx,healthTexture,healthBar,guardWarning,dead:false,
   workX:options.workX??homeX,workZ:options.workZ??homeZ,
   heading:options.heading??0,
   mode:options.guard?'guardSleep':(options.startWorking?'work':'idle'),
@@ -750,7 +758,7 @@ function chooseNPCWalk(brain,returnToWork=false){
  }
  brain.mode='walk';
 }
-let guardAlertTimer=0;
+let guardAlertTimer=0,guardWarningTimer=0,guardWarningBrain=null;
 function getGuardExitPoints(){
  const door=houseExteriorDoors.F;
  if(door?.portal&&door.group){
@@ -762,6 +770,7 @@ function getGuardExitPoints(){
 }
 function updateVillageNPCs(dt){
  guardAlertTimer=Math.max(0,guardAlertTimer-dt);
+ if(guardWarningTimer>0){guardWarningTimer=Math.max(0,guardWarningTimer-dt);if(guardWarningTimer===0&&guardWarningBrain?.guardWarning)guardWarningBrain.guardWarning.visible=false;}
  dayTime=(dayTime+dt/360)%1;
  const sunHeight=Math.sin(dayTime*Math.PI*2-Math.PI/2),isNight=sunHeight<.12,isEvening=sunHeight<.05;
  for(let npcIndex=0;npcIndex<villageNPCs.length;npcIndex++){
@@ -1352,7 +1361,7 @@ function animate(now=0){
  updateMultiplayer(dt,now);
  updateDoors(dt);
  updateTakePrompt(dt);
- if(attackTimer>=0&&attackTimer<.72){attackTimer+=dt;if(!attackHitResolved&&attackTimer>=.24&&attackTimer<=.52){attackHitResolved=true;const fx=Math.sin(playerHeading),fz=Math.cos(playerHeading),p=player.group.position;for(const brain of villageNPCs){if(!brain.actor.group.visible||brain.inside)continue;const target=brain.actor.group.position,dx=target.x-p.x,dz=target.z-p.z,dist=Math.hypot(dx,dz),dot=dist>0?(dx*fx+dz*fz)/dist:0;if(dist<1.85&&dot>.35&&!brain.dead){brain.hp=Math.max(0,brain.hp-1);brain.healthCtx.clearRect(0,0,256,36);brain.healthCtx.fillStyle='rgba(12,15,12,.88)';brain.healthCtx.fillRect(0,0,256,36);brain.healthCtx.fillStyle='#b94b3e';brain.healthCtx.fillRect(4,4,248*(brain.hp/brain.maxHp),28);brain.healthCtx.strokeStyle='rgba(245,232,205,.9)';brain.healthCtx.lineWidth=3;brain.healthCtx.strokeRect(1.5,1.5,253,33);brain.healthTexture.needsUpdate=true;if(brain.hp<=0){brain.dead=true;brain.healthBar.visible=false;brain.actor.fall?.();awardKnightAdvancement();}else brain.actor.stagger?.();guardAlertTimer=24;break;}}}if(attackTimer>=.72)attackTimer=-1;}
+ if(attackTimer>=0&&attackTimer<.72){attackTimer+=dt;if(!attackHitResolved&&attackTimer>=.24&&attackTimer<=.52){attackHitResolved=true;const fx=Math.sin(playerHeading),fz=Math.cos(playerHeading),p=player.group.position;for(const brain of villageNPCs){if(!brain.actor.group.visible||brain.inside)continue;const target=brain.actor.group.position,dx=target.x-p.x,dz=target.z-p.z,dist=Math.hypot(dx,dz),dot=dist>0?(dx*fx+dz*fz)/dist:0;if(dist<1.85&&dot>.35&&!brain.dead){brain.hp=Math.max(0,brain.hp-1);brain.healthCtx.clearRect(0,0,256,36);brain.healthCtx.fillStyle='rgba(12,15,12,.88)';brain.healthCtx.fillRect(0,0,256,36);brain.healthCtx.fillStyle='#b94b3e';brain.healthCtx.fillRect(4,4,248*(brain.hp/brain.maxHp),28);brain.healthCtx.strokeStyle='rgba(245,232,205,.9)';brain.healthCtx.lineWidth=3;brain.healthCtx.strokeRect(1.5,1.5,253,33);brain.healthTexture.needsUpdate=true;if(brain.hp<=0){brain.dead=true;brain.healthBar.visible=false;brain.actor.fall?.();awardKnightAdvancement();}else brain.actor.stagger?.();guardAlertTimer=24;let warningGuard=null,warningDistance=Infinity;for(const candidate of villageNPCs){if(!candidate.isGuard||candidate.dead||!candidate.guardWarning)continue;const guardPos=candidate.actor.group.position,guardDist=Math.hypot(guardPos.x-p.x,guardPos.z-p.z);if(guardDist<warningDistance){warningDistance=guardDist;warningGuard=candidate;}}if(warningGuard){if(guardWarningBrain?.guardWarning)guardWarningBrain.guardWarning.visible=false;guardWarningBrain=warningGuard;guardWarningBrain.guardWarning.visible=true;guardWarningTimer=2;}break;}}}if(attackTimer>=.72)attackTimer=-1;}
  // Keep world-facing yaw outside the animation pose, which resets the rig's root rotation each update.
  player.group.rotation.y=playerHeading;
  // The character rig resolves its local foot clearance during update(); add the terrain elevation afterward.
