@@ -71,7 +71,8 @@ loadImpostor('./assets/tree/',{light:{dir:[-.45,.8,.55],intensity:2,ambient:.8}}
 const grassAtlas=new THREE.TextureLoader().load('./assets/environment/ground/grass-atlas.png');
 grassAtlas.colorSpace=THREE.SRGBColorSpace;grassAtlas.magFilter=THREE.LinearFilter;grassAtlas.minFilter=THREE.LinearMipmapLinearFilter;grassAtlas.generateMipmaps=true;
 const grassMaterial=new THREE.MeshStandardMaterial({map:grassAtlas,color:0xeaffd2,emissive:0x587a3d,emissiveIntensity:.7,transparent:true,alphaTest:.22,side:THREE.DoubleSide,roughness:1,depthWrite:true});
-const grassGeo=new THREE.PlaneGeometry(.92,1.15,1,3);grassGeo.translate(0,.575,0);\ngrassMaterial.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aAtlasOffset;').replace('#include <uv_vertex>','#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv = uv * vec2(0.2,0.5) + aAtlasOffset;\n#endif');};grassMaterial.customProgramCacheKey=()=> 'world-png-grass-v1';
+const grassGeo=new THREE.PlaneGeometry(.92,1.15,1,3);grassGeo.translate(0,.575,0);
+grassMaterial.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 aAtlasOffset;').replace('#include <uv_vertex>','#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv = uv * vec2(0.2,0.5) + aAtlasOffset;\n#endif');};grassMaterial.customProgramCacheKey=()=> 'world-png-grass-v1';
 const randSeed=(seed)=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
 const rng=randSeed(928371+Math.floor(240/40)*719+Math.floor(220/40)*997),dummy=new THREE.Object3D();
 const grassRoot=new THREE.Group();scene.add(grassRoot);
