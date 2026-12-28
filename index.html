@@ -473,6 +473,7 @@ function updateWorldChunks(px,pz,now){
    ch.group.clear();worldChunks.delete(key);
   }
  }
+ }
 loadImpostor('./assets/tree/',{light:{dir:[-.45,.8,.55],intensity:2,ambient:.8}}).then(tree=>{
  forestImpostorTemplate=tree;forestLoaded=true;
  updateGrassLOD(true);
