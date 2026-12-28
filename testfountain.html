@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Test Fountain — Water Study</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b25;font-family:system-ui,sans-serif}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;top:12px;left:12px;color:#eaf6ff;background:#102332c9;border:1px solid #8bc8e855;border-radius:10px;padding:9px 12px;font-size:12px;line-height:1.4;pointer-events:none}
+#hud b{font-size:13px;letter-spacing:.04em}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="hud"><b>TEST FOUNTAIN</b><br>Drag to orbit · Pinch to zoom</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x142633);
+scene.fog=new THREE.Fog(0x142633,18,42);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);
+camera.position.set(10,9,13);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+document.body.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,2.1,0);controls.enableDamping=true;controls.minDistance=6;controls.maxDistance=27;controls.maxPolarAngle=Math.PI*.48;
+
+scene.add(new THREE.HemisphereLight(0xc8eaff,0x34404a,2.0));
+const key=new THREE.DirectionalLight(0xfff0d9,3.1);key.position.set(-6,12,7);scene.add(key);
+const rimLight=new THREE.DirectionalLight(0x3d9cff,1.7);rimLight.position.set(7,6,-8);scene.add(rimLight);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(16,96),new THREE.MeshStandardMaterial({color:0x34414a,roughness:.92}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
+
+const marble=new THREE.MeshStandardMaterial({color:0xe5e8e8,roughness:.34,metalness:.08});
+const trim=new THREE.MeshStandardMaterial({color:0xb8c6cb,roughness:.27,metalness:.22});
+function lathe(profile,material,segments=96){const m=new THREE.Mesh(new THREE.LatheGeometry(profile.map(p=>new THREE.Vector2(p[0],p[1])),segments),material);m.castShadow=true;m.receiveShadow=true;return m;}
+
+const waterUniforms={uTime:{value:0},uDeep:{value:new THREE.Color(0x075a86)},uMid:{value:new THREE.Color(0x087fb0)},uLight:{value:new THREE.Color(0x72d9f2)}};
+function waterMaterial(opacity=0.94){
+ return new THREE.ShaderMaterial({uniforms:waterUniforms,transparent:opacity<1,opacity,depthWrite:false,side:THREE.DoubleSide,
+ vertexShader:`varying vec2 vUv; varying vec3 vPos; uniform float uTime;
+ void main(){vUv=uv;vec3 p=position;float w=sin(p.x*2.8+uTime*1.25)*.018+sin(p.z*3.6-uTime*1.05)*.014;p.y+=w;vPos=p;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`,
+ fragmentShader:`varying vec2 vUv;varying vec3 vPos;uniform float uTime;uniform vec3 uDeep;uniform vec3 uMid;uniform vec3 uLight;
+ void main(){
+ float a=sin(vUv.x*31.0+sin(vUv.y*13.0+uTime*.55)*1.8+uTime*1.25);
+ float b=sin(vUv.y*39.0-vUv.x*17.0-uTime*1.05);
+ float c=sin((vUv.x+vUv.y)*67.0+uTime*.72);
+ float bands=smoothstep(-.55,.78,a*.56+b*.34+c*.10);
+ float streak=pow(max(0.0,sin(vUv.x*48.0+vUv.y*23.0-uTime*1.7)),12.0);
+ vec3 col=mix(uDeep,uMid,.42+.25*bands);col=mix(col,uLight,streak*.34+bands*.13);
+ float glint=pow(max(0.0,sin(vUv.x*19.0-vUv.y*27.0+uTime*1.4)),18.0)*.23;
+ col+=vec3(glint*.65,glint*.86,glint);
+ gl_FragColor=vec4(col,0.96);
+ }`});
+}
+const water=waterMaterial();
+const pool=new THREE.Group();scene.add(pool);
+pool.add(lathe([[0,0],[4.9,0],[5.25,.12],[5.45,.34],[5.35,.55],[5.05,.58],[4.9,.38],[0,.38]],marble));
+const poolWater=new THREE.Mesh(new THREE.CircleGeometry(4.98,128),water);poolWater.rotation.x=-Math.PI/2;poolWater.position.y=.405;pool.add(poolWater);
+pool.add(lathe([[0,.02],[4.85,.02],[4.9,.12],[0,.12]],trim));
+
+const tiers=new THREE.Group();tiers.position.y=.43;pool.add(tiers);
+function basin(radius,height,y){
+ const m=lathe([[0,0],[radius*.78,0],[radius,.12*height],[radius*1.08,height*.72],[radius*.93,height],[radius*.52,height*.52],[0,height*.52]],marble,72);
+ m.position.y=y;tiers.add(m);
+ const surf=new THREE.Mesh(new THREE.CircleGeometry(radius*.91,72),water);
+ surf.rotation.x=-Math.PI/2;surf.position.y=y+height*.54;tiers.add(surf);
+ return {radius,level:y+height*.54};
+}
+tiers.add(lathe([[0,0],[.72,0],[.84,.18],[.6,.72],[.48,1.05],[0,1.05]],trim,64));
+const lower=basin(1.72,.72,1.05);
+tiers.add(lathe([[0,0],[.32,0],[.39,.14],[.28,.75],[0,.75]],marble,48)).position.y=1.75;
+const middle=basin(.98,.55,2.48);
+tiers.add(lathe([[0,0],[.23,0],[.3,.12],[.2,.62],[0,.62]],trim,48)).position.y=3.03;
+const upper=basin(.55,.38,3.65);
+const finial=new THREE.Mesh(new THREE.SphereGeometry(.2,24,16),trim);finial.position.y=4.58;tiers.add(finial);
+
+// Flowing water curtains: translucent blue, gently rippling tapered streams.
+const streamMat=new THREE.ShaderMaterial({uniforms:waterUniforms,transparent:true,depthWrite:false,side:THREE.DoubleSide,
+vertexShader:`varying vec2 vUv;uniform float uTime;void main(){vUv=uv;vec3 p=position;p.x+=sin(uv.y*10.0+uTime*2.0)*.025;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`,
+fragmentShader:`varying vec2 vUv;uniform float uTime;void main(){float flow=sin(vUv.y*42.0-uTime*5.0+sin(vUv.x*12.0)*1.2);float lines=smoothstep(.25,.9,flow);vec3 c=mix(vec3(.015,.29,.48),vec3(.22,.78,.94),.25+lines*.55);float alpha=.48+lines*.28;gl_FragColor=vec4(c,alpha);}`});
+function fallingSheet(radius,top,bottom,angle,width){
+ const curve=new THREE.CatmullRomCurve3([
+ new THREE.Vector3(Math.cos(angle)*radius,top,Math.sin(angle)*radius),
+ new THREE.Vector3(Math.cos(angle+.08)*radius*1.04,THREE.MathUtils.lerp(top,bottom,.35),Math.sin(angle+.08)*radius*1.04),
+ new THREE.Vector3(Math.cos(angle+.16)*radius*1.1,bottom,Math.sin(angle+.16)*radius*1.1)]);
+ const points=curve.getPoints(30),verts=[],uv=[],indices=[];
+ for(let i=0;i<points.length;i++){const tangent=curve.getTangent(i/(points.length-1));const side=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();for(let j=0;j<2;j++){const sign=j?1:-1;const p=points[i].clone().addScaledVector(side,width*sign);verts.push(p.x,p.y,p.z);uv.push(j,i/(points.length-1));if(i<points.length-1&&j===0){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();const mesh=new THREE.Mesh(g,streamMat);tiers.add(mesh);
+}
+for(let i=0;i<8;i++)fallingSheet(.43,4.02,3.67,i*Math.PI/4,.075);
+for(let i=0;i<10;i++)fallingSheet(.82,3.06,2.55,i*Math.PI/5,.095);
+for(let i=0;i<14;i++)fallingSheet(1.42,1.76,.48,i*Math.PI/7,.105);
+
+// Impact rings at each landing level, expanding and fading continuously.
+const impactDefs=[{r:.55,y:lower.level+.018,n:7},{r:.92,y:middle.level+.018,n:6},{r:1.5,y:.43,n:9}];
+const ringItems=[];
+for(const d of impactDefs)for(let i=0;i<d.n;i++){
+ const mat=new THREE.MeshBasicMaterial({color:i%3===0?0xe7fbff:0x83dff6,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
+ const ring=new THREE.Mesh(new THREE.RingGeometry(.055,.085,24),mat);ring.rotation.x=-Math.PI/2;ring.position.set(Math.cos(i/d.n*Math.PI*2)*d.r,d.y,Math.sin(i/d.n*Math.PI*2)*d.r);tiers.add(ring);
+ ringItems.push({ring,mat,phase:(i/d.n+Math.random())%1,speed:.23+Math.random()*.18});
+}
+
+// Fine droplets: small, bright particles concentrated around water impact zones.
+const dropCount=330,dropPositions=new Float32Array(dropCount*3),dropData=[];
+for(let i=0;i<dropCount;i++){const band=i%3;dropData.push({band,phase:Math.random(),angle:Math.random()*Math.PI*2,speed:.45+Math.random()*.8,r:.06+Math.random()*.22});}
+const dropGeo=new THREE.BufferGeometry();dropGeo.setAttribute('position',new THREE.BufferAttribute(dropPositions,3));
+const drops=new THREE.Points(dropGeo,new THREE.PointsMaterial({color:0xf0fcff,size:.045,transparent:true,opacity:.92,depthWrite:false}));
+tiers.add(drops);drops.frustumCulled=false;
+
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;waterUniforms.uTime.value=t;
+ for(const item of ringItems){item.phase=(item.phase+dt*item.speed)%1;const p=item.phase;item.ring.scale.setScalar(.5+p*2.1);item.mat.opacity=(1-p)*.5;}
+ for(let i=0;i<dropCount;i++){
+  const d=dropData[i];d.phase+=dt*d.speed;if(d.phase>1){d.phase-=1;d.angle=Math.random()*Math.PI*2;}
+  const yTop=[4.02,3.06,1.76][d.band],yBottom=[3.68,2.55,.48][d.band];
+  const y=THREE.MathUtils.lerp(yTop,yBottom,d.phase);
+  const radius=[.43,.82,1.42][d.band]+d.r*Math.sin(d.phase*Math.PI)+.045*Math.sin(t*3+d.angle);
+  const idx=i*3;dropPositions[idx]=Math.cos(d.angle+t*.15)*radius;dropPositions[idx+1]=y;dropPositions[idx+2]=Math.sin(d.angle+t*.15)*radius;
+ }
+ dropGeo.attributes.position.needsUpdate=true;
+ controls.update();renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));});
+</script>
+</body>
+</html>
