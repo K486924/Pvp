@@ -921,6 +921,12 @@ export function createNPCCharacter(opt = {}) {
       if (!F) ball(torso, 0.12, tunicMat, x * 0.11, 0.39, 0.12, 1).scale.set(1.1, 0.75, 0.55);
     });
     if (L.body === 'child') head.scale.setScalar(1.32);
+    const bodyProportions=L.bodyProportions||{};
+    const bodyFactor=key=>THREE.MathUtils.clamp(Number(bodyProportions[key])||1,.72,1.38);
+    const chestWidth=bodyFactor('chestWidth'),waistWidth=bodyFactor('waistWidth');
+    const shoulderWidth=bodyFactor('shoulderWidth'),armThickness=bodyFactor('armThickness'),legThickness=bodyFactor('legThickness');
+    wide(torso,chestWidth,chestWidth);wide(hips,waistWidth,waistWidth);
+    ['R','L'].forEach(k=>{const {sh,el,hp,kn}=A[k];sh.position.x*=shoulderWidth;wide(sh,armThickness,armThickness);wide(el,armThickness,armThickness);wide(hp,legThickness,legThickness);wide(kn,legThickness,legThickness);});
 
     const tz = L.body === 'muscular' ? 0.235 : 0.185;
     if (L.outfit === 'Blacksmith') {
