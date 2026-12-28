@@ -23,6 +23,7 @@ export const NPC_PRESETS = {
  'Mila':{female:true,body:'child',hairStyle:8,hairColor:0xc18a4d,top:0x9d6b57,bottom:0x55433a},
  'Mul':{body:'child',hairStyle:2,hairColor:0x3e3027,top:0x61784d,bottom:0x514330},
  'Granny Mao':{female:true,body:'tall',hairStyle:6,hairColor:0xd4d0c5,skin:0xb98d70,top:0x77705e,bottom:0x4d463d},
+ 'Granny Po':{female:true,body:'tall',hairStyle:6,hairColor:0xd4d0c5,skin:0xb98d70,top:0x76543a,bottom:0x4b3527,trim:0x9a7958},
  'Epik':{body:'tall',hairStyle:3,hairColor:0x3a241e,top:0x777b7c,bottom:0x44484b,trim:0xc2c0b8},
  'Kara':{female:true,hairStyle:5,hairColor:0x9f1f32,top:0x777b7c,bottom:0x44484b,trim:0xc2c0b8},
  'Ismael':{body:'muscular',hairStyle:1,hairColor:0x211d1b,top:0x777b7c,bottom:0x44484b,trim:0xc2c0b8},
