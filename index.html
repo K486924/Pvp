@@ -278,7 +278,7 @@ function makeTerrainChunk(tx,tz){
 const TERRAIN_CHUNK_COUNT=Math.ceil(SIZE/TERRAIN_CHUNK_SIZE);
 for(let z=0;z<TERRAIN_CHUNK_COUNT;z++)for(let x=0;x<TERRAIN_CHUNK_COUNT;x++)makeTerrainChunk(x,z);
 const CHUNK_MIN=Math.floor((-HALF-MAP_ORIGIN)/CHUNK_SIZE),CHUNK_MAX=Math.ceil((HALF-MAP_ORIGIN)/CHUNK_SIZE)-1;
-for(let z=CHUNK_MIN;z<=CHUNK_MAX;z++)for(let x=CHUNK_MIN;x<=CHUNK_MAX;x++)makeTerrainChunk(x,z);
+
 let rng=SEED;function rand(){rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296}
 function inVillage(x,z){return Math.hypot(x+35,z-25)<100}
 // Compact village footprint matched to the aerial map.
