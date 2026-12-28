@@ -91,42 +91,44 @@ const finial=new THREE.Mesh(new THREE.SphereGeometry(.2,24,16),trim);finial.posi
 // Continuous curved water strands run from each bowl lip into the bowl below.
 const streamUniforms={uTime:{value:0}};
 const streamMat=new THREE.ShaderMaterial({uniforms:streamUniforms,transparent:true,depthWrite:false,side:THREE.DoubleSide,
-vertexShader:`varying vec2 vUv;uniform float uTime;void main(){vUv=uv;vec3 p=position;float sway=sin(uv.x*24.0+uTime*.8)*.018+sin(uv.x*41.0-uTime*.55)*.009;p.x+=p.x*sway;p.z+=p.z*sway;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`,
+vertexShader:`varying vec2 vUv;uniform float uTime;void main(){vUv=uv;vec3 p=position;float drift=sin(uv.y*15.0-uTime*2.2+uv.x*8.0)*.012;p.x+=p.x*drift;p.z+=p.z*drift;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);}`,
 fragmentShader:`varying vec2 vUv;uniform float uTime;void main(){
- float vertical=sin(vUv.y*35.0-uTime*5.2+sin(vUv.x*13.0+uTime*.7)*1.8);
- float longFlow=sin(vUv.x*23.0+sin(vUv.y*8.0-uTime*.4)*2.0);
- float fine=sin(vUv.x*91.0-vUv.y*18.0-uTime*7.0);
- float ribbons=smoothstep(-.1,.82,vertical*.48+longFlow*.28+fine*.12);
- float broken=smoothstep(-.48,.38,sin(vUv.x*37.0+sin(vUv.y*11.0-uTime)*1.6));
- vec3 c=mix(vec3(.012,.20,.34),vec3(.12,.62,.82),.28+ribbons*.48);
- c=mix(c,vec3(.55,.88,.96),pow(ribbons,4.0)*.38);
- float alpha=(.16+ribbons*.42)*broken;
+ float flow=sin(vUv.y*39.0-uTime*6.0+sin(vUv.x*8.0+uTime)*1.5);
+ float broken=sin(vUv.y*17.0-vUv.x*23.0-uTime*2.1);
+ float bright=smoothstep(-.05,.9,flow*.68+broken*.22);
+ vec3 c=mix(vec3(.015,.27,.40),vec3(.20,.75,.91),.25+bright*.48);
+ c=mix(c,vec3(.72,.94,1.0),pow(bright,5.0)*.42);
+ float alpha=.34+bright*.38;
  gl_FragColor=vec4(c,alpha);
  }`});
-function fallingSheet(topRadius,bottomRadius,topY,bottomY,phase){
- const rows=32,cols=160,verts=[],uv=[],indices=[];
- for(let j=0;j<=rows;j++){
-  const t=j/rows;
+function curvedArc(startRadius,endRadius,startY,endY,angle,phase){
+ const steps=32,around=7,verts=[],uv=[],indices=[];
+ const radial=new THREE.Vector3(Math.cos(angle),0,Math.sin(angle));
+ const circum=new THREE.Vector3(-Math.sin(angle),0,Math.cos(angle));
+ for(let j=0;j<=steps;j++){
+  const t=j/steps;
   const ease=t*t*(3-2*t);
-  const radius=THREE.MathUtils.lerp(topRadius,bottomRadius,ease);
-  const y=THREE.MathUtils.lerp(topY,bottomY,t);
-  for(let k=0;k<=cols;k++){
-   const u=k/cols,angle=u*Math.PI*2;
-   const waviness=.035*Math.sin(angle*9+phase)+.018*Math.sin(angle*17-phase*.7);
-   const flutter=.025*Math.sin(t*9+angle*6+phase);
-   const r=radius+waviness+flutter;
-   verts.push(Math.cos(angle)*r,y,Math.sin(angle)*r);
-   uv.push(u,t);
-   if(j<rows&&k<cols){const q=j*(cols+1)+k;indices.push(q,q+cols+1,q+1,q+1,q+cols+1,q+cols+2);}
+  const r=THREE.MathUtils.lerp(startRadius,endRadius,ease)+Math.sin(Math.PI*t)*.18;
+  const y=THREE.MathUtils.lerp(startY,endY,t);
+  const center=new THREE.Vector3(radial.x*r,y,radial.z*r);
+  const dr=(endRadius-startRadius)*6*t*(1-t)+.18*Math.PI*Math.cos(Math.PI*t);
+  const tangent=new THREE.Vector3(radial.x*dr,endY-startY,radial.z*dr).normalize();
+  const normal=new THREE.Vector3().crossVectors(tangent,circum).normalize();
+  const radius=.009+.023*t; // narrow at the outlet, fuller where it lands
+  for(let k=0;k<=around;k++){
+   const a=k/around*Math.PI*2;
+   const p=center.clone().addScaledVector(circum,Math.cos(a)*radius).addScaledVector(normal,Math.sin(a)*radius);
+   verts.push(p.x,p.y,p.z);uv.push(k/around,t);
+   if(j<steps&&k<around){const q=j*(around+1)+k;indices.push(q,q+1,q+around+1,q+1,q+around+2,q+around+1);}
   }
  }
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();
  const mesh=new THREE.Mesh(g,streamMat);tiers.add(mesh);
 }
-// Broad, hollow elliptical curtains: tight at the lip, flaring outward toward the receiving bowl.
-fallingSheet(.52,1.02,4.02,3.12,.4);
-fallingSheet(1.02,1.82,3.06,1.61,1.7);
-fallingSheet(1.82,2.55,1.78,.43,2.9);
+// Repeated outward-curving streams, like the hand-drawn reference.
+for(let i=0;i<18;i++)curvedArc(.49,.91,4.02,3.12,i*Math.PI*2/18,i*.7);
+for(let i=0;i<22;i++)curvedArc(.91,1.58,3.06,1.61,i*Math.PI*2/22,i*.53);
+for(let i=0;i<28;i++)curvedArc(1.58,2.28,1.78,.43,i*Math.PI*2/28,i*.41);
 
 // Impact rings at each landing level, expanding and fading continuously.
 const impactDefs=[{r:.43,y:lower.level+.022,n:12},{r:.49,y:middle.level+.022,n:14},{r:1.1,y:.455,n:18}];
