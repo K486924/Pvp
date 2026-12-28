@@ -254,14 +254,15 @@ function heightAt(x,z){
  return 0;
 }
 const CHUNK_SIZE=40;
+const TERRAIN_CHUNK_SIZE=150;
 const cGrass=new THREE.Color(0x789b5b),cDark=new THREE.Color(0x527449),cDry=new THREE.Color(0xa99a69),cLow=new THREE.Color(0x6f9875);
 const terrainMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
 const terrainChunks=[];
-function makeTerrainChunk(cx,cz){
- const rawX0=MAP_ORIGIN+cx*CHUNK_SIZE,rawZ0=MAP_ORIGIN+cz*CHUNK_SIZE;
- const x0=Math.max(-HALF,rawX0),z0=Math.max(-HALF,rawZ0),width=Math.min(HALF,rawX0+CHUNK_SIZE)-x0,depth=Math.min(HALF,rawZ0+CHUNK_SIZE)-z0;
+function makeTerrainChunk(tx,tz){
+ const x0=-HALF+tx*TERRAIN_CHUNK_SIZE,z0=-HALF+tz*TERRAIN_CHUNK_SIZE;
+ const width=Math.min(TERRAIN_CHUNK_SIZE,HALF-x0),depth=Math.min(TERRAIN_CHUNK_SIZE,HALF-z0);
  if(width<=0||depth<=0)return;
- const geo=new THREE.PlaneGeometry(width,depth,12,12);geo.rotateX(-Math.PI/2);
+ const geo=new THREE.PlaneGeometry(width,depth,32,32);geo.rotateX(-Math.PI/2);
  const p=geo.attributes.position,colors=[];
  for(let i=0;i<p.count;i++){
   const x=x0+width/2+p.getX(i),z=z0+depth/2+p.getZ(i),h=heightAt(x,z);
@@ -272,8 +273,10 @@ function makeTerrainChunk(cx,cz){
  }
  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
  const mesh=new THREE.Mesh(geo,terrainMaterial);mesh.position.set(x0+width/2,0,z0+depth/2);
- mesh.receiveShadow=true;mesh.frustumCulled=true;mesh.name='TERRAIN_CHUNK_'+cx+'_'+cz;scene.add(mesh);terrainChunks.push(mesh);
+ mesh.receiveShadow=true;mesh.frustumCulled=true;mesh.name='TERRAIN_CHUNK_'+tx+'_'+tz;scene.add(mesh);terrainChunks.push(mesh);
 }
+const TERRAIN_CHUNK_COUNT=Math.ceil(SIZE/TERRAIN_CHUNK_SIZE);
+for(let z=0;z<TERRAIN_CHUNK_COUNT;z++)for(let x=0;x<TERRAIN_CHUNK_COUNT;x++)makeTerrainChunk(x,z);
 const CHUNK_MIN=Math.floor((-HALF-MAP_ORIGIN)/CHUNK_SIZE),CHUNK_MAX=Math.ceil((HALF-MAP_ORIGIN)/CHUNK_SIZE)-1;
 for(let z=CHUNK_MIN;z<=CHUNK_MAX;z++)for(let x=CHUNK_MIN;x<=CHUNK_MAX;x++)makeTerrainChunk(x,z);
 let rng=SEED;function rand(){rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296}
@@ -400,15 +403,9 @@ function queueWorldChunk(cx,cz){
 }
 function updateWorldChunks(px,pz,now){
  if(now-lastChunkUpdate<350)return;lastChunkUpdate=now;
- if(fullMapMode){
-  if(!fullMapQueued){
-   for(let z=CHUNK_MIN;z<=CHUNK_MAX;z++)for(let x=CHUNK_MIN;x<=CHUNK_MAX;x++)queueWorldChunk(x,z);
-   fullMapQueued=true;
-  }
-  return;
- }
  const pcx=Math.max(CHUNK_MIN,Math.min(CHUNK_MAX,Math.floor((px-MAP_ORIGIN)/CHUNK_SIZE)));
  const pcz=Math.max(CHUNK_MIN,Math.min(CHUNK_MAX,Math.floor((pz-MAP_ORIGIN)/CHUNK_SIZE)));
+ // Prioritize the player's current area; distant foliage streams in only as needed.
  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
   const cx=pcx+dx,cz=pcz+dz;if(cx>=CHUNK_MIN&&cz>=CHUNK_MIN&&cx<=CHUNK_MAX&&cz<=CHUNK_MAX)queueWorldChunk(cx,cz);
  }
@@ -419,7 +416,6 @@ function updateWorldChunks(px,pz,now){
    ch.group.clear();worldChunks.delete(key);
   }
  }
-}
 loadImpostor('./assets/tree/',{light:{dir:[-.45,.8,.55],intensity:2,ambient:.8}}).then(tree=>{
  forestImpostorTemplate=tree;forestLoaded=true;
  updateGrassLOD(true);
@@ -1397,6 +1393,7 @@ const GAME_FILES=[
  'https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/utils/BufferGeometryUtils.js'
 ];
 const downloadStatus=document.getElementById('download-status'),downloadProgress=document.getElementById('download-progress'),startButton=document.getElementById('start-game');
+startButton.disabled=true;
 mapStatusElement=downloadStatus;
 const MAP_FILES=['./assets/tree/impostor-three.js','./assets/tree/impostor.json','./assets/tree/albedo.png','./assets/tree/normal_depth.png','./assets/tree/t2.glb'];
 let gameAssetsReady=false;
@@ -1637,17 +1634,21 @@ function animate(now=0){
  updateWorldChunks(player.group.position.x,player.group.position.z,now);
  updateGrassLOD();if(now-lastGrassWindUpdate>=66){grassUniforms.uTime.value=now*.001;lastGrassWindUpdate=now;}
  if(chunkBuildQueue.length){const next=chunkBuildQueue.shift();if(next.cx>=CHUNK_MIN&&next.cz>=CHUNK_MIN&&next.cx<=CHUNK_MAX&&next.cz<=CHUNK_MAX)createWorldChunk(next.cx,next.cz);}
- if(fullMapMode&&mapStatusElement){
-  const ready=worldChunks.size>=FULL_MAP_CHUNKS&&forestLoaded&&chunkBuildQueue.length===0;
-  if(ready&&!fullMapReady){
-   fullMapReady=true;
-   mapStatusElement.textContent='Entire map loaded: terrain and distant T2 forest are ready.';
-  }else if(!fullMapReady){
-   mapStatusElement.textContent='Loading full map: '+worldChunks.size+' / '+FULL_MAP_CHUNKS+' chunks · forest '+(forestLoaded?'ready':'loading');
+ if(mapStatusElement){
+  const spawnCX=Math.floor((500-MAP_ORIGIN)/CHUNK_SIZE),spawnCZ=Math.floor((500-MAP_ORIGIN)/CHUNK_SIZE);
+  let spawnAreaReady=forestLoaded;
+  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
+   const cx=spawnCX+dx,cz=spawnCZ+dz;
+   if(cx>=CHUNK_MIN&&cz>=CHUNK_MIN&&cx<=CHUNK_MAX&&cz<=CHUNK_MAX&&!worldChunks.has(chunkKey(cx,cz)))spawnAreaReady=false;
   }
-  // Asset downloads and map generation run independently. Either may finish first,
-  // so evaluate both readiness flags every frame instead of only on the map transition.
-  if(fullMapReady&&gameAssetsReady){
+  if(spawnAreaReady&&!fullMapReady){
+   fullMapReady=true;
+   mapStatusElement.textContent='Spawn area ready. Distant forest and grass load as you explore.';
+  }else if(!fullMapReady){
+   mapStatusElement.textContent='Preparing nearby forest… '+worldChunks.size+' local chunks · forest '+(forestLoaded?'ready':'loading');
+  }
+  // The asset updater continues independently; it is not a gameplay startup dependency.
+  if(fullMapReady){
    startButton.disabled=false;
    startButton.style.opacity='1';
    if(autoStartFromCutscene&&!cutsceneAutoStarted){cutsceneAutoStarted=true;startButton.click();}
